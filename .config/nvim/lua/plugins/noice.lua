@@ -35,7 +35,7 @@ return {
     opts = {
       lsp = {
         signature = {
-          enabled = false,
+          enabled = true,
         },
       },
     },

@@ -9,6 +9,7 @@
 -- It becomes the single signature provider through bind = true.
 return {
   "ray-x/lsp_signature.nvim",
+  enabled = false,
   event = "InsertEnter",
   opts = {
     -- Take over the textDocument/signatureHelp handler (sole provider).
