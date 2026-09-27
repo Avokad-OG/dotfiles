@@ -9,6 +9,7 @@
 -- It becomes the single signature provider through bind = true.
 return {
   "ray-x/lsp_signature.nvim",
+  enabled = false,
   event = "InsertEnter",
   opts = {
     -- Take over the textDocument/signatureHelp handler (sole provider).
@@ -26,10 +27,19 @@ return {
     end,
 
     always_trigger = false,
-    handler_opts = { border = "rounded" },
+    -- anchor_bias tells Neovim which side of the cursor to prefer; without it
+    -- the side is picked from whichever half of the window has more room.
+    handler_opts = { border = "rounded", anchor_bias = "below" },
 
     -- Floating window + next-parameter hint.
     floating_window = true,
+    -- Show the float below the cursor line instead of the plugin's default
+    -- "above when it fits" behaviour.
+    floating_window_above_cur_line = false,
+    -- Neovim's below-cursor anchor already inserts one row, on top of the two
+    -- the plugin adds itself; pull back one row so the top border sits flush
+    -- under the current line rather than leaving a two-line gap.
+    floating_window_off_y = -1,
     hint_enable = true,
 
     -- Highlight the active parameter in the signature.
