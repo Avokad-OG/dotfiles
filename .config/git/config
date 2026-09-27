@@ -8,7 +8,7 @@
 	st = status
 	sw = switch
 [init]
-	defaultBranch = master
+	defaultBranch = main
 [pull]
 	rebase = true
 [push]
