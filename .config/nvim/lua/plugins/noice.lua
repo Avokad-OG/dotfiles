@@ -13,7 +13,7 @@ return {
       -- Noice builds the per-parameter docs by inlining Format.format_markdown()
       -- into one markdown list item per parameter, but that wraps plaintext
       -- docs in ``` fences, so the fence markers leak into the signature popup.
-      -- LSP servers (e.g. marksman) send parameter docs as plaintext; treat them
+      -- LSP servers (e.g. roslyn) send parameter docs as plaintext; treat them
       -- as markdown so they render inline as prose. Remove this workaround if
       -- noice stops fencing plaintext when inlining it.
       require("lazyvim.util").on_load("noice.nvim", function()

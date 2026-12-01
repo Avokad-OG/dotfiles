@@ -1,13 +1,16 @@
 # Neovim-only Setup (install-nvim-ubuntu.sh)
 
-A standalone installer that sets up Neovim and nothing else. Every editor
-dependency is either a prebuilt binary or shipped inside Neovim's own data
-directory, so no Node, Python, .NET or LuaRocks toolchain has to exist on the
-machine.
+A standalone, **manually triggered** installer that sets up Neovim and nothing
+else. `install.sh` never dispatches to it: `install-ubuntu.sh` stays the default
+Ubuntu profile, and this one is run by hand when the box only needs an editor.
 
-Use it when the box only needs an editor. For the full profile — tmux, git
-delta, lazygit, the .NET SDK, Lua tooling, Starship — use `install-ubuntu.sh` as
-described in [Ubuntu / Debian Setup](ubuntu-setup.md) instead.
+It installs no Node, .NET, LuaRocks or Python toolchain. Every editor dependency
+is either a prebuilt binary or shipped inside Neovim's own data directory.
+
+Both installers link the same `.config/nvim`. The shared config detects which
+runtimes are present and only wires up the tools it can actually run — see
+[How the config adapts](#how-the-config-adapts). Nothing about the
+`install-ubuntu.sh` profile changes.
 
 ## Quick start
 
@@ -54,7 +57,10 @@ is edited:
 
 - the LazyVim plugin set, installed by `:Lazy! sync`
 - 24 tree-sitter parsers, compiled locally by that same sync: LazyVim's default
-  list plus `sql`. `c_sharp` is deliberately not among them.
+  list plus `sql`. The shared config also asks for `c_sharp`, so a full
+  bootstrap actually compiles 25 parsers (26 `.so` files, because `xml` pulls in
+  `dtd`) — `c_sharp` needs only `gcc`, so it costs nothing. The 24 in the
+  installer are the minimum it verifies.
 - 7 prebuilt Mason binaries:
 
   | Tool                  | Provides                                     |
@@ -67,8 +73,9 @@ is edited:
   | `shellcheck`          | shell linter                                 |
   | `tree-sitter-cli`     | parser compiler (binary named `tree-sitter`) |
 
-  These are the only tools in the config that ship as prebuilt binaries, and
-  they land in `~/.local/share/nvim/mason/bin`.
+  These are the tools in the config that ship as prebuilt binaries, and they
+  land in `~/.local/share/nvim/mason/bin`. The config may request one or two
+  more depending on which runtimes the machine happens to have (next section).
 
 ## Where things end up
 
@@ -83,23 +90,40 @@ is edited:
 Plugins, parsers and Mason tools all live inside Neovim's data directory, so the
 whole editor install is one tree plus one symlink.
 
-## What it deliberately leaves out
+## How the config adapts
 
-The config in this profile is trimmed to match, so these are not "missing" —
-installing them would have no consumer:
+The config is shared with the full profile, so it asks for runtime-dependent
+tools only when their runtime is on `PATH`. On a machine provisioned by
+`install-ubuntu.sh` every runtime exists and all of them are requested; on a
+Neovim-only machine the list shrinks instead of logging one failed install per
+tool.
 
-- **tmux** — no tmux binary, no TPM, no `~/.config/tmux` symlink, and the
-  `vim-tmux-navigator` plugin is gone. `C-h/j/k/l` still move between Neovim
-  windows, now via `<C-w>{h,j,k,l}`.
-- **Roslyn and the .NET SDK** — no `roslyn_ls`, no `csharpier`, no `DOTNET_ROOT`
-  handling in `options.lua`, and no `c_sharp` parser.
-- **npm-based tools** — `bash-language-server`, the CSS/HTML/JSON language
-  servers, `sqlls`, `prettierd`, `eslint_d`, `htmlhint`, `jsonlint` and
-  `markdownlint-cli2` all need a Node runtime, so they are out of `mason.lua`.
-  Formatting for JS/TS/JSON/CSS/HTML/YAML is therefore unavailable in this
-  profile.
-- **`luacheck` and `xmlformatter`** — they need LuaRocks and a Python venv
-  respectively. `stylua` still formats Lua; `shellcheck` still lints shell.
+- **Mason tools** (`mason.lua`) — `lemminx`, `marksman` and `shellcheck` are
+  always requested. The Node-based group (`bash-language-server`, `css-lsp`,
+  `html-lsp`, `json-lsp`, `sqlls`, `prettierd`, `eslint_d`, `htmlhint`,
+  `jsonlint`, `markdownlint-cli2`) is added only when `node` is on `PATH`,
+  `csharpier` only when `dotnet` is, and `xmlformatter` only when `python3` can
+  build a virtualenv.
+- **Language servers** (`lspconfig.lua`) — `roslyn_ls` needs .NET and `sqlls`
+  needs Node; each is enabled only when its runtime is present, otherwise
+  LazyVim would try to start a server that cannot exist.
+- **Linters** (`linting.lua`) — `nvim-lint` runs a linter's command directly, so
+  a missing `eslint_d` or `luacheck` produced `ENOENT` on every lint pass. Each
+  filetype is wired only when its linter is on `PATH`. `shellcheck` is always
+  available because this installer installs it.
+- **`options.lua`** — the `DOTNET_ROOT`/mise resolution only shells out to
+  `mise` when `mise` exists, so a machine with no .NET tooling has nothing to
+  resolve and raises no error.
+
+On a Neovim-only box the practical result is: no Node-based formatting or
+linting for JS/TS/JSON/CSS/HTML/YAML, no C# language server, no `luacheck`, and
+`nvim-lint`/Mason stay silent instead of erroring. Lua still formats with
+`stylua`, shell still formats with `shfmt` and lints with `shellcheck`, and
+Lua/Markdown/XML language servers still work.
+
+`tmux` is not installed and `~/.config/tmux` is not linked, but the config is
+unchanged: `vim-tmux-navigator` is inert without tmux, and `C-h/j/k/l` still
+move between Neovim windows.
 
 ## Verify the install
 
@@ -108,12 +132,12 @@ installing them would have no consumer:
 ~/.local/bin/nvim --headless +qa                # no output = no startup errors
 
 # inside Neovim
-:checkhealth                                     # lazy, mason, treesitter
-:Mason                                           # 7 packages installed
-:TSInstall                                       # 24 parsers present
+:checkhealth                                    # lazy, mason, treesitter
+:Mason                                          # the Mason tools that apply
+:TSInstall                                      # parsers present
 
 # counts, outside Neovim
-ls ~/.local/share/nvim/site/parser/*.so | wc -l  # 25 (sql, plus dtd for xml)
+ls ~/.local/share/nvim/site/parser/*.so | wc -l  # 26 on a full bootstrap
 ls ~/.local/share/nvim/mason/bin                 # 7 binaries
 ```
 
@@ -129,7 +153,7 @@ warns when either is short of the expected number.
 
 ## Removing it
 
-The install is fully user-local, so removal is three deletes and one symlink:
+The install is fully user-local, so removal is a few deletes and one symlink:
 
 ```bash
 rm ~/.local/bin/nvim                 # symlink
@@ -159,6 +183,11 @@ in `/etc` was touched.
 - **Parsers fail to compile.** `gcc` must be installed and reachable as `cc`,
   and `tree-sitter` must be on `PATH` (Mason's copy lives in
   `~/.local/share/nvim/mason/bin`, which `options.lua` prepends).
+- **One Mason install failed (`xmlformatter`).** Mason's pypi packages build a
+  virtualenv; a machine without the distro's `python3-venv` package (or with a
+  Python whose venv Mason cannot drive) fails that one install. It affects XML
+  formatting only, and the same thing happens under `install-ubuntu.sh` on such
+  a machine.
 
 ## Overrides
 
@@ -173,9 +202,14 @@ NEOVIM_VERSION=0.12.5 NEOVIM_INSTALL_ROOT="$HOME/.local/opt" \
   ~/dotfiles/install-nvim-ubuntu.sh
 ```
 
-## Keeping the two profiles apart
+## Relationship to install-ubuntu.sh
 
-`install-nvim-ubuntu.sh` links the same `.config/nvim` every other installer
-does. The trimmed config and the full one are therefore different commits of
-this repo, not different files on disk — a machine runs whichever branch or
-commit is checked out.
+|                 | `install-ubuntu.sh`                                                       | `install-nvim-ubuntu.sh`                   |
+| --------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
+| Trigger         | `install.sh` dispatch, or by hand                                         | by hand only                               |
+| System packages | 17 apt packages, ~498 resolved, ~313 MiB                                  | 7 apt packages                             |
+| Neovim          | `/opt`, via `sudo`                                                        | `~/.local/opt`, no `sudo`                  |
+| Tools           | tmux, TPM, git-delta, lazygit, gh, Starship, .NET SDK, LuaRocks, Node/npm | Neovim + font only                         |
+| Shared env      | —                                                                         | full parser set; runtime-gated Mason tools |
+
+Neither installer changes the other, and both leave `.config/nvim` untouched.

@@ -27,8 +27,8 @@ git clone <repo-url> ~/dotfiles
 never overwrites an existing path, so re-running is safe.
 
 For an editor-only machine, `install-nvim-ubuntu.sh` installs Neovim with no
-tmux, Node, .NET or Lua toolchain. See
-**[Neovim-only setup](docs/neovim-minimal-setup.md)**.
+tmux, Node, .NET or Lua toolchain. It is not part of the `install.sh` dispatch:
+run it by hand. See **[Neovim-only setup](docs/neovim-minimal-setup.md)**.
 
 ```bash
 ~/dotfiles/install-nvim-ubuntu.sh

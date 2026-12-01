@@ -5,11 +5,12 @@
 -- Press `jk` (in insert mode) to exit back to normal mode
 vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit insert mode with jk" })
 
--- C-h/j/k/l: move between nvim windows
-vim.keymap.set("n", "<C-h>", "<C-w>h", { desc = "Window Left" })
-vim.keymap.set("n", "<C-j>", "<C-w>j", { desc = "Window Down" })
-vim.keymap.set("n", "<C-k>", "<C-w>k", { desc = "Window Up" })
-vim.keymap.set("n", "<C-l>", "<C-w>l", { desc = "Window Right" })
+-- C-h/j/k/l: move between nvim windows, and into tmux panes at the edge
+-- (commands provided by the vim-tmux-navigator plugin).
+vim.keymap.set("n", "<C-h>", "<cmd>TmuxNavigateLeft<CR>", { desc = "Window/Tmux Left" })
+vim.keymap.set("n", "<C-j>", "<cmd>TmuxNavigateDown<CR>", { desc = "Window/Tmux Down" })
+vim.keymap.set("n", "<C-k>", "<cmd>TmuxNavigateUp<CR>", { desc = "Window/Tmux Up" })
+vim.keymap.set("n", "<C-l>", "<cmd>TmuxNavigateRight<CR>", { desc = "Window/Tmux Right" })
 
 -- Search and replace in the current buffer (editor-style: input is treated literally)
 -- <leader>rr: replace all matches without confirmation

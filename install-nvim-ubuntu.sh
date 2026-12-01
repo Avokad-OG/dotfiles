@@ -63,8 +63,9 @@ MASON_BINS=(
   tree-sitter
 )
 
-# LazyVim's default parser list plus `sql`; `c_sharp` belongs to the C# setup
-# this installer deliberately leaves out.
+# LazyVim's default parser list plus `sql`: the minimum this installer
+# verifies. The shared config also requests `c_sharp`, so a full bootstrap
+# compiles one parser more than this list.
 TREE_SITTER_PARSERS=(
   bash
   c
