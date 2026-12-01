@@ -1,29 +1,17 @@
 -- Tools auto-installed by Mason on a fresh machine.
--- luacheck is installed outside Mason (Homebrew on macOS and LuaRocks on
--- Linux) because Mason's build is incompatible with Lua 5.5.
+--
+-- Everything listed here ships as a prebuilt binary, so no Node, Python, .NET
+-- or Lua toolchain is needed to run it. stylua, shfmt, lua-language-server and
+-- tree-sitter-cli are installed by LazyVim's own setup.
 return {
   {
     "mason-org/mason.nvim",
     opts = {
       ensure_installed = {
         -- LSP servers
-        "bash-language-server",
-        "css-lsp",
-        "html-lsp",
-        "json-lsp",
         "lemminx",
         "marksman",
-        "sqlls",
-        -- lua-language-server is installed by LazyVim's lsp setup.
-        -- Formatters (stylua and shfmt are already LazyVim defaults.)
-        "csharpier",
-        "prettierd",
-        "xmlformatter",
         -- Linters
-        "eslint_d",
-        "htmlhint",
-        "jsonlint",
-        "markdownlint-cli2",
         "shellcheck",
       },
     },
