@@ -1,11 +1,13 @@
 # Neovim-only Setup (install-nvim-ubuntu.sh)
 
-A standalone, **manually triggered** installer that sets up Neovim and nothing
-else. `install.sh` never dispatches to it: `install-ubuntu.sh` stays the default
-Ubuntu profile, and this one is run by hand when the box only needs an editor.
+A standalone, **manually triggered** installer that sets up Neovim plus the
+Starship prompt, and nothing else. `install.sh` never dispatches to it:
+`install-ubuntu.sh` stays the default Ubuntu profile, and this one is run by
+hand when the box only needs an editor.
 
 It installs no Node, .NET, LuaRocks or Python toolchain. Every editor dependency
-is either a prebuilt binary or shipped inside Neovim's own data directory.
+is either a prebuilt binary or shipped inside Neovim's own data directory;
+Starship is the one piece outside it, and it is a static binary.
 
 Both installers link the same `.config/nvim`. The shared config detects which
 runtimes are present and only wires up the tools it can actually run — see
@@ -27,6 +29,8 @@ Options:
 - `--no-bootstrap` — install the editor and the config only. The first
   interactive `nvim` launch then installs plugins, parsers and Mason tools
   itself.
+- `--no-starship` — skip the prompt entirely: no binary, no
+  `~/.config/starship.toml` link, and `~/.bashrc` is left exactly as it was.
 
 ## What it installs
 
@@ -42,16 +46,28 @@ already has them never invokes `sudo`:
 - `ripgrep` — live grep; file finding falls back to base `find` without it
 - `fontconfig` and `xz-utils` — `fc-cache` and the `.tar.xz` font archive
 
-**User-local files.** Nothing is written outside `$HOME`, and no shell rc file
-is edited:
+**User-local files.** Nothing is written outside `$HOME`:
 
 - Neovim 0.12.5 from the official release tarball, unpacked to
   `~/.local/opt/nvim-linux-<arch>`, then linked to `~/.local/bin/nvim`.
   `~/.local/bin` is already on `PATH` for login shells on Ubuntu, which is why
-  no rc edit is needed. The version follows `NEOVIM_VERSION` in `lib.sh`.
+  Neovim itself needs no rc edit. The version follows `NEOVIM_VERSION` in
+  `lib.sh`.
 - The Meslo LGM Nerd Font, into `~/.local/share/fonts/MesloLGMNerdFont`.
   Client-side only: without it Neovim runs fine and icons render as boxes.
 - A symlink from `~/.config/nvim` to this repo's `.config/nvim`.
+- Starship, from the official release tarball into `~/.local/bin/starship`, plus
+  a symlink from `~/.config/starship.toml` to this repo's copy. The release is
+  used instead of Ubuntu's `starship` package because that build is 1.22.1 while
+  upstream is 1.27.0, and it depends on three icon-font packages the Nerd Font
+  already covers. It needs no runtime: one static binary.
+
+**The one shell edit.** Starship is inert until a shell initialises it, so the
+installer appends a three-line block to `~/.bashrc`: a comment marking where it
+came from, a `PATH` export for `~/.local/bin`, and
+`eval "$(starship init bash)"`. Each line is added only when it is absent, so a
+re-run never duplicates it. `--no-starship` skips the binary, the config link
+and the block together; nothing else in the installer touches a shell rc file.
 
 **First-run bootstrap.** One headless Neovim session performs all of it:
 
@@ -86,9 +102,14 @@ is edited:
 - `~/.local/share/nvim/mason/` — Mason packages and their binaries
 - `~/.local/share/fonts/MesloLGMNerdFont/` — the font
 - `~/.config/nvim` — symlink to this repo's `.config/nvim`
+- `~/.local/bin/starship` — the prompt binary
+- `~/.config/starship.toml` — symlink to this repo's `.config/starship.toml`
+- `~/.bashrc` — the three-line Starship block
 
 Plugins, parsers and Mason tools all live inside Neovim's data directory, so the
-whole editor install is one tree plus one symlink.
+whole editor install is one tree plus one symlink. Starship is the only piece
+outside that tree, and it stays within `~/.local/bin`, `~/.config` and the
+`.bashrc` block.
 
 ## How the config adapts
 
@@ -139,6 +160,7 @@ move between Neovim windows.
 # counts, outside Neovim
 ls ~/.local/share/nvim/site/parser/*.so | wc -l  # 26 on a full bootstrap
 ls ~/.local/share/nvim/mason/bin                 # 7 binaries
+~/.local/bin/starship --version                  # starship 1.27.0
 ```
 
 Language servers attach by filetype, which is the quickest functional check:
@@ -153,19 +175,24 @@ warns when either is short of the expected number.
 
 ## Removing it
 
-The install is fully user-local, so removal is a few deletes and one symlink:
+The install is fully user-local, so removal is a few deletes and a symlink:
 
 ```bash
 rm ~/.local/bin/nvim                 # symlink
 rm -rf ~/.local/opt/nvim-linux-*     # the editor
 rm -rf ~/.local/share/nvim           # plugins, parsers, Mason tools
 rm ~/.config/nvim                    # symlink into this repo
+rm ~/.local/bin/starship             # the prompt
+rm ~/.config/starship.toml           # symlink into this repo
 rm -rf ~/.local/share/fonts/MesloLGMNerdFont   # optional: the font
 ```
 
 Delete the `~/.config/nvim` symlink rather than the directory it points at, or
 the repo's config goes with it. Nothing in `/etc` needs undoing, because nothing
-in `/etc` was touched.
+in `/etc` was touched. Starship also leaves three lines in `~/.bashrc` — the
+`# Starship prompt -- added by setup-starship-ubuntu.sh` marker, the `PATH`
+export and the `eval` line — which have to be deleted by hand, since the
+installer never removes what it appended.
 
 ## Troubleshooting
 
@@ -188,8 +215,8 @@ in `/etc` was touched.
   import is what the distro's `python3-venv` package provides, and Mason needs
   it to build the virtualenv it installs into. On Ubuntu `ensurepip` is not part
   of the base `python3`, so a machine provisioned by this installer usually
-  lands here: XML formatting is unavailable and nothing fails. `sudo apt install
-  python3-venv` and restart Neovim to get it.
+  lands here: XML formatting is unavailable and nothing fails.
+  `sudo apt install python3-venv` and restart Neovim to get it.
 
 ## Overrides
 
@@ -198,6 +225,8 @@ in `/etc` was touched.
 | `NEOVIM_INSTALL_ROOT`  | `$HOME/.local/opt`  | where the tarball is unpacked   |
 | `NEOVIM_VERSION`       | `0.12.5` (`lib.sh`) | pinned Neovim release           |
 | `BOOTSTRAP_TIMEOUT_MS` | `900000`            | how long the bootstrap may take |
+| `STARSHIP_URL`         | upstream `latest`   | pin a specific Starship release |
+| `STARSHIP_BIN_DIR`     | `$HOME/.local/bin`  | where the prompt binary lands   |
 
 ```bash
 NEOVIM_VERSION=0.12.5 NEOVIM_INSTALL_ROOT="$HOME/.local/opt" \
@@ -206,12 +235,12 @@ NEOVIM_VERSION=0.12.5 NEOVIM_INSTALL_ROOT="$HOME/.local/opt" \
 
 ## Relationship to install-ubuntu.sh
 
-|                 | `install-ubuntu.sh`                                                       | `install-nvim-ubuntu.sh`                   |
-| --------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
-| Trigger         | `install.sh` dispatch, or by hand                                         | by hand only                               |
-| System packages | 17 apt packages, ~498 resolved, ~313 MiB                                  | 7 apt packages                             |
-| Neovim          | `/opt`, via `sudo`                                                        | `~/.local/opt`, no `sudo`                  |
-| Tools           | tmux, TPM, git-delta, lazygit, gh, Starship, .NET SDK, LuaRocks, Node/npm | Neovim + font only                         |
-| Shared env      | —                                                                         | full parser set; runtime-gated Mason tools |
+|                 | `install-ubuntu.sh`                                             | `install-nvim-ubuntu.sh`                   |
+| --------------- | --------------------------------------------------------------- | ------------------------------------------ |
+| Trigger         | `install.sh` dispatch, or by hand                               | by hand only                               |
+| System packages | 17 apt packages, ~498 resolved, ~313 MiB                        | 7 apt packages                             |
+| Neovim          | `/opt`, via `sudo`                                              | `~/.local/opt`, no `sudo`                  |
+| Tools           | tmux, TPM, git-delta, lazygit, gh, .NET SDK, LuaRocks, Node/npm | Neovim, font and Starship                  |
+| Shared env      | —                                                               | full parser set; runtime-gated Mason tools |
 
 Neither installer changes the other, and both leave `.config/nvim` untouched.

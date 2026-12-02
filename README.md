@@ -26,9 +26,10 @@ git clone <repo-url> ~/dotfiles
 `install-pi.sh`, or `install-macos.sh`. Every installer is **idempotent**: it
 never overwrites an existing path, so re-running is safe.
 
-For an editor-only machine, `install-nvim-ubuntu.sh` installs Neovim with no
-tmux, Node, .NET or Lua toolchain. It is not part of the `install.sh` dispatch:
-run it by hand. See **[Neovim-only setup](docs/neovim-minimal-setup.md)**.
+For an editor-only machine, `install-nvim-ubuntu.sh` installs Neovim and the
+Starship prompt with no tmux, Node, .NET or Lua toolchain. It is not part of the
+`install.sh` dispatch: run it by hand. See
+**[Neovim-only setup](docs/neovim-minimal-setup.md)**.
 
 ```bash
 ~/dotfiles/install-nvim-ubuntu.sh

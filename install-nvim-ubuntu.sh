@@ -14,12 +14,15 @@
 #   - ~/.config/nvim symlinked to this repo's config
 #   - LazyVim's plugin set, 7 prebuilt Mason binaries and 24 tree-sitter
 #     parsers, installed headlessly on the first run
+#   - Starship, from the official release tarball into ~/.local/bin, beside
+#     this repo's starship.toml
 #
-# Writes nothing to /etc and never edits a shell rc file. Asks for sudo only
-# when an apt package is actually missing.
+# Writes nothing to /etc. The one shell change is the marked Starship block
+# appended to ~/.bashrc; pass --no-starship to leave shells untouched. Asks for
+# sudo only when an apt package is actually missing.
 #
 # Idempotent: safe to re-run; existing files are never overwritten.
-# Usage: ./install-nvim-ubuntu.sh [--no-bootstrap]
+# Usage: ./install-nvim-ubuntu.sh [--no-bootstrap] [--no-starship]
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -96,17 +99,20 @@ TREE_SITTER_PARSERS=(
 BOOTSTRAP_TIMEOUT_MS="${BOOTSTRAP_TIMEOUT_MS:-900000}"
 
 main() {
-  local bootstrap=1
+  local bootstrap=1 starship=1
 
-  case "${1:-}" in
-  "") ;;
-  --no-bootstrap) bootstrap=0 ;;
-  *)
-    printf 'Error: unknown argument: %s\n' "$1" >&2
-    printf 'Usage: %s [--no-bootstrap]\n' "${0##*/}" >&2
-    exit 1
-    ;;
-  esac
+  while (($#)); do
+    case "$1" in
+    --no-bootstrap) bootstrap=0 ;;
+    --no-starship) starship=0 ;;
+    *)
+      printf 'Error: unknown argument: %s\n' "$1" >&2
+      printf 'Usage: %s [--no-bootstrap] [--no-starship]\n' "${0##*/}" >&2
+      exit 1
+      ;;
+    esac
+    shift
+  done
 
   if ! CPU_ARCHITECTURE="$(cpu_architecture)"; then
     exit 1
@@ -115,7 +121,15 @@ main() {
   install_system_packages
   install_user_nvim
   install_nerd_font
+  if ((starship)); then
+    install_starship
+  else
+    echo "skip:   starship disabled; shells are left untouched"
+  fi
   link_nvim_config
+  if ((starship)); then
+    link_starship_config
+  fi
 
   if ((bootstrap)); then
     bootstrap_editor
@@ -197,6 +211,31 @@ link_nvim_config() {
   link "$DOTFILES_DIR/.config/nvim" "$HOME/.config/nvim"
 }
 
+# Starship is a shell prompt: it serves the terminal, not the editor, so this
+# installer adds it without adding a language runtime for it. The binary comes
+# from the official release tarball into ~/.local/bin because the distro
+# package is 1.22.1 (upstream 1.27.0) and depends on three icon-font packages
+# that a Nerd Font already covers.
+#
+# A failure here is a warning, not an abort: Neovim is the product, and a
+# machine without network still gets a working editor.
+install_starship() {
+  local setup="$DOTFILES_DIR/setup-starship-ubuntu.sh"
+
+  if [[ ! -f "$setup" ]]; then
+    printf 'Warning: starship setup script missing: %s\n' "$setup" >&2
+    return 0
+  fi
+
+  if ! bash "$setup"; then
+    printf 'Warning: starship was not set up; Neovim is unaffected.\n' >&2
+  fi
+}
+
+link_starship_config() {
+  link "$DOTFILES_DIR/.config/starship.toml" "$HOME/.config/starship.toml"
+}
+
 # Comma-separated single-quoted Lua list for the given arguments:
 #   lua_list a b c  ->  'a','b','c'
 lua_list() {
@@ -262,7 +301,7 @@ bootstrap_editor() {
 }
 
 report() {
-  local nvim_bin parsers tools
+  local nvim_bin parsers tools starship_bin="$HOME/.local/bin/starship"
 
   if ! nvim_bin="$(nvim_path)"; then
     printf 'Error: nvim is not available.\n' >&2
@@ -278,6 +317,11 @@ report() {
   echo "  path:    $nvim_bin"
   echo "  parsers: $parsers/${#TREE_SITTER_PARSERS[@]} tree-sitter parsers"
   echo "  mason:   $tools/${#MASON_BINS[@]} prebuilt tools in ~/.local/share/nvim/mason/bin"
+  if [[ -x "$starship_bin" ]]; then
+    echo "  starship: $("$starship_bin" --version | head -1) ($starship_bin)"
+  else
+    echo "  starship: not installed"
+  fi
   echo
   echo "Open neovim with: ${nvim_bin}"
   echo "$HOME/.local/bin/nvim is linked to it for login shells."
