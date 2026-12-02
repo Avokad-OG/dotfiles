@@ -45,8 +45,13 @@ if vim.fn.executable(dotnet_root .. "/dotnet") == 1 then
 else
   -- Omarchy: the SDK is managed by mise. Resolve its install root, put it
   -- first on PATH (so `dotnet` is the real binary, not the shim), and point
-  -- DOTNET_ROOT at it so apphosts use the SDK's runtime.
-  local mise_dotnet = vim.fn.system({ "mise", "which", "dotnet" }):gsub("%s+$", "")
+  -- DOTNET_ROOT at it so apphosts use the SDK's runtime. A machine with
+  -- neither ~/.dotnet nor mise has nothing to resolve, and calling a missing
+  -- mise would raise ENOENT on every startup.
+  local mise_dotnet = ""
+  if vim.fn.executable("mise") == 1 then
+    mise_dotnet = vim.fn.system({ "mise", "which", "dotnet" }):gsub("%s+$", "")
+  end
   if vim.v.shell_error == 0 and mise_dotnet ~= "" then
     local mise_root = mise_dotnet:gsub("/dotnet$", "")
     if vim.fn.isdirectory(mise_root .. "/host/fxr") == 1 then

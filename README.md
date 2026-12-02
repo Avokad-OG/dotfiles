@@ -26,6 +26,14 @@ git clone <repo-url> ~/dotfiles
 `install-pi.sh`, or `install-macos.sh`. Every installer is **idempotent**: it
 never overwrites an existing path, so re-running is safe.
 
+For an editor-only machine, `install-nvim-ubuntu.sh` installs Neovim with no
+tmux, Node, .NET or Lua toolchain. It is not part of the `install.sh` dispatch:
+run it by hand. See **[Neovim-only setup](docs/neovim-minimal-setup.md)**.
+
+```bash
+~/dotfiles/install-nvim-ubuntu.sh
+```
+
 ## Common post-install steps
 
 After the first run, most tools need a one-time bootstrap (first Neovim launch
@@ -55,6 +63,7 @@ Each OS guide documents its installer and machine-specific behavior.
 .prettierrc.json        -> ~/.prettierrc.json           (Prettier Markdown config)
 etc/keyd/default.conf   -> /etc/keyd/default.conf       (keyd remap, root-owned, Arch)
 install*.sh  lib.sh     installer scripts (repo root)
+install-nvim-ubuntu.sh  Neovim-only installer (docs/neovim-minimal-setup.md)
 docs/        usage.md + per-OS setup guides (see links above)
 ```
 

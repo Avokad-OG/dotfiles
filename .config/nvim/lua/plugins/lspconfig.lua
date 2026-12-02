@@ -16,6 +16,17 @@
 -- workspace for servers that opt in (workspace_required), so sqls also
 -- attaches to standalone .sql files; database connections are defined in
 -- sqls' config.yml when needed.
+
+-- Both servers are optional: roslyn_ls is a .NET app and sqlls is a Node
+-- package. Enabling one whose runtime is missing only produces a failed
+-- startup, so each is enabled only when its runtime is on PATH.
+local function has(exe)
+  return vim.fn.executable(exe) == 1
+end
+
+local has_dotnet = has("dotnet")
+local has_node = has("node")
+
 return {
   {
     "neovim/nvim-lspconfig",
@@ -24,9 +35,9 @@ return {
         exclude = { "cs" },
       },
       servers = {
-        roslyn_ls = {},
+        roslyn_ls = has_dotnet and {} or false,
         csharp_ls = false,
-        sqlls = {},
+        sqlls = has_node and {} or false,
       },
     },
   },
