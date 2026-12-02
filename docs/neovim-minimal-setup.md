@@ -183,11 +183,13 @@ in `/etc` was touched.
 - **Parsers fail to compile.** `gcc` must be installed and reachable as `cc`,
   and `tree-sitter` must be on `PATH` (Mason's copy lives in
   `~/.local/share/nvim/mason/bin`, which `options.lua` prepends).
-- **One Mason install failed (`xmlformatter`).** Mason's pypi packages build a
-  virtualenv; a machine without the distro's `python3-venv` package (or with a
-  Python whose venv Mason cannot drive) fails that one install. It affects XML
-  formatting only, and the same thing happens under `install-ubuntu.sh` on such
-  a machine.
+- **`xmlformatter` is missing from the Mason list.** It is a Python package, so
+  it is requested only when `python3 -c "import ensurepip"` succeeds — that
+  import is what the distro's `python3-venv` package provides, and Mason needs
+  it to build the virtualenv it installs into. On Ubuntu `ensurepip` is not part
+  of the base `python3`, so a machine provisioned by this installer usually
+  lands here: XML formatting is unavailable and nothing fails. `sudo apt install
+  python3-venv` and restart Neovim to get it.
 
 ## Overrides
 
