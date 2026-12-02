@@ -411,7 +411,15 @@ install_luacheck() {
   fi
 
   echo "luacheck: not installed, installing for Lua ${LUA_VERSION}..."
-  luarocks --lua-version="$LUA_VERSION" --local install luacheck
+  if ! luarocks --lua-version="$LUA_VERSION" --local install luacheck; then
+    printf 'Error: luarocks failed to install luacheck for Lua %s.\n' \
+      "$LUA_VERSION" >&2
+    printf 'A missing %s interpreter or headers is the usual cause; on\n' \
+      "Lua ${LUA_VERSION}" >&2
+    printf 'Debian/Ubuntu install the lua%s and liblua%s-dev packages.\n' \
+      "$LUA_VERSION" "$LUA_VERSION" >&2
+    return 1
+  fi
 
   if [[ ! -x "$LUA_ROCKS_BIN/luacheck" ]]; then
     printf 'Error: luacheck did not install to %s.\n' "$LUA_ROCKS_BIN" >&2
