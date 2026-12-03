@@ -1,35 +1,23 @@
 # shellcheck shell=bash disable=SC2034
-# The shell tools and their themes: eza, zoxide, fd, fzf, tree and bat.
-#
-# Ubuntu names two of these binaries differently from upstream (`fdfind`,
-# `batcat`), so the aliases that make `fd` and `bat` resolve are appended to the
-# shell rc by bash-zsh-addons.sh, not here.
+# bat, packaged by Debian as batcat, with the four Catppuccin themes.
+feature_bat_requires=()
 
-feature_shell_tools_requires=()
-
-feature_shell_tools_apt=(
-  eza
-  zoxide
-  fd-find
-  fzf
-  tree
+feature_bat_apt=(
   bat
 )
 
-feature_shell_tools_mason=()
+feature_bat_mason=()
 
-feature_shell_tools_parsers=()
+feature_bat_parsers=()
 
-feature_shell_tools_links=(
-  "themes-install/eza/catppuccin/macchiato/catppuccin-macchiato-blue.yml|$HOME/.config/eza/theme.yml"
+feature_bat_links=()
+
+feature_bat_rc=(
+  "shell/bat.bash|$HOME/.bashrc"
 )
 
-feature_shell_tools_rc=(
-  "shell/addons.bash|$HOME/.bashrc"
-)
 
 # --- steps --------------------------------------------------------------------
-
 
 # bat's config directory is discovered from the binary because Debian's package
 # calls it `batcat`. The four Catppuccin flavours are fetched once and its cache
@@ -81,6 +69,6 @@ install_bat_theme() {
   fi
 }
 
-feature_shell_tools_steps=(
+feature_bat_steps=(
   install_bat_theme
 )

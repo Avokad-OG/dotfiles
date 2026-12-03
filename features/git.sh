@@ -19,6 +19,7 @@ feature_git_links=(
 
 feature_git_rc=(
   "shell/gh.bash|$HOME/.bashrc"
+  "shell/git.bash|$HOME/.bashrc"
 )
 
 

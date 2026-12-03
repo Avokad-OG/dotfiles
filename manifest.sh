@@ -20,7 +20,12 @@
 PROFILE_REGULAR=(
   neovim
   neovim-dotnet
-  shell-tools
+  eza
+  zoxide
+  fd-find
+  fzf
+  tree
+  bat
   font
   starship
   tmux
@@ -29,7 +34,12 @@ PROFILE_REGULAR=(
 
 PROFILE_MINIMAL=(
   neovim
-  shell-tools
+  eza
+  zoxide
+  fd-find
+  fzf
+  tree
+  bat
   font
   starship
 )
