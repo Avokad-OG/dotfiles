@@ -23,4 +23,4 @@ wget -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catp
 
 "$BATCMD" cache --build
 
-echo --theme="Catppuccin Mocha" >"$BAT_CONFIG_DIR/config"
+echo '--theme="Catppuccin Mocha"' >"$BAT_CONFIG_DIR/config"
