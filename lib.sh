@@ -135,7 +135,11 @@ prepare_sudo() {
   fi
 
   log_info "requesting administrator access"
-  if ! sudo -v; then
+  # `sudo -n -v` succeeds when sudo is NOPASSWD or the timestamp is still valid,
+  # which is how CI runners and managed VMs are configured. A bare `sudo -v`
+  # always demands a password, even under NOPASSWD, so trying it first would
+  # abort every such run.
+  if ! { sudo -n -v 2>/dev/null || sudo -v; }; then
     log_error "sudo authentication failed"
     return 1
   fi
