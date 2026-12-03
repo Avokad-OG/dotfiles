@@ -146,8 +146,6 @@ main() {
     log_skip "bootstrap disabled; the first interactive nvim launch will install plugins"
   fi
 
-  bash ./bash-zsh-addons.sh
-  install_eza_theme
   install_bat_theme
 
   report

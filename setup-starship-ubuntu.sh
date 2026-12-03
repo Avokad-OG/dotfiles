@@ -11,4 +11,4 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$DOTFILES_DIR/lib.sh"
 
 starship_install
-starship_rc
+append_rc_block "shell/starship.bash" "$HOME/.bashrc"

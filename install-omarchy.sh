@@ -301,7 +301,7 @@ main() {
 
   install_keyd
   configure_keyd
-  setup_gh_rc "$HOME/.bashrc"
+  append_rc_block shell/gh.bash "$HOME/.bashrc"
   prompt_gh_auth_login
 
   echo

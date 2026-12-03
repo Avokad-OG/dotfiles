@@ -20,6 +20,7 @@
 PROFILE_REGULAR=(
   neovim
   neovim-dotnet
+  shell-tools
   font
   starship
   tmux

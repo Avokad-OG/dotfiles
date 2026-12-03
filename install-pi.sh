@@ -47,8 +47,9 @@ main() {
   install_tpm
 
 
-  setup_bashrc
-  setup_gh_rc "$HOME/.bashrc"
+  append_rc_block shell/dotnet.bash "$HOME/.bashrc"
+  append_rc_block shell/luarocks.bash "$HOME/.bashrc"
+  append_rc_block shell/gh.bash "$HOME/.bashrc"
   prompt_gh_auth_login
 
   log_ok "done"

@@ -84,6 +84,10 @@ feature_neovim_links=(
   ".config/nvim|$HOME/.config/nvim"
 )
 
+feature_neovim_rc=(
+  "shell/luarocks.bash|$HOME/.bashrc"
+)
+
 feature_neovim_steps=(
   install_nvim
   link_nvim_bin

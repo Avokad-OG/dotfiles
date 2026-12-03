@@ -17,39 +17,10 @@ feature_git_links=(
   ".config/git/config|$HOME/.config/git/config"
 )
 
-# Append a one-line gh() wrapper to a shell rc so `gh auth login` and
-# `gh auth setup-git` write git credentials into the untracked
-# ~/.config/git/config.local (which the tracked ~/.config/git/config
-# includes) instead of the tracked file. Idempotent.
-setup_gh_rc() {
-  local rc_file="$1"
-  local line
-  local added=0
-  local -a lines
+feature_git_rc=(
+  "shell/gh.bash|$HOME/.bashrc"
+)
 
-  lines=(
-    '# dotfiles installer: keep gh git-credential writes in config.local'
-    'gh() { GIT_CONFIG_GLOBAL="$HOME/.config/git/config.local" command gh "$@"; }'
-  )
-
-  if [[ ! -f "$rc_file" ]]; then
-    : >"$rc_file"
-    log_info "created $rc_file"
-  fi
-
-  for line in "${lines[@]}"; do
-    if ! grep -qxF -- "$line" "$rc_file"; then
-      printf '%s\n' "$line" >>"$rc_file"
-      added=1
-    fi
-  done
-
-  if ((added)); then
-    log_ok "added gh wrapper to $rc_file"
-  else
-    log_skip "$rc_file already routes gh to config.local"
-  fi
-}
 
 # Offer to log into GitHub now. When confirmed, run `gh auth login` with
 # GIT_CONFIG_GLOBAL pointed at the untracked config.local so the credential
@@ -75,10 +46,8 @@ prompt_gh_auth_login() {
   esac
 }
 
-gh_setup_rc() { setup_gh_rc "$HOME/.bashrc"; }
 gh_auth_login() { prompt_gh_auth_login; }
 
 feature_git_steps=(
-  gh_setup_rc
   gh_auth_login
 )

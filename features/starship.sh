@@ -19,6 +19,10 @@ feature_starship_links=(
   ".config/starship.toml|$HOME/.config/starship.toml"
 )
 
+feature_starship_rc=(
+  "shell/starship.bash|$HOME/.bashrc"
+)
+
 # --- steps --------------------------------------------------------------------
 
 starship_bin() {
@@ -75,33 +79,7 @@ starship_install() {
   log_ok "starship installed ($(starship_bin))"
 }
 
-# Non-login shells (new tmux panes, subshells) read only .bashrc, so the PATH
-# export has to come before the init line.
-starship_rc() {
-  local bashrc="$HOME/.bashrc" line added=0
-  local -a block=(
-    '# Starship prompt -- added by the dotfiles installer'
-    "export PATH=\"\$PATH:$HOME/.local/bin\""
-    'eval "$(starship init bash)"'
-  )
-
-  [[ -f "$bashrc" ]] || : >"$bashrc"
-
-  for line in "${block[@]}"; do
-    if ! grep -qxF -- "$line" "$bashrc"; then
-      printf '%s\n' "$line" >>"$bashrc"
-      added=1
-    fi
-  done
-
-  if ((added)); then
-    log_ok "starship enabled in $bashrc; open a new shell to see it"
-  else
-    log_skip "starship already enabled in $bashrc"
-  fi
-}
 
 feature_starship_steps=(
   starship_install
-  starship_rc
 )

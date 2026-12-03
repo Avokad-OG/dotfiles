@@ -17,6 +17,10 @@ feature_neovim_dotnet_parsers=()
 
 feature_neovim_dotnet_links=()
 
+feature_neovim_dotnet_rc=(
+  "shell/dotnet.bash|$HOME/.bashrc"
+)
+
 feature_neovim_dotnet_steps=(
   install_dotnet
 )
