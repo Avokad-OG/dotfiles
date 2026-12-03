@@ -30,7 +30,6 @@ main() {
   install_luacheck
   install_nerd_font
   install_nvim
-  install_tmux
 
   link_common_dotfiles
   # Starship is the Ubuntu prompt; link its tracked config before
@@ -39,7 +38,6 @@ main() {
     "$HOME/.config/starship.toml"
   install_tpm
 
-  upgrade_apt_packages
 
   setup_bashrc
   setup_starship

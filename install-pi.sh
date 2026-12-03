@@ -42,12 +42,10 @@ main() {
   install_luacheck
   install_nerd_font
   install_nvim
-  install_tmux
 
   link_common_dotfiles
   install_tpm
 
-  upgrade_apt_packages
 
   setup_bashrc
   setup_gh_rc "$HOME/.bashrc"

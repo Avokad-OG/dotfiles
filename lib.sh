@@ -138,14 +138,6 @@ prepare_sudo() {
   SUDO=(sudo)
 }
 
-# Ask for root only when a step actually needs it: anything writing inside $HOME
-# never gets here.
-require_sudo() {
-  ((${#SUDO[@]})) && return 0
-  [[ $EUID -eq 0 ]] && return 0
-  prepare_sudo
-}
-
 # Link the dotfiles shared by all user-level installers. .gitignore is not
 # linked because it is repository metadata, not a user configuration file.
 link_common_dotfiles() {
@@ -202,87 +194,20 @@ install_apt_packages() {
     return 0
   fi
 
-  require_sudo
+  ((${#SUDO[@]})) || prepare_sudo
   log_info "installing apt packages: ${to_install[*]}"
   run_quietly "${SUDO[@]}" apt-get update
   run_quietly "${SUDO[@]}" apt-get install -y "${to_install[@]}"
 }
 
-upgrade_apt_packages() {
-  if ! apt-get -s upgrade 2>&1 | grep -q '^Inst'; then
-    log_skip "no apt upgrades available; skipping upgrade"
-    return 0
-  fi
-  log_info "upgrading apt packages"
-  run_quietly "${SUDO[@]}" apt-get upgrade -y
-}
-
 # The managed Neovim's path and presence are decided by features/neovim.sh, so
 # a copy that merely sits on PATH cannot shadow the pinned install.
 
-tmux_present() {
-  command -v tmux >/dev/null 2>&1
-}
 
-install_nerd_font() {
-  # Same font as macOS (Brewfile: font-meslo-lg-nerd-font cask).
-  local font_family="MesloLGM Nerd Font"
-  local font_dir="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/MesloLGMNerdFont"
-  local tmp_file
-
-  if command -v fc-list >/dev/null 2>&1 &&
-    fc-list : family | grep -Fqi "$font_family"; then
-    log_ok "$font_family is already installed"
-    return 0
-  fi
-
-  if [[ -n "$(find "$font_dir" -type f \( -name '*.ttf' -o -name '*.otf' \) \
-    -print -quit 2>/dev/null)" ]]; then
-    log_ok "font files already exist in $font_dir"
-    run_quietly fc-cache -f "$font_dir"
-    return 0
-  fi
-
-  log_info "installing $font_family"
-  tmp_file="$(mktemp)"
-
-  if ! run_quietly curl -fL \
-    "$NERD_FONT_URL" \
-    -o "$tmp_file"; then
-    rm -f "$tmp_file"
-    return 1
-  fi
-
-  if ! run_quietly mkdir -p "$font_dir" ||
-    ! run_quietly tar -xJf "$tmp_file" -C "$font_dir"; then
-    rm -f "$tmp_file"
-    return 1
-  fi
-
-  rm -f "$tmp_file"
-  run_quietly fc-cache -f
-  log_ok "$font_family installed"
-}
 
 # The Neovim release download lives in features/neovim.sh with the block that
 # owns it.
 
-install_tmux() {
-  if tmux_present; then
-    log_ok "tmux already installed ($(command -v tmux))"
-    return 0
-  fi
-
-  log_info "tmux: not installed, installing"
-  install_apt_packages tmux
-
-  if ! tmux_present; then
-    log_error "tmux did not install"
-    return 1
-  fi
-
-  log_ok "tmux installed ($(command -v tmux))"
-}
 
 # Add the per-user PATH exports the Linux installers produce to ~/.bashrc:
 #   - the .NET SDK (installed with --no-path to $DOTNET_DIR) and its
@@ -323,115 +248,11 @@ setup_bashrc() {
   fi
 }
 
-# Append a one-line gh() wrapper to a shell rc so `gh auth login` and
-# `gh auth setup-git` write git credentials into the untracked
-# ~/.config/git/config.local (which the tracked ~/.config/git/config
-# includes) instead of the tracked file. Idempotent.
-setup_gh_rc() {
-  local rc_file="$1"
-  local line
-  local added=0
-  local -a lines
 
-  lines=(
-    '# dotfiles installer: keep gh git-credential writes in config.local'
-    'gh() { GIT_CONFIG_GLOBAL="$HOME/.config/git/config.local" command gh "$@"; }'
-  )
-
-  if [[ ! -f "$rc_file" ]]; then
-    : >"$rc_file"
-    log_info "created $rc_file"
-  fi
-
-  for line in "${lines[@]}"; do
-    if ! grep -qxF -- "$line" "$rc_file"; then
-      printf '%s\n' "$line" >>"$rc_file"
-      added=1
-    fi
-  done
-
-  if ((added)); then
-    log_ok "added gh wrapper to $rc_file"
-  else
-    log_skip "$rc_file already routes gh to config.local"
-  fi
-}
-
-# Offer to log into GitHub now. When confirmed, run `gh auth login` with
-# GIT_CONFIG_GLOBAL pointed at the untracked config.local so the credential
-# helper lands there rather than in the tracked config. Safe when stdin is not
-# a terminal: it skips instead of hanging.
-prompt_gh_auth_login() {
-  local answer
-
-  if ! command -v gh >/dev/null 2>&1; then
-    log_warn "gh is not installed; skipping gh auth login"
-    return 0
-  fi
-
-  printf '\nWould you like to run `gh auth login` now? (y/N) '
-  read -r answer || true
-  case "$answer" in
-  y | Y | yes | YES | Yes)
-    GIT_CONFIG_GLOBAL="$HOME/.config/git/config.local" gh auth login
-    ;;
-  *)
-    log_skip "skipping gh auth login"
-    ;;
-  esac
-}
 
 # npm, luacheck and the .NET SDK are installed by the feature blocks that own
 # them: features/neovim.sh and features/neovim-dotnet.sh.
 
-# Install the Tmux Plugin Manager without overwriting an existing path.
-# The tmux configuration expects TPM at this exact location.
-install_tpm() {
-  local tpm_dir="$HOME/.config/tmux/plugins/tpm"
-  local plugin_dir
-  local tmp_dir
-
-  if [[ -f "$tpm_dir/tpm" ]]; then
-    log_ok "TPM already installed"
-    return 0
-  fi
-
-  if [[ -e "$tpm_dir" || -L "$tpm_dir" ]]; then
-    log_error "TPM path exists but is not a valid installation: $tpm_dir"
-    return 1
-  fi
-
-  if ! command -v git >/dev/null 2>&1; then
-    log_error "git is required to install TPM"
-    return 1
-  fi
-
-  plugin_dir="$(dirname "$tpm_dir")"
-  mkdir -p "$plugin_dir"
-  tmp_dir="$(mktemp -d "$plugin_dir/.tpm-install.XXXXXX")"
-
-  if ! git clone --depth=1 "$TPM_REPOSITORY" \
-    "$tmp_dir/tpm"; then
-    rm -rf "$tmp_dir"
-    log_error "TPM installation failed"
-    return 1
-  fi
-
-  if [[ -e "$tpm_dir" || -L "$tpm_dir" ]]; then
-    rm -rf "$tmp_dir"
-    log_error "TPM path appeared during installation: $tpm_dir"
-    return 1
-  fi
-
-  if ! mv "$tmp_dir/tpm" "$tpm_dir"; then
-    rm -rf "$tmp_dir"
-    log_error "could not finalize TPM installation"
-    return 1
-  fi
-
-  rm -rf "$tmp_dir"
-  log_ok "TPM installed; press the tmux prefix followed by Shift-I to install plugins"
-}
 
 run_quietly() {
   if ! "$@" >/dev/null 2>&1; then

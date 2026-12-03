@@ -20,8 +20,14 @@
 PROFILE_REGULAR=(
   neovim
   neovim-dotnet
+  font
+  starship
+  tmux
+  git
 )
 
 PROFILE_MINIMAL=(
   neovim
+  font
+  starship
 )
