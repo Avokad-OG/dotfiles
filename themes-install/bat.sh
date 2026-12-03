@@ -18,13 +18,16 @@ if [[ -n "$BATCMD" ]]; then
   THEME="Catppuccin Mocha"
 
   # install and configure bat themes
+  echo $"Creating $BAT_THEMES_DIR directory"
   mkdir -p "$BAT_THEMES_DIR"
 
+  echo "Downloading themes"
   wget -q -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Latte.tmTheme
   wget -q -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Frappe.tmTheme
   wget -q -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Macchiato.tmTheme
   wget -q -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Mocha.tmTheme
 
+  echo "building bat cache"
   "$BATCMD" cache --build
 
   echo "Bat themes installed"
