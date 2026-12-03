@@ -38,7 +38,7 @@ source "$DOTFILES_DIR/lib.sh"
 SYSTEM_PACKAGES=(
   eza
   zoxide
-  fd
+  fd-find
   fzf
   tree
   bat
