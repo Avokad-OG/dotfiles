@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 
-# Manually install after install.sh or install-nvim-ubuntu.sh
-
 if command -v bat >/dev/null 2>&1; then
   BATCMD="bat"
 fi

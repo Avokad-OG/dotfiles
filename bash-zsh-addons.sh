@@ -75,6 +75,9 @@ if ! grep -q "$ID_LINE" "$RC_FILE"; then
   alias gr='git reflog'
   alias gg='lazygit'
   alias gsw='git switch'
+
+  # resets ls colors, foreces eza themes
+  unset LS_COLORS
 EOF
 else
   echo "RC customization spotted in ${RC_FILE} --> skipping"
