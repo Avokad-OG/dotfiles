@@ -118,6 +118,8 @@ link_common_dotfiles() {
     "$HOME/.config/tmux"
   link "$DOTFILES_DIR/.config/git/config" \
     "$HOME/.config/git/config"
+  link "$DOTFILES_DIR/.config/wezterm/wezterm.lua" \
+    "$HOME/.config/git/wezterm.lua"
 }
 
 # Return CPU architecture in the naming convention used by Neovim releases.
