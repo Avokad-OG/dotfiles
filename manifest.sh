@@ -28,6 +28,7 @@ PROFILE_REGULAR=(
 
 PROFILE_MINIMAL=(
   neovim
+  shell-tools
   font
   starship
 )

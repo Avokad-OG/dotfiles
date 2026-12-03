@@ -147,8 +147,8 @@ main() {
   fi
 
   bash ./bash-zsh-addons.sh
-  bash ./themes-install/eza.sh
-  bash ./themes-install/bat.sh
+  install_eza_theme
+  install_bat_theme
 
   report
 }
