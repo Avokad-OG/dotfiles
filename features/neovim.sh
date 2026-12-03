@@ -33,21 +33,21 @@ feature_neovim_mason=(
   shellcheck
   marksman
   lemminx
-  # The parser compiler.
+  # The parser compiler, and the four tools whose binary is not named after
+  # them — `tool=bin` is what the bootstrap waits for on disk.
   tree-sitter-cli=tree-sitter
+  css-lsp=vscode-css-language-server
+  html-lsp=vscode-html-language-server
+  json-lsp=vscode-json-language-server
+  sqlls=sql-language-server
+  xmlformatter=xmlformat
   # Built with npm.
   bash-language-server
-  css-lsp
-  html-lsp
-  json-lsp
-  sqlls
   prettierd
   eslint_d
   htmlhint
   jsonlint
   markdownlint-cli2
-  # Built into a Python virtualenv.
-  xmlformatter
 )
 
 feature_neovim_parsers=(
