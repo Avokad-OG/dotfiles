@@ -121,7 +121,8 @@ editor_bootstrap() {
     "+MasonInstall ${PROFILE_MASON[*]}" \
     "+lua vim.wait(${BOOTSTRAP_TIMEOUT_MS}, function() for _, b in ipairs({${bins%,}}) do if vim.fn.executable('${mason_dir}' .. '/' .. b) == 0 then return false end end for _, p in ipairs({${parsers%,}}) do if vim.fn.filereadable(vim.fn.stdpath('data') .. '/site/parser/' .. p .. '.so') == 0 then return false end end return true end, 2000)" \
     +qa; then
-    log_error "bootstrap: the headless session failed; open nvim and check :Lazy and :Mason"
+    log_error "bootstrap: the headless session failed after waiting up to $((BOOTSTRAP_TIMEOUT_MS / 60000)) minutes for ${#PROFILE_PARSERS[@]} parsers and ${#PROFILE_MASON[@]} tools"
+    log_error "bootstrap: open nvim and check :Lazy and :Mason, or re-run with --no-bootstrap to skip this step"
     return 1
   fi
 
