@@ -29,3 +29,5 @@ if [[ -n "$BATCMD" ]]; then
   echo --theme="'$THEME'" >"$BAT_CONFIG_DIR/config"
   echo "Bat '$THEME' theme set up"
 fi
+
+exit 0

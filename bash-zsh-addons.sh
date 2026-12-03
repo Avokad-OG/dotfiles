@@ -82,3 +82,5 @@ EOF
 else
   echo "RC customization spotted in ${RC_FILE} --> skipping"
 fi
+
+exit 0

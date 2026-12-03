@@ -11,3 +11,5 @@ if command -v eza >/dev/null 2>&1; then
 
   unset LS_COLORS
 fi
+
+exit 0
