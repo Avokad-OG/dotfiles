@@ -22,7 +22,19 @@ A block declares up to six arrays, **all of them optional**:
 | `feature_<name>_requires` | blocks that must run before this one | `neovim` |
 | `feature_<name>_steps` | functions defined in this file, run in order | `install_x` |
 
-Declare only what you use. A block that installs one package is five lines. A hyphenated block name uses
+Declare only what you use. A block that installs one package is five lines.
+
+**Always use `tool=bin` when the binary is not named after the tool.** The
+bootstrap waits for the *binary*, so a wrong name makes it wait for a file that
+will never appear: the install then sits out the full timeout with every tool
+correctly installed, and reports them missing. Five tools in this repo differ —
+`tree-sitter-cli` → `tree-sitter`, `css-lsp` → `vscode-css-language-server`,
+`html-lsp` → `vscode-html-language-server`, `json-lsp` →
+`vscode-json-language-server`, `sqlls` → `sql-language-server`, `xmlformatter` →
+`xmlformat`. Check by listing `~/.local/share/nvim/mason/bin` on a machine that
+has them; a stub cannot tell you, because a stub creates the names you ask it to
+create.
+ A hyphenated block name uses
 underscores in the array name: `features/fd-find.sh` declares `feature_fd_find_apt`.
 
 Every file starts with:
