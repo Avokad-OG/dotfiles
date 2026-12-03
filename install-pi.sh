@@ -47,9 +47,9 @@ main() {
   install_tpm
 
 
-  append_rc_block shell/dotnet.bash "$HOME/.bashrc"
-  append_rc_block shell/luarocks.bash "$HOME/.bashrc"
-  append_rc_block shell/gh.bash "$HOME/.bashrc"
+  dotnet_path
+  luarocks_path
+  git_rc
   prompt_gh_auth_login
 
   log_ok "done"

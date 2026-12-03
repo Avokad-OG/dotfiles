@@ -1,21 +1,8 @@
 # shellcheck shell=bash disable=SC2034
 # bat, packaged by Debian as batcat, with the four Catppuccin themes.
-feature_bat_requires=()
-
 feature_bat_apt=(
   bat
 )
-
-feature_bat_mason=()
-
-feature_bat_parsers=()
-
-feature_bat_links=()
-
-feature_bat_rc=(
-  "shell/bat.bash|$HOME/.bashrc"
-)
-
 
 # --- steps --------------------------------------------------------------------
 
@@ -69,6 +56,17 @@ install_bat_theme() {
   fi
 }
 
+bat_rc() {
+  local rc_file="${1:-$HOME/.bashrc}"
+  append_rc_text bat "$rc_file" <<'EOF'
+# Debian packages bat as batcat, which does not clash with bacula's bat.
+if command -v batcat >/dev/null 2>&1 && ! command -v bat >/dev/null 2>&1; then
+  alias bat='batcat'
+fi
+EOF
+}
+
 feature_bat_steps=(
   install_bat_theme
+  bat_rc
 )

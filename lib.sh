@@ -231,7 +231,7 @@ run_quietly() {
 # Block names may contain hyphens; the arrays inside a block use underscores:
 # block "neovim-node" -> feature_neovim_node_apt.
 
-FEATURE_KEYS=(apt mason parsers links rc requires steps)
+FEATURE_KEYS=(apt mason parsers links requires steps)
 
 if [[ -f "$DOTFILES_DIR/manifest.sh" ]]; then
   # shellcheck source=manifest.sh
@@ -353,17 +353,6 @@ manifest_validate() {
 
     while IFS= read -r entry; do
       [[ -n "$entry" ]] || continue
-      if [[ "$entry" != *"|"* ]]; then
-        errors+=("features/$block.sh: rc has no '|': $entry")
-        continue
-      fi
-      source="${entry%%|*}"
-      [[ -f "$DOTFILES_DIR/$source" ]] ||
-        errors+=("features/$block.sh: rc snippet missing: $source")
-    done < <(feature_entries "$block" rc)
-
-    while IFS= read -r entry; do
-      [[ -n "$entry" ]] || continue
       [[ -n "${enabled[$entry]:-}" ]] ||
         errors+=("features/$block.sh requires '$entry', which is not enabled before it")
     done < <(feature_entries "$block" requires)
@@ -399,7 +388,7 @@ resolve_profile() {
   local profile="$1"
   local -a blocks=()
   local -A apt_owner=() mason_bin=() seen_apt=() seen_mason=()
-  local -A seen_parser=() seen_link=() seen_rc=() seen_step=()
+  local -A seen_parser=() seen_link=() seen_step=()
   local block entry tool bin
 
   PROFILE="$profile"
@@ -411,7 +400,6 @@ resolve_profile() {
   PROFILE_MASON_BINS=()
   PROFILE_PARSERS=()
   PROFILE_LINKS=()
-  PROFILE_RC=()
   PROFILE_STEPS=()
 
   for block in "${blocks[@]}"; do
@@ -463,13 +451,6 @@ resolve_profile() {
 
     while IFS= read -r entry; do
       [[ -n "$entry" ]] || continue
-      [[ -n "${seen_rc[$entry]:-}" ]] && continue
-      seen_rc[$entry]=1
-      PROFILE_RC+=("$entry")
-    done < <(feature_entries "$block" rc)
-
-    while IFS= read -r entry; do
-      [[ -n "$entry" ]] || continue
       [[ -n "${seen_step[$entry]:-}" ]] && continue
       seen_step[$entry]=1
       PROFILE_STEPS+=("$entry")
@@ -487,20 +468,19 @@ profile_report() {
 
   for block in "${PROFILE_BLOCKS[@]}"; do
     count="$(feature_entries "$block" apt | grep -c . || true)"
-    printf '  %-16s apt %-2s mason %-2s parsers %-2s links %-2s rc %-2s steps %-2s\n' \
+    printf '  %-16s apt %-2s mason %-2s parsers %-2s links %-2s steps %-2s\n' \
       "$block" "$count" \
       "$(feature_entries "$block" mason | grep -c . || true)" \
       "$(feature_entries "$block" parsers | grep -c . || true)" \
       "$(feature_entries "$block" links | grep -c . || true)" \
-      "$(feature_entries "$block" rc | grep -c . || true)" \
       "$(feature_entries "$block" steps | grep -c . || true)"
   done
 
   printf '  apt:     %s\n' "${PROFILE_APT[*]}"
   printf '  mason:   %s\n' "${PROFILE_MASON[*]}"
-  printf '  totals:  apt %s  mason %s  parsers %s  links %s  rc %s  steps %s\n' \
+  printf '  totals:  apt %s  mason %s  parsers %s  links %s  steps %s\n' \
     "${#PROFILE_APT[@]}" "${#PROFILE_MASON[@]}" "${#PROFILE_PARSERS[@]}" \
-    "${#PROFILE_LINKS[@]}" "${#PROFILE_RC[@]}" "${#PROFILE_STEPS[@]}"
+    "${#PROFILE_LINKS[@]}" "${#PROFILE_STEPS[@]}"
 }
 
 # Link every declared repo path into place. Destinations are absolute: they are
@@ -518,24 +498,33 @@ feature_apply_links() {
 
     link "$DOTFILES_DIR/$source" "$destination"
   done
-
-  feature_apply_rc
 }
 
-# Append a tracked snippet to a shell rc file inside a marked region, so the
-# region can be updated when the snippet changes and removed as a unit. Anything
-# outside the markers is left alone.
-append_rc_block() {
-  local snippet="$1" rc_file="$2"
-  local source="$DOTFILES_DIR/$snippet"
-  local start="# >>> dotfiles: ${snippet} >>>"
-  local end="# <<< dotfiles: ${snippet} <<<"
-  local current tmp_file
+# Append rc content to a shell rc file inside a marked region, so a later run
+# updates it in place and it can be removed as a unit. Anything outside the
+# markers is left alone.
+#
+# The content arrives on stdin and is checked with `bash -n` first: a syntax
+# error here would break every new shell, which is the worst place in this repo
+# to let one through.
+append_rc_text() {
+  local name="$1" rc_file="$2"
+  local content start end current tmp_file body_file
 
-  if [[ ! -f "$source" ]]; then
-    log_error "rc snippet missing: $snippet"
+  content="$(cat)"
+
+  if [[ -z "$content" ]]; then
+    log_error "rc content for '$name' is empty"
     return 1
   fi
+
+  if ! bash -n < <(printf '%s\n' "$content"); then
+    log_error "rc content for '$name' is not valid bash; refusing to write it"
+    return 1
+  fi
+
+  start="# >>> dotfiles: ${name} >>>"
+  end="# <<< dotfiles: ${name} <<<"
 
   [[ -f "$rc_file" ]] || : >"$rc_file" || { log_error "cannot create $rc_file"; return 1; }
 
@@ -543,21 +532,24 @@ append_rc_block() {
 
   if [[ -z "$current" ]] && ! grep -qxF -- "$start" "$rc_file"; then
     {
-      printf '%s\n' "$start"
-      cat "$source"
+      printf '\n%s\n' "$start"
+      printf '%s\n' "$content"
       printf '%s\n' "$end"
     } >>"$rc_file"
-    log_ok "rc: added $snippet to $rc_file"
+    log_ok "rc: added $name to $rc_file"
     return 0
   fi
 
-  if diff -q <(printf '%s\n' "$current") "$source" >/dev/null 2>&1; then
-    log_skip "rc: $snippet already current in $rc_file"
+  if [[ "$current" == "$content" ]]; then
+    log_skip "rc: $name already current in $rc_file"
     return 0
   fi
 
+  body_file="$(mktemp)"
   tmp_file="$(mktemp)"
-  awk -v s="$start" -v e="$end" -v src="$source" '
+  printf '%s\n' "$content" >"$body_file"
+
+  awk -v s="$start" -v e="$end" -v src="$body_file" '
     $0 == s {
       print
       while ((getline line < src) > 0) print line
@@ -568,21 +560,15 @@ append_rc_block() {
     $0 == e { skipping = 0 }
     skipping { next }
     { print }
-  ' "$rc_file" >"$tmp_file" || { rm -f "$tmp_file"; log_error "could not rewrite $rc_file"; return 1; }
+  ' "$rc_file" >"$tmp_file" || {
+    rm -f "$tmp_file" "$body_file"
+    log_error "could not rewrite $rc_file"
+    return 1
+  }
 
   mv "$tmp_file" "$rc_file"
-  log_ok "rc: updated $snippet in $rc_file"
-}
-
-feature_apply_rc() {
-  local entry snippet destination
-
-  for entry in "${PROFILE_RC[@]}"; do
-    snippet="${entry%%|*}"
-    destination="${entry#*|}"
-    destination="${destination/#\~/$HOME}"
-    append_rc_block "$snippet" "$destination"
-  done
+  rm -f "$body_file"
+  log_ok "rc: updated $name in $rc_file"
 }
 
 # apply_profile <regular|minimal> [check]

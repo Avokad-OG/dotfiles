@@ -181,7 +181,7 @@ main() {
   link "$DOTFILES_DIR/.config/kitty" "$HOME/.config/kitty"
   install_tpm
 
-  append_rc_block shell/gh.bash "$HOME/.zshrc"
+  git_rc "$HOME/.zshrc"
   prompt_gh_auth_login
 
   # Add future macOS installations here.

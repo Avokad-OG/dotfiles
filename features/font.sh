@@ -1,18 +1,10 @@
 # shellcheck shell=bash disable=SC2034
 # The terminal font, client-side only: without it Neovim runs fine and icons
 # render as boxes. fontconfig provides fc-cache and xz-utils the .tar.xz archive.
-feature_font_requires=()
-
 feature_font_apt=(
   fontconfig
   xz-utils
 )
-
-feature_font_mason=()
-
-feature_font_parsers=()
-
-feature_font_links=()
 
 install_nerd_font() {
   # Same font as macOS (Brewfile: font-meslo-lg-nerd-font cask).

@@ -11,8 +11,6 @@
 # `tree-sitter-cli=tree-sitter` records that the package and its binary differ in
 # name; the runner keeps the two lists in step from this one entry.
 
-feature_neovim_requires=()
-
 feature_neovim_apt=(
   git
   gcc
@@ -84,14 +82,18 @@ feature_neovim_links=(
   ".config/nvim|$HOME/.config/nvim"
 )
 
-feature_neovim_rc=(
-  "shell/luarocks.bash|$HOME/.bashrc"
-)
+luarocks_path() {
+  local rc_file="${1:-$HOME/.bashrc}"
+  append_rc_text neovim "$rc_file" <<'EOF'
+export PATH="$PATH:$HOME/.luarocks/bin"
+EOF
+}
 
 feature_neovim_steps=(
   install_nvim
   link_nvim_bin
   install_luacheck
+  luarocks_path
 )
 
 # --- steps --------------------------------------------------------------------

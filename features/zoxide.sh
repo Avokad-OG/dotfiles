@@ -1,18 +1,28 @@
 # shellcheck shell=bash disable=SC2034
 # zoxide for cd, with its shell hook.
-feature_zoxide_requires=()
-
 feature_zoxide_apt=(
   zoxide
 )
 
-feature_zoxide_mason=()
+zoxide_rc() {
+  local rc_file="${1:-$HOME/.bashrc}"
+  append_rc_text zoxide "$rc_file" <<'EOF'
+if command -v zoxide >/dev/null 2>&1; then
+  if [[ -n "$BASH_VERSION" ]]; then
+    eval "$(zoxide init bash)"
+  elif [[ -n "$ZSH_VERSION" ]]; then
+    eval "$(zoxide init zsh)"
+  fi
 
-feature_zoxide_parsers=()
+  alias cd='z'
+  alias zz='zi'
+  alias zq='zoxide query'
+  alias za='zoxide add'
+  alias zr='zoxide remove'
+fi
+EOF
+}
 
-feature_zoxide_links=()
-
-feature_zoxide_rc=(
-  "shell/zoxide.bash|$HOME/.bashrc"
+feature_zoxide_steps=(
+  zoxide_rc
 )
-

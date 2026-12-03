@@ -1,15 +1,9 @@
 # shellcheck shell=bash disable=SC2034
 # tmux and its plugin manager. The tracked config is linked in, and TPM is cloned
 # into the plugin directory the config expects.
-feature_tmux_requires=()
-
 feature_tmux_apt=(
   tmux
 )
-
-feature_tmux_mason=()
-
-feature_tmux_parsers=()
 
 feature_tmux_links=(
   ".config/tmux|$HOME/.config/tmux"

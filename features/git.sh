@@ -1,27 +1,15 @@
 # shellcheck shell=bash disable=SC2034
 # Git tooling: the GitHub CLI, the two terminal helpers, the tracked git config
 # they share, and the wrapper that keeps `gh`'s credentials out of that file.
-feature_git_requires=()
-
 feature_git_apt=(
   gh
   lazygit
   git-delta
 )
 
-feature_git_mason=()
-
-feature_git_parsers=()
-
 feature_git_links=(
   ".config/git/config|$HOME/.config/git/config"
 )
-
-feature_git_rc=(
-  "shell/gh.bash|$HOME/.bashrc"
-  "shell/git.bash|$HOME/.bashrc"
-)
-
 
 # Offer to log into GitHub now. When confirmed, run `gh auth login` with
 # GIT_CONFIG_GLOBAL pointed at the untracked config.local so the credential
@@ -49,6 +37,27 @@ prompt_gh_auth_login() {
 
 gh_auth_login() { prompt_gh_auth_login; }
 
+git_rc() {
+  local rc_file="${1:-$HOME/.bashrc}"
+  append_rc_text git "$rc_file" <<'EOF'
+# Keep gh's git-credential writes in the untracked file the tracked git config
+# includes, instead of rewriting the tracked one.
+gh() { GIT_CONFIG_GLOBAL="$HOME/.config/git/config.local" command gh "$@"; }
+alias gs='git status'
+alias ga='git add'
+alias gc='git commit -m'
+alias gp='git push'
+alias gl='git log --oneline --graph --decorate'
+alias gr='git reflog'
+alias gsw='git switch'
+
+if command -v lazygit >/dev/null 2>&1; then
+  alias gg='lazygit'
+fi
+EOF
+}
+
 feature_git_steps=(
   gh_auth_login
+  git_rc
 )

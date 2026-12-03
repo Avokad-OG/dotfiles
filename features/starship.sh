@@ -7,20 +7,8 @@
 # while upstream is 1.27.0, and it depends on three icon-font packages the Nerd
 # Font already covers.
 
-feature_starship_requires=()
-
-feature_starship_apt=()
-
-feature_starship_mason=()
-
-feature_starship_parsers=()
-
 feature_starship_links=(
   ".config/starship.toml|$HOME/.config/starship.toml"
-)
-
-feature_starship_rc=(
-  "shell/starship.bash|$HOME/.bashrc"
 )
 
 # --- steps --------------------------------------------------------------------
@@ -79,7 +67,20 @@ starship_install() {
   log_ok "starship installed ($(starship_bin))"
 }
 
+starship_rc() {
+  local rc_file="${1:-$HOME/.bashrc}"
+  append_rc_text starship "$rc_file" <<'EOF'
+# Non-login shells (new tmux panes, subshells) read only this file, so the PATH
+# export has to come before the init line.
+export PATH="$PATH:$HOME/.local/bin"
+
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init bash)"
+fi
+EOF
+}
 
 feature_starship_steps=(
   starship_install
+  starship_rc
 )
