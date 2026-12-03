@@ -27,10 +27,6 @@ set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# --- Overridable pins ---------------------------------------------------------
-# Set before lib.sh is sourced so lib.sh keeps any value from the environment.
-NEOVIM_INSTALL_ROOT="${NEOVIM_INSTALL_ROOT:-$HOME/.local/opt}"
-
 # shellcheck source=lib.sh
 source "$DOTFILES_DIR/lib.sh"
 

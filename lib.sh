@@ -11,7 +11,7 @@ DOTNET_VERSION="${DOTNET_VERSION:-10.0.400}"
 LUA_VERSION="${LUA_VERSION:-5.4}"
 LUA_ROCKS_BIN="${LUA_ROCKS_BIN:-$HOME/.luarocks/bin}"
 NEOVIM_VERSION="${NEOVIM_VERSION:-0.12.5}"
-NEOVIM_INSTALL_ROOT="${NEOVIM_INSTALL_ROOT:-/opt}"
+NEOVIM_INSTALL_ROOT="${NEOVIM_INSTALL_ROOT:-$HOME/.local/opt}"
 NERD_FONT_URL="${NERD_FONT_URL:-https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Meslo.tar.xz}"
 DOTNET_INSTALLER_URL="${DOTNET_INSTALLER_URL:-https://dot.net/v1/dotnet-install.sh}"
 HOMEBREW_INSTALLER_URL="${HOMEBREW_INSTALLER_URL:-https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh}"
@@ -67,7 +67,7 @@ link() {
     local target
     target="$(readlink "$dst")"
     if [[ "$target" == "$src" ]]; then
-      log_ok "$dst already linked to repo"
+      log_ok "$dst already linked"
     else
       log_skip "$dst symlinks to $target (not the repo)"
     fi
@@ -98,7 +98,7 @@ link_system() {
   if "${SUDO[@]}" test -L "$dst"; then
     target="$("${SUDO[@]}" readlink "$dst")"
     if [[ "$target" == "$src" ]]; then
-      log_ok "$dst already linked to repo"
+      log_ok "$dst already linked"
     else
       log_skip "$dst symlinks to $target (not the repo)"
     fi
@@ -292,18 +292,16 @@ install_tmux() {
 # Idempotent: each missing line is appended once; existing lines are preserved.
 setup_bashrc() {
   local bashrc="$HOME/.bashrc"
-  local nvim_bin="${NEOVIM_INSTALL_ROOT}/nvim-linux-${CPU_ARCHITECTURE}/bin"
   local line
   local added=0
   local -a lines
 
   lines=(
-    '# dotfiles installer: .NET SDK, luacheck, nvim PATH'
+    '# dotfiles installer: .NET SDK and luacheck PATH'
     "export DOTNET_ROOT=\"$DOTNET_DIR\""
     "export PATH=\"\$PATH:$DOTNET_DIR\""
     "export PATH=\"\$PATH:$HOME/.dotnet/tools\""
     "export PATH=\"\$PATH:$LUA_ROCKS_BIN\""
-    "export PATH=\"\$PATH:$nvim_bin\""
   )
 
   if [[ ! -f "$bashrc" ]]; then

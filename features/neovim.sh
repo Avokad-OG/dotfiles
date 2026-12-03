@@ -92,9 +92,9 @@ feature_neovim_steps=(
 
 # --- steps --------------------------------------------------------------------
 
-# Where the editor lives is data, not a branch: NEOVIM_INSTALL_ROOT is /opt for
-# the regular profile and $HOME/.local/opt for the minimal one, and root is asked
-# for only when that destination sits outside $HOME.
+# The editor is installed per user under NEOVIM_INSTALL_ROOT: no root is needed
+# and nothing is shared between users. Both profiles use the same root, so one
+# install path and one symlink serve them.
 #
 # A copy that merely happens to be on PATH is not this installer's business: it
 # would shadow the pin without anyone noticing.
@@ -121,9 +121,13 @@ install_nvim() {
     return 0
   fi
 
-  [[ "$NEOVIM_INSTALL_ROOT" == "$HOME"/* ]] || require_sudo
-
   log_info "nvim: downloading ${NEOVIM_VERSION} into $NEOVIM_INSTALL_ROOT"
+
+  if ! run_quietly mkdir -p "$NEOVIM_INSTALL_ROOT"; then
+    log_error "could not create $NEOVIM_INSTALL_ROOT"
+    return 1
+  fi
+
   tmp_file="$(mktemp)"
 
   if ! run_quietly curl -fL \
@@ -152,8 +156,8 @@ install_nvim() {
   log_ok "nvim ${NEOVIM_VERSION} installed ($(nvim_bin))"
 }
 
-# One entry point for both profiles: ~/.local/bin is on PATH for login shells, so
-# the same symlink works whether the binary came from /opt or from $HOME.
+# ~/.local/bin is on PATH for login shells, so this one symlink is the entry
+# point for the editor.
 link_nvim_bin() {
   link "$(nvim_bin)" "$HOME/.local/bin/nvim" ||
     { log_error "could not link nvim into $HOME/.local/bin"; return 1; }
