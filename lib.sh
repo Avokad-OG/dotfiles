@@ -134,12 +134,19 @@ prepare_sudo() {
     return 1
   fi
 
+  # Probe with a command, not `sudo -v`: NOPASSWD applies to commands, while -v
+  # refreshes credentials and demands a password even under NOPASSWD. `-n` keeps
+  # the probe from hanging when there is no terminal, and when it succeeds the
+  # later calls stay non-interactive so a failure to escalate is reported instead
+  # of waiting on a prompt nobody will answer.
+  if sudo -n true 2>/dev/null; then
+    log_ok "administrator access confirmed without a password"
+    SUDO=(sudo -n)
+    return 0
+  fi
+
   log_info "requesting administrator access"
-  # `sudo -n -v` succeeds when sudo is NOPASSWD or the timestamp is still valid,
-  # which is how CI runners and managed VMs are configured. A bare `sudo -v`
-  # always demands a password, even under NOPASSWD, so trying it first would
-  # abort every such run.
-  if ! { sudo -n -v 2>/dev/null || sudo -v; }; then
+  if ! sudo -v; then
     log_error "sudo authentication failed"
     return 1
   fi
