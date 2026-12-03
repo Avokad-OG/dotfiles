@@ -105,20 +105,27 @@ TREE_SITTER_PARSERS=(
 BOOTSTRAP_TIMEOUT_MS="${BOOTSTRAP_TIMEOUT_MS:-900000}"
 
 main() {
-  local bootstrap=1 starship=1
+  local bootstrap=1 starship=1 check=0
 
   while (($#)); do
     case "$1" in
     --no-bootstrap) bootstrap=0 ;;
     --no-starship) starship=0 ;;
+    --check) check=1 ;;
     *)
       printf 'Error: unknown argument: %s\n' "$1" >&2
-      printf 'Usage: %s [--no-bootstrap] [--no-starship]\n' "${0##*/}" >&2
+      printf 'Usage: %s [--no-bootstrap] [--no-starship] [--check]\n' "${0##*/}" >&2
       exit 1
       ;;
     esac
     shift
   done
+
+  # Validate the manifest and print the resolved footprint, touching nothing.
+  if ((check)); then
+    apply_profile minimal check
+    exit 0
+  fi
 
   if ! CPU_ARCHITECTURE="$(cpu_architecture)"; then
     exit 1

@@ -519,3 +519,294 @@ run_quietly() {
     return 1
   fi
 }
+
+# --- Feature blocks -----------------------------------------------------------
+# A profile is an ordered list of blocks declared in manifest.sh; each block is a
+# file under features/ that declares what it contributes. This section resolves
+# those declarations and runs them in fixed phases.
+#
+# Block names may contain hyphens; the arrays inside a block use underscores:
+# block "neovim-node" -> feature_neovim_node_apt.
+
+FEATURE_KEYS=(apt mason parsers links requires steps)
+
+if [[ -f "$DOTFILES_DIR/manifest.sh" ]]; then
+  # shellcheck source=manifest.sh
+  source "$DOTFILES_DIR/manifest.sh"
+fi
+
+feature_path() {
+  printf '%s/features/%s.sh\n' "$DOTFILES_DIR" "$1"
+}
+
+# feature_var <block> <key> -> feature_<block_with_underscores>_<key>
+feature_var() {
+  printf 'feature_%s_%s\n' "${1//-/_}" "$2"
+}
+
+# Print one contribution list, one entry per line. A missing array is empty.
+feature_entries() {
+  local var values
+
+  var="$(feature_var "$1" "$2")"
+  declare -p "$var" >/dev/null 2>&1 || return 0
+
+  eval "values=(\"\${${var}[@]}\")"
+  ((${#values[@]} == 0)) || printf '%s\n' "${values[@]}"
+}
+
+feature_contributes() {
+  local key
+  for key in "${FEATURE_KEYS[@]}"; do
+    [[ -n "$(feature_entries "$1" "$key")" ]] && return 0
+  done
+  return 1
+}
+
+profile_blocks() {
+  local var="PROFILE_${1^^}" blocks
+
+  if ! declare -p "$var" >/dev/null 2>&1; then
+    printf 'Error: unknown profile: %s\n' "$1" >&2
+    return 1
+  fi
+
+  eval "blocks=(\"\${${var}[@]}\")"
+  ((${#blocks[@]} == 0)) || printf '%s\n' "${blocks[@]}"
+}
+
+# Check a profile without installing anything. Every rule that can be broken by
+# editing the manifest or a block is caught here, before the first install.
+manifest_validate() {
+  local profile="$1"
+  local -a blocks=() errors=()
+  local -A enabled=()
+  local block file key name entry source prefix ok order=0
+
+  mapfile -t blocks < <(profile_blocks "$profile") || return 1
+
+  if ((${#blocks[@]} == 0)); then
+    printf 'Error: profile %s lists no blocks.\n' "$profile" >&2
+    return 1
+  fi
+
+  for block in "${blocks[@]}"; do
+    file="$(feature_path "$block")"
+
+    if [[ ! -f "$file" ]]; then
+      errors+=("block '$block' has no file: features/$block.sh")
+      continue
+    fi
+
+    # shellcheck source=/dev/null
+    if ! source "$file"; then
+      errors+=("features/$block.sh failed to load")
+      continue
+    fi
+
+    # Only the six declared arrays may carry this block's prefix.
+    prefix="feature_${block//-/_}_"
+    for name in $(compgen -A variable | grep -F -- "$prefix" || true); do
+      ok=0
+      for key in "${FEATURE_KEYS[@]}"; do
+        [[ "$name" == "$(feature_var "$block" "$key")" ]] && ok=1
+      done
+      ((ok)) || errors+=("features/$block.sh declares an unknown array: $name")
+    done
+
+    feature_contributes "$block" ||
+      errors+=("features/$block.sh declares no contribution")
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      declare -F "$entry" >/dev/null ||
+        errors+=("features/$block.sh: step is not a function: $entry")
+    done < <(feature_entries "$block" steps)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      if [[ "$entry" != *"|"* ]]; then
+        errors+=("features/$block.sh: link has no '|': $entry")
+        continue
+      fi
+      source="${entry%%|*}"
+      [[ -e "$DOTFILES_DIR/$source" ]] ||
+        errors+=("features/$block.sh: link source missing: $source")
+    done < <(feature_entries "$block" links)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      [[ -n "${enabled[$entry]:-}" ]] ||
+        errors+=("features/$block.sh requires '$entry', which is not enabled before it")
+    done < <(feature_entries "$block" requires)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      [[ "$entry" != *=* ]] && continue
+      [[ -n "${entry%%=*}" && -n "${entry##*=}" ]] ||
+        errors+=("features/$block.sh: malformed mason entry: $entry")
+    done < <(feature_entries "$block" mason)
+
+    enabled[$block]=$order
+    order=$((order + 1))
+  done
+
+  # The editor block is mandatory: a profile without it is not a usable install.
+  if [[ -z "${enabled[neovim]:-}" ]]; then
+    errors+=("profile $profile has no 'neovim' block")
+  fi
+
+  if ((${#errors[@]})); then
+    for entry in "${errors[@]}"; do
+      printf 'Error: %s\n' "$entry" >&2
+    done
+    return 1
+  fi
+
+  return 0
+}
+
+# Turn a validated profile into the lists the phases consume.
+resolve_profile() {
+  local profile="$1"
+  local -a blocks=()
+  local -A apt_owner=() mason_bin=() seen_apt=() seen_mason=()
+  local -A seen_parser=() seen_link=() seen_step=()
+  local block entry tool bin
+
+  PROFILE="$profile"
+  mapfile -t blocks < <(profile_blocks "$profile") || return 1
+
+  PROFILE_BLOCKS=("${blocks[@]}")
+  PROFILE_APT=()
+  PROFILE_MASON=()
+  PROFILE_MASON_BINS=()
+  PROFILE_PARSERS=()
+  PROFILE_LINKS=()
+  PROFILE_STEPS=()
+
+  for block in "${blocks[@]}"; do
+    # shellcheck source=/dev/null
+    source "$(feature_path "$block")"
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      if [[ -n "${apt_owner[$entry]:-}" && "${apt_owner[$entry]}" != "$block" ]]; then
+        printf 'Warning: %s is claimed by both %s and %s\n' \
+          "$entry" "${apt_owner[$entry]}" "$block" >&2
+      fi
+      apt_owner[$entry]="$block"
+      [[ -n "${seen_apt[$entry]:-}" ]] && continue
+      seen_apt[$entry]=1
+      PROFILE_APT+=("$entry")
+    done < <(feature_entries "$block" apt)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      tool="${entry%%=*}"
+      bin="$tool"
+      [[ "$entry" == *=* ]] && bin="${entry#*=}"
+
+      if [[ -n "${mason_bin[$tool]:-}" && "${mason_bin[$tool]}" != "$bin" ]]; then
+        printf 'Error: mason tool %s declared with two binaries: %s and %s\n' \
+          "$tool" "${mason_bin[$tool]}" "$bin" >&2
+        return 1
+      fi
+      mason_bin[$tool]="$bin"
+
+      [[ -n "${seen_mason[$tool]:-}" ]] && continue
+      seen_mason[$tool]=1
+      PROFILE_MASON+=("$tool")
+      PROFILE_MASON_BINS+=("$bin")
+    done < <(feature_entries "$block" mason)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      [[ -n "${seen_parser[$entry]:-}" ]] && continue
+      seen_parser[$entry]=1
+      PROFILE_PARSERS+=("$entry")
+    done < <(feature_entries "$block" parsers)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      [[ -n "${seen_link[$entry]:-}" ]] && continue
+      seen_link[$entry]=1
+      PROFILE_LINKS+=("$entry")
+    done < <(feature_entries "$block" links)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      [[ -n "${seen_step[$entry]:-}" ]] && continue
+      seen_step[$entry]=1
+      PROFILE_STEPS+=("$entry")
+    done < <(feature_entries "$block" steps)
+  done
+
+  return 0
+}
+
+profile_report() {
+  local block count
+
+  echo "profile: $PROFILE"
+  printf '  blocks:  %s\n' "${PROFILE_BLOCKS[*]}"
+
+  for block in "${PROFILE_BLOCKS[@]}"; do
+    count="$(feature_entries "$block" apt | grep -c . || true)"
+    printf '  %-16s apt %-2s mason %-2s parsers %-2s links %-2s steps %-2s\n' \
+      "$block" "$count" \
+      "$(feature_entries "$block" mason | grep -c . || true)" \
+      "$(feature_entries "$block" parsers | grep -c . || true)" \
+      "$(feature_entries "$block" links | grep -c . || true)" \
+      "$(feature_entries "$block" steps | grep -c . || true)"
+  done
+
+  printf '  apt:     %s\n' "${PROFILE_APT[*]}"
+  printf '  mason:   %s\n' "${PROFILE_MASON[*]}"
+  printf '  totals:  apt %s  mason %s  parsers %s  links %s  steps %s\n' \
+    "${#PROFILE_APT[@]}" "${#PROFILE_MASON[@]}" "${#PROFILE_PARSERS[@]}" \
+    "${#PROFILE_LINKS[@]}" "${#PROFILE_STEPS[@]}"
+}
+
+# Link every declared repo path into place. Destinations are absolute: they are
+# expanded when the block is sourced.
+feature_apply_links() {
+  local entry source destination
+
+  for entry in "${PROFILE_LINKS[@]}"; do
+    source="${entry%%|*}"
+    destination="${entry#*|}"
+
+    # Blocks write $HOME/... which is already absolute by the time it is read;
+    # a literal ~/ prefix is normalised here for hand-written entries.
+    destination="${destination/#\~/$HOME}"
+
+    link "$DOTFILES_DIR/$source" "$destination"
+  done
+}
+
+# apply_profile <regular|minimal> [check]
+#
+# Phases: validate, resolve, then apt (one call), links, steps and the report.
+# The shared Neovim bootstrap becomes the last phase in Phase 3.
+apply_profile() {
+  local profile="$1" mode="${2:-}" step
+
+  manifest_validate "$profile" || return 1
+  resolve_profile "$profile" || return 1
+
+  if [[ "$mode" == "check" ]]; then
+    profile_report
+    return 0
+  fi
+
+  prepare_sudo
+  install_apt_packages "${PROFILE_APT[@]}"
+  feature_apply_links
+
+  for step in "${PROFILE_STEPS[@]}"; do
+    "$step" || return 1
+  done
+
+  profile_report
+}

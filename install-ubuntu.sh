@@ -15,6 +15,13 @@ if ! CPU_ARCHITECTURE="$(cpu_architecture)"; then
 fi
 
 main() {
+  # --check validates the feature manifest and prints the resolved footprint
+  # without touching the machine.
+  if [[ "${1:-}" == "--check" ]]; then
+    apply_profile regular check
+    exit 0
+  fi
+
   prepare_sudo
   install_apt_packages \
     build-essential curl git gh unzip lazygit git-delta fontconfig xz-utils luarocks \
