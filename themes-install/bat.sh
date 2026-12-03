@@ -10,17 +10,24 @@ if command -v batcat >/dev/null 2>&1; then
   BATCMD="batcat"
 fi
 
-BAT_CONFIG_DIR="$($BATCMD --config-dir)"
-BAT_THEMES_DIR="$BAT_CONFIG_DIR/themes"
+if [[ -n "$BATCMD" ]]; then
+  echo "Installing bat themes"
 
-# install and configure bat themes
-mkdir -p "$BAT_THEMES_DIR"
+  BAT_CONFIG_DIR="$($BATCMD --config-dir)"
+  BAT_THEMES_DIR="$BAT_CONFIG_DIR/themes"
+  THEME="Catppuccin Mocha"
 
-wget -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Latte.tmTheme
-wget -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Frappe.tmTheme
-wget -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Macchiato.tmTheme
-wget -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Mocha.tmTheme
+  # install and configure bat themes
+  mkdir -p "$BAT_THEMES_DIR"
 
-"$BATCMD" cache --build
+  wget -q -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Latte.tmTheme
+  wget -q -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Frappe.tmTheme
+  wget -q -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Macchiato.tmTheme
+  wget -q -P "$BAT_THEMES_DIR" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Mocha.tmTheme
 
-echo '--theme="Catppuccin Mocha"' >"$BAT_CONFIG_DIR/config"
+  "$BATCMD" cache --build
+
+  echo "Bat themes installed"
+  echo --theme="'$THEME'" >"$BAT_CONFIG_DIR/config"
+  echo "Bat '$THEME' theme set up"
+fi
