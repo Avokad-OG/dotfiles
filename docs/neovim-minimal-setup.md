@@ -239,7 +239,7 @@ NEOVIM_VERSION=0.12.5 NEOVIM_INSTALL_ROOT="$HOME/.local/opt" \
 | --------------- | --------------------------------------------------------------- | ------------------------------------------ |
 | Trigger         | `install.sh` dispatch, or by hand                               | by hand only                               |
 | System packages | 17 apt packages, ~498 resolved, ~313 MiB                        | 7 apt packages                             |
-| Neovim          | `/opt`, via `sudo`                                              | `~/.local/opt`, no `sudo`                  |
+| Neovim          | `~/.local/opt`, no `sudo`                                       | `~/.local/opt`, no `sudo`                  |
 | Tools           | tmux, TPM, git-delta, lazygit, gh, .NET SDK, LuaRocks, Node/npm | Neovim, font and Starship                  |
 | Shared env      | —                                                               | full parser set; runtime-gated Mason tools |
 

@@ -33,6 +33,9 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
   Markdown.
 - For config edits, tell the user the reload step
   (`sudo keyd reload`; `hyprctl reload` + `configerrors`).
+- A new or changed feature block must satisfy `features/BLUEPRINT.md`:
+  `bash -n` and `shellcheck -x` on the file, and `<installer> --check` showing
+  the counts you expect.
 - After every change, audit the documentation for anything the change makes
   stale or should mention: check `README.md` and every file under `docs/`
   against the change just made. If the change adds, removes, or modifies
@@ -45,6 +48,10 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
 
 - Put per-OS logic in `install-*.sh`, shared logic in `lib.sh`; keep
   `install.sh` a thin OS dispatcher.
+- Feature-specific logic belongs to its block: one file per tool or feature in
+  `features/`, listed in `manifest.sh`, using the keys documented in
+  `features/BLUEPRINT.md`. Never add a package list, an install path or a
+  shell-rc edit to an `install-*.sh` or to `lib.sh`.
 - Scripts must be robust and fail safe — they run on the user's machine with
   possible `sudo`, so a bug in one must not break the machine or leave it
   half-configured. Follow the established per-role shape (each `install-*.sh`
@@ -54,14 +61,15 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
 - Idempotency is mandatory: reuse the `*_present()`/`*_installed()` guards,
   symlink via `link()`/`link_system()`, and adopt a stock Omarchy file only
   via the `link_stock_config()`/`link_nvim()` helpers (which back it up
-  first); never overwrite a locally edited file. Keep the
-  `ok:`/`skip:`/`linked:`/`backed:` status lines. Errors to stderr, exit
-  non-zero, clean up temp files.
+  first); never overwrite a locally edited file. Report every step through the
+  shared loggers (`log_info`/`log_ok`/`log_skip`/`log_warn`/`log_error`), never
+  a bare `echo`; errors to stderr, exit non-zero, clean up temp files.
 - Keep version pins and download URLs overridable rather than inline
   literals, and in one obvious place per script (lib.sh defaults for the
   installers; top-of-file defaults for standalone `setup-*.sh`).
-- Shell-rc edits go in `setup-*.sh`, invoked with `bash`; keep PATH appends
-  idempotent (one line each).
+- Shell-rc edits belong to the block that owns the tool: a step that pipes its
+  content into `append_rc_text` (marked region, `bash -n` checked, updated in
+  place). An installer never edits an rc file itself.
 
 ## Neovim config (`.config/nvim/`)
 

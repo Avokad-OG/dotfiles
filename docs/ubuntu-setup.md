@@ -22,9 +22,10 @@ exists (symlink to elsewhere or a real file) is reported and skipped.
 
 ## What it does
 
-1. **nvim** — detected via `command -v nvim` or the official release-tarball
-   location `/opt/nvim-linux-x86_64/bin/nvim`; installed from the official
-   release tarball when absent. (An existing nvim at `/opt` is left alone.)
+1. **nvim** — installed from the official release tarball into
+   `~/.local/opt/nvim-linux-x86_64` and linked into `~/.local/bin/nvim`, which
+   is on `PATH` for login shells. The managed copy is what counts: a `nvim` that
+   merely happens to be on `PATH` is ignored rather than shadowing the pin.
 2. **tmux and git-delta** — installed via apt only when absent (`git-delta`
    provides the `delta` pager used by the tracked git config).
 3. **unzip** — installed via apt only when absent (Mason needs it to extract
@@ -85,13 +86,14 @@ keyboard-only and not useful on a headless server.
 
 The installer appends PATH exports for the .NET SDK (`~/.dotnet` and
 `~/.dotnet/tools`, so `dotnet` is reachable and global `dotnet tool` installs
-land on PATH), luacheck (`~/.luarocks/bin`) and nvim
-(`/opt/nvim-linux-x86_64/bin`) to `~/.bashrc`. These apply to interactive shells
+land on PATH) and luacheck (`~/.luarocks/bin`) to `~/.bashrc`. Each region is
+marked and updated in place on later runs. Neovim needs no PATH edit — its
+`~/.local/bin` symlink is enough. These apply to interactive shells
 only; scripts and non-interactive SSH sessions won't see them. If you need the
 tools in scripts, add the same exports to `~/.profile`:
 
 ```bash
-export PATH="/opt/nvim-linux-x86_64/bin:$PATH"
+export PATH="$HOME/.dotnet:$HOME/.dotnet/tools:$HOME/.luarocks/bin:$PATH"
 ```
 
 ## Verification

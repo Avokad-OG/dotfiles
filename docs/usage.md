@@ -86,7 +86,7 @@ Supported overrides (defaults live in `lib.sh`):
 | `LUA_VERSION`            | `5.4`                           | Lua for `luacheck` (Linux)                      |
 | `LUA_ROCKS_BIN`          | `~/.luarocks/bin`               | luacheck install dir (Linux)                    |
 | `NEOVIM_VERSION`         | `0.12.5`                        | Neovim version (Ubuntu, Pi)                     |
-| `NEOVIM_INSTALL_ROOT`    | `/opt`                          | Neovim install dir (Ubuntu, Pi)                 |
+| `NEOVIM_INSTALL_ROOT`    | `~/.local/opt`                  | Neovim install dir, per user (Ubuntu, Pi)       |
 | `NERD_FONT_URL`          | Official Meslo LG archive       | Nerd Font download URL                          |
 | `DOTNET_INSTALLER_URL`   | Microsoft installer script      | .NET install script URL                         |
 | `HOMEBREW_INSTALLER_URL` | Homebrew install script         | Homebrew installer URL (macOS)                  |
