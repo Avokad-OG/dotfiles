@@ -144,6 +144,7 @@ main() {
   fi
 
   bash ./bash-zsh-addons.sh
+  bash ./themes-install/eza.sh
 
   report
 }
