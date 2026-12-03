@@ -80,6 +80,8 @@ feature_neovim_parsers=(
 
 feature_neovim_links=(
   ".config/nvim|$HOME/.config/nvim"
+  ".markdownlint-cli2.jsonc|$HOME/.markdownlint-cli2.jsonc"
+  ".prettierrc.json|$HOME/.prettierrc.json"
 )
 
 luarocks_path() {
@@ -87,6 +89,72 @@ luarocks_path() {
   append_rc_text neovim "$rc_file" <<'EOF'
 export PATH="$PATH:$HOME/.luarocks/bin"
 EOF
+}
+
+# Hook the runner calls once, after every block's steps. Install the plugin set,
+# the parsers and the Mason tools in one headless session so a first interactive
+# launch has nothing to download; the lists are the manifest's, aggregated for
+# the active profile, so both profiles run this code with different content.
+#
+# `Lazy! sync` installs plugins and runs their build hooks, which is what
+# compiles the parsers. `Lazy load mason.nvim` is required before :MasonInstall
+# exists. Mason installs asynchronously, so the wait keeps nvim alive until every
+# binary and parser file is on disk.
+editor_bootstrap() {
+  local nvim_bin mason_dir bins parsers
+
+  if ! nvim_bin="$(nvim_bin)"; then
+    log_error "nvim is not installed; nothing to bootstrap"
+    return 1
+  fi
+
+  mason_dir="$HOME/.local/share/nvim/mason/bin"
+  bins="$(printf "'%s'," "${PROFILE_MASON_BINS[@]}")"
+  parsers="$(printf "'%s'," "${PROFILE_PARSERS[@]}")"
+
+  log_info "bootstrap: plugins, ${#PROFILE_PARSERS[@]} parsers and ${#PROFILE_MASON[@]} Mason tools"
+  log_info "bootstrap: the first run downloads everything and takes a few minutes"
+
+  if ! run_quietly "$nvim_bin" --headless \
+    "+Lazy! sync" \
+    "+Lazy load mason.nvim" \
+    "+MasonInstall ${PROFILE_MASON[*]}" \
+    "+lua vim.wait(${BOOTSTRAP_TIMEOUT_MS}, function() for _, b in ipairs({${bins%,}}) do if vim.fn.executable('${mason_dir}' .. '/' .. b) == 0 then return false end end for _, p in ipairs({${parsers%,}}) do if vim.fn.filereadable(vim.fn.stdpath('data') .. '/site/parser/' .. p .. '.so') == 0 then return false end end return true end, 2000)" \
+    +qa; then
+    log_error "bootstrap: the headless session failed; open nvim and check :Lazy and :Mason"
+    return 1
+  fi
+
+  bootstrap_verify
+}
+
+# Parsers are the install's promise, so a short parser count fails the run.
+# A Mason binary can fail for reasons outside the installer (a network hiccup, a
+# tool that builds from npm), so it is named and left as a warning.
+bootstrap_verify() {
+  local parser bin
+  local -a missing_parsers=() missing_tools=()
+
+  for parser in "${PROFILE_PARSERS[@]}"; do
+    [[ -f "$HOME/.local/share/nvim/site/parser/$parser.so" ]] || missing_parsers+=("$parser")
+  done
+  for bin in "${PROFILE_MASON_BINS[@]}"; do
+    [[ -x "$HOME/.local/share/nvim/mason/bin/$bin" ]] || missing_tools+=("$bin")
+  done
+
+  if ((${#missing_parsers[@]})); then
+    log_error "bootstrap: ${#missing_parsers[@]} of ${#PROFILE_PARSERS[@]} parsers missing: ${missing_parsers[*]}"
+    log_error "bootstrap: open nvim and run :TSInstall ${missing_parsers[*]}"
+    return 1
+  fi
+  log_ok "bootstrap: ${#PROFILE_PARSERS[@]}/${#PROFILE_PARSERS[@]} parsers present"
+
+  if ((${#missing_tools[@]})); then
+    log_warn "bootstrap: ${#missing_tools[@]} of ${#PROFILE_MASON[@]} Mason tools missing: ${missing_tools[*]}"
+    log_warn "bootstrap: open nvim and run :MasonInstall ${missing_tools[*]}"
+    return 0
+  fi
+  log_ok "bootstrap: ${#PROFILE_MASON[@]}/${#PROFILE_MASON[@]} Mason binaries present"
 }
 
 feature_neovim_steps=(

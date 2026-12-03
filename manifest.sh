@@ -30,9 +30,10 @@ PROFILE_REGULAR=(
   starship
   tmux
   git
+  wezterm
 )
 
-PROFILE_MINIMAL=(
+PROFILE_VM=(
   neovim
   eza
   zoxide

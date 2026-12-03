@@ -94,12 +94,23 @@ A step is a function in the block file, named in `_steps`, run in manifest order
 `$DOTFILES_DIR` is the checkout the installer is running from — use it for tracked assets (theme files,
 `themes-install/…`), never a hardcoded `~/dotfiles`.
 
+## The one hook: `editor_bootstrap`
+
+A block may define `editor_bootstrap`, and the runner calls it **once, after every
+block's steps** — never as a step, because it needs every other block's packages
+in place first. `features/neovim.sh` provides it: one headless session that syncs
+plugins, installs the profile's Mason tools and parsers, then verifies them.
+
+If you write one, follow the same shape: fail the run when the thing you promised
+is missing, warn when the thing may legitimately be absent, and take the lists
+from `PROFILE_MASON` / `PROFILE_PARSERS` rather than declaring your own.
+
 ## Registering the block
 
 1. Write `features/<name>.sh`.
-2. Add its name to `PROFILE_REGULAR` and/or `PROFILE_MINIMAL` in `manifest.sh`, **in dependency order** —
+2. Add its name to `PROFILE_REGULAR` and/or `PROFILE_VM` in `manifest.sh`, **in dependency order** —
    array order is execution order.
-3. Run `./install-nvim-ubuntu.sh --check` (or `./install-ubuntu.sh --check`). It validates the manifest and
+3. Run `./install-vm-ubuntu.sh --check` (or `./install-ubuntu.sh --check`). It validates the manifest and
    prints the resolved footprint without touching anything.
 
 Removing a block is the reverse: delete its line from the manifest, delete the file. If it had rc content,

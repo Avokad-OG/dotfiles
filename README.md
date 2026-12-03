@@ -26,13 +26,13 @@ git clone <repo-url> ~/dotfiles
 `install-pi.sh`, or `install-macos.sh`. Every installer is **idempotent**: it
 never overwrites an existing path, so re-running is safe.
 
-For an editor-only machine, `install-nvim-ubuntu.sh` installs Neovim and the
-Starship prompt with no tmux, Node, .NET or Lua toolchain. It is not part of the
-`install.sh` dispatch: run it by hand. See
-**[Neovim-only setup](docs/neovim-minimal-setup.md)**.
+For a virtual machine, `install-vm-ubuntu.sh` installs the same editor and shell
+tooling as the regular profile, per user, without the .NET SDK. It is not part of
+the `install.sh` dispatch: run it by hand. See
+**[Virtual machine setup](docs/vm-setup.md)**.
 
 ```bash
-~/dotfiles/install-nvim-ubuntu.sh
+~/dotfiles/install-vm-ubuntu.sh
 ```
 
 ## Common post-install steps
@@ -64,7 +64,7 @@ Each OS guide documents its installer and machine-specific behavior.
 .prettierrc.json        -> ~/.prettierrc.json           (Prettier Markdown config)
 etc/keyd/default.conf   -> /etc/keyd/default.conf       (keyd remap, root-owned, Arch)
 install*.sh  lib.sh     installer scripts (repo root)
-install-nvim-ubuntu.sh  Neovim-only installer (docs/neovim-minimal-setup.md)
+install-vm-ubuntu.sh     Virtual-machine installer (docs/vm-setup.md)
 docs/        usage.md + per-OS setup guides (see links above)
 ```
 

@@ -16,6 +16,11 @@ NERD_FONT_URL="${NERD_FONT_URL:-https://github.com/ryanoasis/nerd-fonts/releases
 DOTNET_INSTALLER_URL="${DOTNET_INSTALLER_URL:-https://dot.net/v1/dotnet-install.sh}"
 HOMEBREW_INSTALLER_URL="${HOMEBREW_INSTALLER_URL:-https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh}"
 TPM_REPOSITORY="${TPM_REPOSITORY:-https://github.com/tmux-plugins/tpm}"
+# Milliseconds the headless editor session may wait for parsers and tools.
+BOOTSTRAP_TIMEOUT_MS="${BOOTSTRAP_TIMEOUT_MS:-900000}"
+# Set by an installer's --no-bootstrap: the first interactive launch then does
+# the plugin, parser and tool installation itself.
+SKIP_BOOTSTRAP="${SKIP_BOOTSTRAP:-0}"
 
 # --- logging ------------------------------------------------------------------
 # Every message goes through these, so a run reads as a list of levels and a
@@ -594,6 +599,17 @@ apply_profile() {
   for step in "${PROFILE_STEPS[@]}"; do
     "$step" || return 1
   done
+
+  # One editor session, after every step, so the tools it requests are installed
+  # with every runtime already on PATH. A block provides this hook; without one
+  # the profile simply has no editor to prepare.
+  if declare -F editor_bootstrap >/dev/null; then
+    if ((SKIP_BOOTSTRAP)); then
+      log_skip "bootstrap skipped; the first launch installs plugins, parsers and Mason tools"
+    else
+      editor_bootstrap || return 1
+    fi
+  fi
 
   profile_report
 }
