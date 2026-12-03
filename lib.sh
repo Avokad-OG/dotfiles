@@ -177,22 +177,8 @@ upgrade_apt_packages() {
   run_quietly "${SUDO[@]}" apt-get upgrade -y
 }
 
-nvim_bin() {
-  local architecture="${CPU_ARCHITECTURE:-}"
-
-  if command -v nvim >/dev/null 2>&1; then
-    command -v nvim
-  elif [[ -n "$architecture" &&
-    -x "$NEOVIM_INSTALL_ROOT/nvim-linux-${architecture}/bin/nvim" ]]; then
-    printf '%s\n' "$NEOVIM_INSTALL_ROOT/nvim-linux-${architecture}/bin/nvim"
-  else
-    return 1
-  fi
-}
-
-nvim_present() {
-  nvim_bin >/dev/null 2>&1
-}
+# The managed Neovim's path and presence are decided by features/neovim.sh, so
+# a copy that merely sits on PATH cannot shadow the pinned install.
 
 tmux_present() {
   command -v tmux >/dev/null 2>&1
@@ -238,41 +224,8 @@ install_nerd_font() {
   echo "$font_family installed successfully."
 }
 
-install_nvim() {
-  local tmp_file
-  local architecture="${CPU_ARCHITECTURE:?CPU_ARCHITECTURE is not set}"
-
-  if nvim_present; then
-    echo "ok:     nvim already installed ($(nvim_bin))"
-    return 0
-  fi
-
-  echo "nvim:   not installed, installing..."
-  tmp_file="$(mktemp)"
-
-  if ! run_quietly curl -fL \
-    -o "$tmp_file" \
-    "https://github.com/neovim/neovim/releases/download/v${NEOVIM_VERSION}/nvim-linux-${architecture}.tar.gz"; then
-    rm -f "$tmp_file"
-    return 1
-  fi
-
-  if ! run_quietly "${SUDO[@]}" rm -rf \
-    "$NEOVIM_INSTALL_ROOT/nvim-linux-${architecture}" ||
-    ! run_quietly "${SUDO[@]}" tar -C "$NEOVIM_INSTALL_ROOT" -xzf "$tmp_file"; then
-    rm -f "$tmp_file"
-    return 1
-  fi
-
-  rm -f "$tmp_file"
-
-  if ! nvim_present; then
-    printf 'Error: neovim did not install.\n' >&2
-    return 1
-  fi
-
-  echo "nvim:   installed ($(nvim_bin))"
-}
+# The Neovim release download lives in features/neovim.sh with the block that
+# owns it.
 
 install_tmux() {
   if tmux_present; then
@@ -390,78 +343,8 @@ prompt_gh_auth_login() {
   esac
 }
 
-install_npm() {
-  if command -v npm >/dev/null 2>&1; then
-    echo "ok:     npm already installed ($(npm --version))"
-    return 0
-  fi
-
-  echo "npm:    not installed, installing..."
-  install_apt_packages nodejs npm
-  echo "npm:    installed ($(npm --version))"
-}
-
-install_luacheck() {
-  if [[ -x "$LUA_ROCKS_BIN/luacheck" ]]; then
-    echo "ok:     luacheck already installed ($LUA_ROCKS_BIN/luacheck)"
-    return 0
-  fi
-
-  if ! command -v luarocks >/dev/null 2>&1; then
-    printf 'Error: luarocks is required to install luacheck.\n' >&2
-    return 1
-  fi
-
-  echo "luacheck: not installed, installing for Lua ${LUA_VERSION}..."
-  if ! luarocks --lua-version="$LUA_VERSION" --local install luacheck; then
-    printf 'Error: luarocks failed to install luacheck for Lua %s.\n' \
-      "$LUA_VERSION" >&2
-    printf 'A missing %s interpreter or headers is the usual cause; on\n' \
-      "Lua ${LUA_VERSION}" >&2
-    printf 'Debian/Ubuntu install the lua%s and liblua%s-dev packages.\n' \
-      "$LUA_VERSION" "$LUA_VERSION" >&2
-    return 1
-  fi
-
-  if [[ ! -x "$LUA_ROCKS_BIN/luacheck" ]]; then
-    printf 'Error: luacheck did not install to %s.\n' "$LUA_ROCKS_BIN" >&2
-    return 1
-  fi
-
-  echo "luacheck: installed ($LUA_ROCKS_BIN/luacheck)"
-}
-
-# Install the .NET 10 SDK with Microsoft's official installer. The installer
-# supports macOS and Linux, including x64 and arm64/aarch64 systems.
-dotnet_sdk_10_installed() {
-  [[ -x "$DOTNET_DIR/dotnet" ]] &&
-    "$DOTNET_DIR/dotnet" --list-sdks 2>/dev/null |
-    grep -Fq "${DOTNET_VERSION} ["
-}
-
-install_dotnet() {
-  if dotnet_sdk_10_installed; then
-    echo ".NET 10 SDK already installed: $DOTNET_DIR"
-    return 0
-  fi
-
-  echo ".NET 10 SDK not found; installing from Microsoft..."
-  if ! curl -fsSL "$DOTNET_INSTALLER_URL" |
-    /bin/bash -s -- \
-      --install-dir "$DOTNET_DIR" \
-      --version "$DOTNET_VERSION" \
-      --no-path; then
-    printf 'Error: .NET 10 SDK installation failed.\n' >&2
-    return 1
-  fi
-
-  if ! dotnet_sdk_10_installed; then
-    printf 'Error: .NET 10 SDK installation completed, but it was not found.\n' >&2
-    return 1
-  fi
-
-  echo ".NET 10 SDK installed: $DOTNET_DIR"
-}
+# npm, luacheck and the .NET SDK are installed by the feature blocks that own
+# them: features/neovim.sh and features/neovim-dotnet.sh.
 
 # Install the Tmux Plugin Manager without overwriting an existing path.
 # The tmux configuration expects TPM at this exact location.
@@ -563,6 +446,22 @@ feature_contributes() {
   return 1
 }
 
+# Every array name a block file could legitimately declare. Needed as one set:
+# "neovim" is a prefix of "neovim-dotnet", so a per-block prefix test would
+# report the neighbour's arrays as unknown.
+feature_allowed_names() {
+  local file block key
+
+  for file in "$DOTFILES_DIR"/features/*.sh; do
+    [[ -f "$file" ]] || continue
+    block="$(basename "$file" .sh)"
+    for key in "${FEATURE_KEYS[@]}"; do
+      feature_var "$block" "$key"
+      echo
+    done
+  done
+}
+
 profile_blocks() {
   local var="PROFILE_${1^^}" blocks
 
@@ -581,7 +480,7 @@ manifest_validate() {
   local profile="$1"
   local -a blocks=() errors=()
   local -A enabled=()
-  local block file key name entry source prefix ok order=0
+  local block file name entry source order=0
 
   mapfile -t blocks < <(profile_blocks "$profile") || return 1
 
@@ -589,6 +488,14 @@ manifest_validate() {
     printf 'Error: profile %s lists no blocks.\n' "$profile" >&2
     return 1
   fi
+
+  # A feature_* variable that no block file accounts for is a typo or a leftover.
+  local allowed
+  allowed="$(feature_allowed_names)"
+  for name in $(compgen -A variable | grep -F 'feature_' || true); do
+    grep -qxF -- "$name" <<<"$allowed" ||
+      errors+=("unknown feature array (no block declares it): $name")
+  done
 
   for block in "${blocks[@]}"; do
     file="$(feature_path "$block")"
@@ -603,16 +510,6 @@ manifest_validate() {
       errors+=("features/$block.sh failed to load")
       continue
     fi
-
-    # Only the six declared arrays may carry this block's prefix.
-    prefix="feature_${block//-/_}_"
-    for name in $(compgen -A variable | grep -F -- "$prefix" || true); do
-      ok=0
-      for key in "${FEATURE_KEYS[@]}"; do
-        [[ "$name" == "$(feature_var "$block" "$key")" ]] && ok=1
-      done
-      ((ok)) || errors+=("features/$block.sh declares an unknown array: $name")
-    done
 
     feature_contributes "$block" ||
       errors+=("features/$block.sh declares no contribution")
@@ -810,3 +707,18 @@ apply_profile() {
 
   profile_report
 }
+
+# Load every block file. Blocks define their own step functions, and the
+# installers that are not wired to apply_profile yet still call some of them by
+# name, so they have to exist as soon as lib.sh is sourced.
+load_feature_blocks() {
+  local file
+
+  for file in "$DOTFILES_DIR"/features/*.sh; do
+    [[ -f "$file" ]] || continue
+    # shellcheck source=/dev/null
+    source "$file"
+  done
+}
+
+load_feature_blocks

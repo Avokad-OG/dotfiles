@@ -29,7 +29,6 @@ main() {
   install_dotnet
   install_luacheck
   install_nerd_font
-  install_npm
   install_nvim
   install_tmux
 

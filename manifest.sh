@@ -5,20 +5,21 @@
 #
 # Each block name maps to features/<name>.sh. Inside that file the contribution
 # arrays use the same name with hyphens turned into underscores:
-#   block "neovim-node"  ->  feature_neovim_node_apt, _mason, ...
+#   block "neovim-dotnet"  ->  feature_neovim_dotnet_apt, _mason, ...
 #
 # Order is execution order and dependency order. A block may only require blocks
 # that appear earlier in the same profile.
 #
-# Phase 1 carries the Neovim family only. Starship, font, tmux, gh and the shell
-# tools become blocks in Phase 2.
+# Two Neovim blocks, on purpose. Everything the editor needs — binary, config,
+# parsers, Mason tools, and the Node/Lua/Python runtimes its tooling is built
+# with — is in `neovim`. `neovim-dotnet` is separate only because the .NET SDK
+# is a 229 MB download that a machine editing no C# should not pay for.
+#
+# The remaining blocks (starship, font, tmux, gh, shell tools) arrive in Phase 2.
 
 PROFILE_REGULAR=(
   neovim
-  neovim-node
   neovim-dotnet
-  neovim-lua
-  neovim-python
 )
 
 PROFILE_MINIMAL=(
