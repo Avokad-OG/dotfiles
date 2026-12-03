@@ -8,7 +8,7 @@ fi
 
 ID_LINE="# Dotfiles custom"
 
-if grep -q "$ID_LINE" "$RC_FILE"; then
+if ! grep -q "$ID_LINE" "$RC_FILE"; then
   echo "appending dotfiles customization to ${RC_FILE}"
 
   cat >>"$RC_FILE" <<'EOF'
