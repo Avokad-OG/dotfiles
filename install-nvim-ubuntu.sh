@@ -143,19 +143,7 @@ main() {
     echo "skip:   bootstrap disabled; the first interactive nvim launch will install plugins"
   fi
 
-  ADDONS="${HOME}/dotfiles/bash-zsh-addons.sh"
-
-  if [[ -f "$ADDONS" ]]; then
-    if [[ -n "$BASH_VERSION" ]]; then
-      RC_FILE="${HOME}/.bashrc"
-    elif [[ -n "$ZSH_VERSION" ]]; then
-      RC_FILE="${HOME}/.zshrc"
-    fi
-
-    cat "$ADDONS" >>"$RC_FILE"
-  else
-    echo "Warning: $ADDONS not found, skipping addons." >&2
-  fi
+  bash ./bash-zsh-addons.sh
 
   report
 }

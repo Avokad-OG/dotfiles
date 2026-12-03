@@ -156,7 +156,7 @@ install_apt_packages() {
     fi
   done
 
-  if (( ${#to_install[@]} == 0 )); then
+  if ((${#to_install[@]} == 0)); then
     echo "All apt packages already installed; skipping apt install."
     return 0
   fi
@@ -379,12 +379,12 @@ prompt_gh_auth_login() {
   printf '\nWould you like to run `gh auth login` now? (y/N) '
   read -r answer || true
   case "$answer" in
-    y | Y | yes | YES | Yes)
-      GIT_CONFIG_GLOBAL="$HOME/.config/git/config.local" gh auth login
-      ;;
-    *)
-      echo "Skipping gh auth login."
-      ;;
+  y | Y | yes | YES | Yes)
+    GIT_CONFIG_GLOBAL="$HOME/.config/git/config.local" gh auth login
+    ;;
+  *)
+    echo "Skipping gh auth login."
+    ;;
   esac
 }
 
