@@ -36,6 +36,12 @@ source "$DOTFILES_DIR/lib.sh"
 
 # The complete apt footprint of this installer.
 SYSTEM_PACKAGES=(
+  eza
+  zoxide
+  fd
+  fzf
+  tree
+  bat
   git
   gcc
   curl
@@ -194,7 +200,10 @@ install_user_nvim() {
     mkdir -p "$NEOVIM_INSTALL_ROOT"
     # Extract as the invoking user so the tree stays user-owned even when sudo
     # was captured for the apt step.
-    (SUDO=(); install_nvim)
+    (
+      SUDO=()
+      install_nvim
+    )
 
     if [[ ! -x "$managed" ]]; then
       printf 'Error: nvim did not install to %s\n' "$managed" >&2

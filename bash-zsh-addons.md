@@ -3,7 +3,7 @@
 ```bash
 # Eza aliases
 alias ls='eza -lh --group-directories-first --icons=auto'
-alias lsa='ls -a'
+alias ls='eza -alh --group-directories-first --icons=auto'
 alias lt='eza --tree --level=2 --long --icons --git'
 alias lta='lt -a'
 
