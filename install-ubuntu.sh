@@ -46,16 +46,11 @@ main() {
   setup_gh_rc "$HOME/.bashrc"
   prompt_gh_auth_login
 
-  echo
-  echo "Done. PATH exports for the .NET SDK, luacheck and nvim were added"
-  echo "to ~/.bashrc. Open a new shell (or run: source ~/.bashrc) before using"
-  echo "dotnet, luacheck or nvim from the terminal."
-  echo "First nvim launch bootstraps lazy.nvim and installs"
-  echo "the Mason tools listed in nvim's mason.lua config."
-  echo "Client-side: use a Nerd Font in your terminal for LazyVim icons."
-  echo "Starship is configured as the bash prompt in ~/.bashrc; it shows in"
-  echo "new shells. Its style comes from the tracked .config/starship.toml"
-  echo "(linked into ~/.config/starship.toml) - edit the repo file to change it."
+  log_ok "done"
+  log_info "PATH exports for the .NET SDK, luacheck and nvim are in ~/.bashrc: open a new shell (or run: source ~/.bashrc) to use them"
+  log_info "the first nvim launch bootstraps lazy.nvim and installs the Mason tools listed in nvim's mason.lua config"
+  log_info "client-side: use a Nerd Font in your terminal for LazyVim icons"
+  log_info "Starship is the bash prompt; its style comes from the tracked .config/starship.toml, so edit the repo file to change it"
 }
 
 # Enable the Starship prompt in ~/.bashrc by invoking the setup script.
@@ -63,11 +58,11 @@ setup_starship() {
   local setup="$DOTFILES_DIR/setup-starship-ubuntu.sh"
 
   if [[ ! -f "$setup" ]]; then
-    printf 'Error: starship setup script not found: %s\n' "$setup" >&2
+    log_error "starship setup script not found: $setup"
     return 1
   fi
 
-  echo "Configuring Starship in ~/.bashrc..."
+  log_info "configuring Starship in ~/.bashrc"
   bash "$setup"
 }
 

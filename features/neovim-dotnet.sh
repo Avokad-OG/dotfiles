@@ -31,24 +31,24 @@ dotnet_sdk_installed() {
 
 install_dotnet() {
   if dotnet_sdk_installed; then
-    echo ".NET ${DOTNET_VERSION} SDK already installed: $DOTNET_DIR"
+    log_ok ".NET ${DOTNET_VERSION} SDK already installed ($DOTNET_DIR)"
     return 0
   fi
 
-  echo ".NET ${DOTNET_VERSION} SDK not found; installing from Microsoft..."
+  log_info ".NET ${DOTNET_VERSION} SDK not found, installing from Microsoft"
   if ! curl -fsSL "$DOTNET_INSTALLER_URL" |
     /bin/bash -s -- \
       --install-dir "$DOTNET_DIR" \
       --version "$DOTNET_VERSION" \
       --no-path; then
-    printf 'Error: .NET SDK installation failed.\n' >&2
+    log_error ".NET SDK installation failed"
     return 1
   fi
 
   if ! dotnet_sdk_installed; then
-    printf 'Error: .NET SDK installation completed, but it was not found.\n' >&2
+    log_error ".NET SDK reported success but is not at $DOTNET_DIR"
     return 1
   fi
 
-  echo ".NET ${DOTNET_VERSION} SDK installed: $DOTNET_DIR"
+  log_ok ".NET ${DOTNET_VERSION} SDK installed ($DOTNET_DIR)"
 }

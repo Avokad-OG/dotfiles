@@ -17,6 +17,39 @@ DOTNET_INSTALLER_URL="${DOTNET_INSTALLER_URL:-https://dot.net/v1/dotnet-install.
 HOMEBREW_INSTALLER_URL="${HOMEBREW_INSTALLER_URL:-https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh}"
 TPM_REPOSITORY="${TPM_REPOSITORY:-https://github.com/tmux-plugins/tpm}"
 
+# --- logging ------------------------------------------------------------------
+# Every message goes through these, so a run reads as a list of levels and a
+# problem is visible without reading the sentence. Colour is dropped when stdout
+# is not a terminal or NO_COLOR is set, so redirected logs stay plain text.
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+  LOG_RESET=$'\033[0m'
+  LOG_C_INFO=$'\033[36m'
+  LOG_C_OK=$'\033[32m'
+  LOG_C_SKIP=$'\033[90m'
+  LOG_C_WARN=$'\033[33m'
+  LOG_C_ERROR=$'\033[1;31m'
+else
+  LOG_RESET=""
+  LOG_C_INFO=""
+  LOG_C_OK=""
+  LOG_C_SKIP=""
+  LOG_C_WARN=""
+  LOG_C_ERROR=""
+fi
+
+# _log <LEVEL> <colour> <stream> <message...>
+_log() {
+  local level="$1" colour="$2" stream="$3"
+  shift 3
+  printf '%s[%s]%s %s\n' "$colour" "$level" "$LOG_RESET" "$*" >&"$stream"
+}
+
+log_info() { _log INFO "$LOG_C_INFO" 1 "$@"; }
+log_ok() { _log OK "$LOG_C_OK" 1 "$@"; }
+log_skip() { _log SKIP "$LOG_C_SKIP" 1 "$@"; }
+log_warn() { _log WARN "$LOG_C_WARN" 2 "$@"; }
+log_error() { _log ERROR "$LOG_C_ERROR" 2 "$@"; }
+
 # Link $src into $dst if $dst is absent. Never overwrites existing paths:
 #   - $dst already a symlink to $src            -> ok
 #   - $dst a symlink to something else          -> skip (reported)
@@ -26,7 +59,7 @@ link() {
   local dst="$2"
 
   if [[ ! -e "$src" ]]; then
-    printf 'Error: link source does not exist: %s\n' "$src" >&2
+  log_error "link source does not exist: $src"
     return 1
   fi
 
@@ -34,21 +67,21 @@ link() {
     local target
     target="$(readlink "$dst")"
     if [[ "$target" == "$src" ]]; then
-      echo "ok:     $dst already linked to repo"
+      log_ok "$dst already linked to repo"
     else
-      echo "skip:   $dst symlinks to $target (not the repo)"
+      log_skip "$dst symlinks to $target (not the repo)"
     fi
     return 0
   fi
 
   if [[ -e "$dst" ]]; then
-    echo "skip:   $dst exists and is not a symlink; repo config not applied"
+    log_skip "$dst exists and is not a symlink; repo config not applied"
     return 0
   fi
 
   mkdir -p "$(dirname "$dst")"
   ln -s "$src" "$dst"
-  echo "linked: $dst -> $src"
+  log_ok "linked: $dst -> $src"
 }
 
 # Link a root-owned path using the caller's prepared sudo command.
@@ -58,28 +91,28 @@ link_system() {
   local target
 
   if [[ ! -e "$src" ]]; then
-    printf 'Error: link source does not exist: %s\n' "$src" >&2
+    log_error "link source does not exist: $src"
     return 1
   fi
 
   if "${SUDO[@]}" test -L "$dst"; then
     target="$("${SUDO[@]}" readlink "$dst")"
     if [[ "$target" == "$src" ]]; then
-      echo "ok:     $dst already linked to repo"
+      log_ok "$dst already linked to repo"
     else
-      echo "skip:   $dst symlinks to $target (not the repo)"
+      log_skip "$dst symlinks to $target (not the repo)"
     fi
     return 0
   fi
 
   if "${SUDO[@]}" test -e "$dst"; then
-    echo "skip:   $dst exists and is not a symlink; repo config not applied"
+    log_skip "$dst exists and is not a symlink; repo config not applied"
     return 0
   fi
 
   "${SUDO[@]}" mkdir -p "$(dirname "$dst")"
   "${SUDO[@]}" ln -s "$src" "$dst"
-  echo "linked: $dst -> $src (via sudo)"
+  log_ok "linked: $dst -> $src (via sudo)"
 }
 
 # Prepare the optional sudo command used by Linux installers. macOS does not
@@ -92,17 +125,25 @@ prepare_sudo() {
   fi
 
   if ! command -v sudo >/dev/null 2>&1; then
-    printf 'Error: sudo is not installed.\n' >&2
+    log_error "sudo is not installed"
     return 1
   fi
 
-  printf 'Requesting administrator access...\n'
+  log_info "requesting administrator access"
   if ! sudo -v; then
-    printf 'Error: sudo authentication failed.\n' >&2
+    log_error "sudo authentication failed"
     return 1
   fi
 
   SUDO=(sudo)
+}
+
+# Ask for root only when a step actually needs it: anything writing inside $HOME
+# never gets here.
+require_sudo() {
+  ((${#SUDO[@]})) && return 0
+  [[ $EUID -eq 0 ]] && return 0
+  prepare_sudo
 }
 
 # Link the dotfiles shared by all user-level installers. .gitignore is not
@@ -129,15 +170,13 @@ cpu_architecture() {
 
   case "$raw_arch" in
   x86_64 | amd64)
-    printf 'Running on x86_64\n' >&2
     printf '%s\n' "x86_64"
     ;;
   arm64 | aarch64)
-    printf 'Running on arm64\n' >&2
     printf '%s\n' "arm64"
     ;;
   *)
-    printf 'Unsupported architecture: %s\n' "$raw_arch" >&2
+    log_error "unsupported architecture: $raw_arch"
     return 1
     ;;
   esac
@@ -152,28 +191,29 @@ install_apt_packages() {
 
   for pkg in "$@"; do
     if dpkg-query -W -f='${db:Status-Abbrev}' "$pkg" 2>/dev/null | grep -q '^ii'; then
-      echo "ok:     $pkg already installed"
+      log_ok "$pkg already installed"
     else
       to_install+=("$pkg")
     fi
   done
 
   if ((${#to_install[@]} == 0)); then
-    echo "All apt packages already installed; skipping apt install."
+    log_skip "all apt packages already installed; nothing to do"
     return 0
   fi
 
-  echo "Installing apt packages: ${to_install[*]}"
+  require_sudo
+  log_info "installing apt packages: ${to_install[*]}"
   run_quietly "${SUDO[@]}" apt-get update
   run_quietly "${SUDO[@]}" apt-get install -y "${to_install[@]}"
 }
 
 upgrade_apt_packages() {
   if ! apt-get -s upgrade 2>&1 | grep -q '^Inst'; then
-    echo "No apt upgrades available; skipping upgrade."
+    log_skip "no apt upgrades available; skipping upgrade"
     return 0
   fi
-  echo "Upgrading apt packages..."
+  log_info "upgrading apt packages"
   run_quietly "${SUDO[@]}" apt-get upgrade -y
 }
 
@@ -192,18 +232,18 @@ install_nerd_font() {
 
   if command -v fc-list >/dev/null 2>&1 &&
     fc-list : family | grep -Fqi "$font_family"; then
-    echo "$font_family is already installed."
+    log_ok "$font_family is already installed"
     return 0
   fi
 
   if [[ -n "$(find "$font_dir" -type f \( -name '*.ttf' -o -name '*.otf' \) \
     -print -quit 2>/dev/null)" ]]; then
-    echo "Font files already exist in $font_dir."
+    log_ok "font files already exist in $font_dir"
     run_quietly fc-cache -f "$font_dir"
     return 0
   fi
 
-  echo "Installing $font_family..."
+  log_info "installing $font_family"
   tmp_file="$(mktemp)"
 
   if ! run_quietly curl -fL \
@@ -221,7 +261,7 @@ install_nerd_font() {
 
   rm -f "$tmp_file"
   run_quietly fc-cache -f
-  echo "$font_family installed successfully."
+  log_ok "$font_family installed"
 }
 
 # The Neovim release download lives in features/neovim.sh with the block that
@@ -229,19 +269,19 @@ install_nerd_font() {
 
 install_tmux() {
   if tmux_present; then
-    echo "ok:     tmux already installed ($(command -v tmux))"
+    log_ok "tmux already installed ($(command -v tmux))"
     return 0
   fi
 
-  echo "tmux:   not installed, installing..."
+  log_info "tmux: not installed, installing"
   install_apt_packages tmux
 
   if ! tmux_present; then
-    printf 'Error: tmux did not install.\n' >&2
+    log_error "tmux did not install"
     return 1
   fi
 
-  echo "tmux:   installed ($(command -v tmux))"
+  log_ok "tmux installed ($(command -v tmux))"
 }
 
 # Add the per-user PATH exports the Linux installers produce to ~/.bashrc:
@@ -268,7 +308,7 @@ setup_bashrc() {
 
   if [[ ! -f "$bashrc" ]]; then
     : >"$bashrc"
-    echo "Created $bashrc (did not exist)"
+    log_info "created $bashrc"
   fi
 
   for line in "${lines[@]}"; do
@@ -279,9 +319,9 @@ setup_bashrc() {
   done
 
   if ((added)); then
-    echo "Added PATH exports to $bashrc"
+    log_ok "added PATH exports to $bashrc"
   else
-    echo "$bashrc already configured; no changes made"
+    log_skip "$bashrc already configured; no changes made"
   fi
 }
 
@@ -302,7 +342,7 @@ setup_gh_rc() {
 
   if [[ ! -f "$rc_file" ]]; then
     : >"$rc_file"
-    echo "Created $rc_file (did not exist)"
+    log_info "created $rc_file"
   fi
 
   for line in "${lines[@]}"; do
@@ -313,9 +353,9 @@ setup_gh_rc() {
   done
 
   if ((added)); then
-    echo "Added gh wrapper to $rc_file"
+    log_ok "added gh wrapper to $rc_file"
   else
-    echo "$rc_file already routes gh to config.local"
+    log_skip "$rc_file already routes gh to config.local"
   fi
 }
 
@@ -327,7 +367,7 @@ prompt_gh_auth_login() {
   local answer
 
   if ! command -v gh >/dev/null 2>&1; then
-    echo "gh is not installed; skipping gh auth login." >&2
+    log_warn "gh is not installed; skipping gh auth login"
     return 0
   fi
 
@@ -338,7 +378,7 @@ prompt_gh_auth_login() {
     GIT_CONFIG_GLOBAL="$HOME/.config/git/config.local" gh auth login
     ;;
   *)
-    echo "Skipping gh auth login."
+    log_skip "skipping gh auth login"
     ;;
   esac
 }
@@ -354,18 +394,17 @@ install_tpm() {
   local tmp_dir
 
   if [[ -f "$tpm_dir/tpm" ]]; then
-    echo "ok:     TPM already installed"
+    log_ok "TPM already installed"
     return 0
   fi
 
   if [[ -e "$tpm_dir" || -L "$tpm_dir" ]]; then
-    printf 'Error: TPM path exists but is not a valid installation: %s\n' \
-      "$tpm_dir" >&2
+    log_error "TPM path exists but is not a valid installation: $tpm_dir"
     return 1
   fi
 
   if ! command -v git >/dev/null 2>&1; then
-    printf 'Error: git is required to install TPM.\n' >&2
+    log_error "git is required to install TPM"
     return 1
   fi
 
@@ -376,29 +415,29 @@ install_tpm() {
   if ! git clone --depth=1 "$TPM_REPOSITORY" \
     "$tmp_dir/tpm"; then
     rm -rf "$tmp_dir"
-    printf 'Error: TPM installation failed.\n' >&2
+    log_error "TPM installation failed"
     return 1
   fi
 
   if [[ -e "$tpm_dir" || -L "$tpm_dir" ]]; then
     rm -rf "$tmp_dir"
-    printf 'Error: TPM path appeared during installation: %s\n' "$tpm_dir" >&2
+    log_error "TPM path appeared during installation: $tpm_dir"
     return 1
   fi
 
   if ! mv "$tmp_dir/tpm" "$tpm_dir"; then
     rm -rf "$tmp_dir"
-    printf 'Error: could not finalize TPM installation.\n' >&2
+    log_error "could not finalize TPM installation"
     return 1
   fi
 
   rm -rf "$tmp_dir"
-  echo "TPM installed; press the tmux prefix followed by Shift-I to install plugins"
+  log_ok "TPM installed; press the tmux prefix followed by Shift-I to install plugins"
 }
 
 run_quietly() {
   if ! "$@" >/dev/null 2>&1; then
-    printf 'Error: command failed: %s\n' "$*" >&2
+    log_error "command failed: $*"
     return 1
   fi
 }
@@ -466,7 +505,7 @@ profile_blocks() {
   local var="PROFILE_${1^^}" blocks
 
   if ! declare -p "$var" >/dev/null 2>&1; then
-    printf 'Error: unknown profile: %s\n' "$1" >&2
+    log_error "unknown profile: $1"
     return 1
   fi
 
@@ -485,7 +524,7 @@ manifest_validate() {
   mapfile -t blocks < <(profile_blocks "$profile") || return 1
 
   if ((${#blocks[@]} == 0)); then
-    printf 'Error: profile %s lists no blocks.\n' "$profile" >&2
+    log_error "profile $profile lists no blocks"
     return 1
   fi
 
@@ -555,7 +594,7 @@ manifest_validate() {
 
   if ((${#errors[@]})); then
     for entry in "${errors[@]}"; do
-      printf 'Error: %s\n' "$entry" >&2
+      log_error "$entry"
     done
     return 1
   fi
@@ -589,8 +628,7 @@ resolve_profile() {
     while IFS= read -r entry; do
       [[ -n "$entry" ]] || continue
       if [[ -n "${apt_owner[$entry]:-}" && "${apt_owner[$entry]}" != "$block" ]]; then
-        printf 'Warning: %s is claimed by both %s and %s\n' \
-          "$entry" "${apt_owner[$entry]}" "$block" >&2
+        log_warn "$entry is claimed by both ${apt_owner[$entry]} and $block"
       fi
       apt_owner[$entry]="$block"
       [[ -n "${seen_apt[$entry]:-}" ]] && continue
@@ -605,8 +643,7 @@ resolve_profile() {
       [[ "$entry" == *=* ]] && bin="${entry#*=}"
 
       if [[ -n "${mason_bin[$tool]:-}" && "${mason_bin[$tool]}" != "$bin" ]]; then
-        printf 'Error: mason tool %s declared with two binaries: %s and %s\n' \
-          "$tool" "${mason_bin[$tool]}" "$bin" >&2
+        log_error "mason tool $tool declared with two binaries: ${mason_bin[$tool]} and $bin"
         return 1
       fi
       mason_bin[$tool]="$bin"
@@ -692,12 +729,13 @@ apply_profile() {
   manifest_validate "$profile" || return 1
   resolve_profile "$profile" || return 1
 
+  log_info "profile: $profile (${CPU_ARCHITECTURE:-unknown architecture})"
+
   if [[ "$mode" == "check" ]]; then
     profile_report
     return 0
   fi
 
-  prepare_sudo
   install_apt_packages "${PROFILE_APT[@]}"
   feature_apply_links
 

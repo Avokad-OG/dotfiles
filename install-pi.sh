@@ -30,7 +30,7 @@ is_raspberry_pi_os() {
 
 main() {
   if ! is_raspberry_pi_os; then
-    printf 'Error: install-pi.sh requires Raspberry Pi OS 64-bit (Trixie/aarch64).\n' >&2
+    log_error "install-pi.sh requires Raspberry Pi OS 64-bit (Trixie/aarch64)"
     exit 1
   fi
 
@@ -53,12 +53,9 @@ main() {
   setup_gh_rc "$HOME/.bashrc"
   prompt_gh_auth_login
 
-  echo
-  echo "Done. PATH exports for the .NET SDK, luacheck and nvim were added"
-  echo "to ~/.bashrc. Open a new shell (or run: source ~/.bashrc) before using"
-  echo "dotnet, luacheck or nvim from the terminal."
-  echo "First nvim launch bootstraps lazy.nvim and installs"
-  echo "the Mason tools listed in nvim's mason.lua config."
+  log_ok "done"
+  log_info "PATH exports for the .NET SDK, luacheck and nvim are in ~/.bashrc: open a new shell (or run: source ~/.bashrc) to use them"
+  log_info "the first nvim launch bootstraps lazy.nvim and installs the Mason tools listed in nvim's mason.lua config"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

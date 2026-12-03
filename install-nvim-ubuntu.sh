@@ -113,22 +113,22 @@ main() {
     --no-starship) starship=0 ;;
     --check) check=1 ;;
     *)
-      printf 'Error: unknown argument: %s\n' "$1" >&2
-      printf 'Usage: %s [--no-bootstrap] [--no-starship] [--check]\n' "${0##*/}" >&2
+      log_error "unknown argument: $1"
+      log_info "usage: ${0##*/} [--no-bootstrap] [--no-starship] [--check]"
       exit 1
       ;;
     esac
     shift
   done
 
+  if ! CPU_ARCHITECTURE="$(cpu_architecture)"; then
+    exit 1
+  fi
+
   # Validate the manifest and print the resolved footprint, touching nothing.
   if ((check)); then
     apply_profile minimal check
     exit 0
-  fi
-
-  if ! CPU_ARCHITECTURE="$(cpu_architecture)"; then
-    exit 1
   fi
 
   install_system_packages
@@ -137,7 +137,7 @@ main() {
   if ((starship)); then
     install_starship
   else
-    echo "skip:   starship disabled; shells are left untouched"
+    log_skip "starship disabled; shells are left untouched"
   fi
   link_nvim_config
   if ((starship)); then
@@ -147,7 +147,7 @@ main() {
   if ((bootstrap)); then
     bootstrap_editor
   else
-    echo "skip:   bootstrap disabled; the first interactive nvim launch will install plugins"
+    log_skip "bootstrap disabled; the first interactive nvim launch will install plugins"
   fi
 
   bash ./bash-zsh-addons.sh
@@ -173,7 +173,7 @@ install_system_packages() {
   mapfile -t missing < <(missing_system_packages)
 
   if ((${#missing[@]} == 0)); then
-    echo "ok:     system packages already installed: ${SYSTEM_PACKAGES[*]}"
+    log_ok "system packages already installed: ${SYSTEM_PACKAGES[*]}"
     return 0
   fi
 
@@ -206,7 +206,7 @@ install_user_nvim() {
   local managed="$NEOVIM_INSTALL_ROOT/nvim-linux-${CPU_ARCHITECTURE}/bin/nvim"
 
   if nvim_bin="$(nvim_path)"; then
-    echo "ok:     nvim already installed ($nvim_bin)"
+    log_ok "nvim already installed ($nvim_bin)"
   else
     mkdir -p "$NEOVIM_INSTALL_ROOT"
     # Extract as the invoking user so the tree stays user-owned even when sudo
@@ -217,7 +217,7 @@ install_user_nvim() {
     )
 
     if [[ ! -x "$managed" ]]; then
-      printf 'Error: nvim did not install to %s\n' "$managed" >&2
+      log_error "nvim did not install to $managed"
       return 1
     fi
   fi
@@ -243,12 +243,12 @@ install_starship() {
   local setup="$DOTFILES_DIR/setup-starship-ubuntu.sh"
 
   if [[ ! -f "$setup" ]]; then
-    printf 'Warning: starship setup script missing: %s\n' "$setup" >&2
+    log_warn "starship setup script missing: $setup"
     return 0
   fi
 
   if ! bash "$setup"; then
-    printf 'Warning: starship was not set up; Neovim is unaffected.\n' >&2
+    log_warn "starship was not set up; Neovim is unaffected"
   fi
 }
 
@@ -294,7 +294,7 @@ bootstrap_editor() {
   local nvim_bin bins parsers mason_bin
 
   if ! nvim_bin="$(nvim_path)"; then
-    printf 'Error: nvim is not available; cannot bootstrap the plugin set.\n' >&2
+    log_error "nvim is not available; cannot bootstrap the plugin set"
     return 1
   fi
 
@@ -302,8 +302,8 @@ bootstrap_editor() {
   parsers="$(lua_list "${TREE_SITTER_PARSERS[@]}")"
   mason_bin="$HOME/.local/share/nvim/mason/bin"
 
-  echo "bootstrap: syncing LazyVim plugins, ${#TREE_SITTER_PARSERS[@]} parsers and ${#MASON_TOOLS[@]} Mason tools"
-  echo "           (first run downloads everything; this takes a few minutes)"
+  log_info "bootstrap: syncing LazyVim plugins, ${#TREE_SITTER_PARSERS[@]} parsers and ${#MASON_TOOLS[@]} Mason tools"
+  log_info "bootstrap: the first run downloads everything and takes a few minutes"
 
   # One headless session on purpose. `Lazy! sync` installs the plugin set and
   # runs each plugin's build hook, which is what compiles the tree-sitter
@@ -317,14 +317,14 @@ bootstrap_editor() {
     "+lua vim.wait($BOOTSTRAP_TIMEOUT_MS, function() for _, b in ipairs({$bins}) do if vim.fn.executable('$mason_bin' .. '/' .. b) == 0 then return false end end for _, p in ipairs({$parsers}) do if vim.fn.filereadable(vim.fn.stdpath('data') .. '/site/parser/' .. p .. '.so') == 0 then return false end end return true end, 2000)" \
     +qa
 
-  echo "bootstrap: done"
+  log_ok "bootstrap: done"
 }
 
 report() {
   local nvim_bin parsers tools starship_bin="$HOME/.local/bin/starship"
 
   if ! nvim_bin="$(nvim_path)"; then
-    printf 'Error: nvim is not available.\n' >&2
+    log_error "nvim is not available"
     return 1
   fi
 
@@ -347,15 +347,11 @@ report() {
   echo "$HOME/.local/bin/nvim is linked to it for login shells."
 
   if ((parsers < ${#TREE_SITTER_PARSERS[@]})); then
-    printf 'Warning: expected %s tree-sitter parsers, found %s.\n' \
-      "${#TREE_SITTER_PARSERS[@]}" "$parsers" >&2
-    printf '         Re-run the installer, or run :TSUpdate inside neovim.\n' >&2
+    log_warn "expected ${#TREE_SITTER_PARSERS[@]} tree-sitter parsers, found $parsers; re-run the installer or run :TSUpdate inside neovim"
   fi
 
   if ((tools < ${#MASON_BINS[@]})); then
-    printf 'Warning: expected %s Mason tools, found %s.\n' \
-      "${#MASON_BINS[@]}" "$tools" >&2
-    printf '         Re-run the installer, or run :Mason inside neovim.\n' >&2
+    log_warn "expected ${#MASON_BINS[@]} Mason tools, found $tools; re-run the installer or run :Mason inside neovim"
   fi
 }
 

@@ -85,15 +85,19 @@ feature_neovim_links=(
 )
 
 feature_neovim_steps=(
-  neovim_install
-  neovim_link_bin
+  install_nvim
+  link_nvim_bin
   install_luacheck
 )
 
 # --- steps --------------------------------------------------------------------
 
-# Path of the managed Neovim. A copy that merely happens to be on PATH is not
-# this installer's business: it would shadow the pin without anyone noticing.
+# Where the editor lives is data, not a branch: NEOVIM_INSTALL_ROOT is /opt for
+# the regular profile and $HOME/.local/opt for the minimal one, and root is asked
+# for only when that destination sits outside $HOME.
+#
+# A copy that merely happens to be on PATH is not this installer's business: it
+# would shadow the pin without anyone noticing.
 nvim_bin() {
   local architecture="${CPU_ARCHITECTURE:?CPU_ARCHITECTURE is not set}"
 
@@ -113,17 +117,20 @@ install_nvim() {
   local architecture="${CPU_ARCHITECTURE:?CPU_ARCHITECTURE is not set}"
 
   if nvim_present; then
-    echo "ok:     nvim already installed ($(nvim_bin))"
+    log_ok "nvim already installed ($(nvim_bin))"
     return 0
   fi
 
-  echo "nvim:   not installed, installing..."
+  [[ "$NEOVIM_INSTALL_ROOT" == "$HOME"/* ]] || require_sudo
+
+  log_info "nvim: downloading ${NEOVIM_VERSION} into $NEOVIM_INSTALL_ROOT"
   tmp_file="$(mktemp)"
 
   if ! run_quietly curl -fL \
     -o "$tmp_file" \
     "https://github.com/neovim/neovim/releases/download/v${NEOVIM_VERSION}/nvim-linux-${architecture}.tar.gz"; then
     rm -f "$tmp_file"
+    log_error "could not download neovim ${NEOVIM_VERSION}"
     return 1
   fi
 
@@ -131,56 +138,25 @@ install_nvim() {
     "$NEOVIM_INSTALL_ROOT/nvim-linux-${architecture}" ||
     ! run_quietly "${SUDO[@]}" tar -C "$NEOVIM_INSTALL_ROOT" -xzf "$tmp_file"; then
     rm -f "$tmp_file"
+    log_error "could not unpack neovim into $NEOVIM_INSTALL_ROOT"
     return 1
   fi
 
   rm -f "$tmp_file"
 
   if ! nvim_present; then
-    printf 'Error: neovim did not install.\n' >&2
+    log_error "neovim did not install into $NEOVIM_INSTALL_ROOT"
     return 1
   fi
 
-  echo "nvim:   installed ($(nvim_bin))"
+  log_ok "nvim ${NEOVIM_VERSION} installed ($(nvim_bin))"
 }
 
-# The regular profile owns a system-wide copy under /opt; the minimal profile
-# keeps everything in $HOME and needs no sudo.
-neovim_install() {
-  case "${PROFILE:-}" in
-  regular)
-    NEOVIM_INSTALL_ROOT="${NEOVIM_INSTALL_ROOT:-/opt}" install_nvim
-    ;;
-  minimal)
-    (
-      SUDO=()
-      NEOVIM_INSTALL_ROOT="${NEOVIM_INSTALL_ROOT:-$HOME/.local/opt}" install_nvim
-    )
-    ;;
-  *)
-    printf 'Error: neovim_install does not know profile: %s\n' "${PROFILE:-<unset>}" >&2
-    return 1
-    ;;
-  esac
-}
-
-# Only the minimal profile needs a ~/.local/bin entry point; the regular profile
-# reaches its copy through the PATH block it appends to the shell rc.
-neovim_link_bin() {
-  local architecture="${CPU_ARCHITECTURE:-}"
-
-  case "${PROFILE:-}" in
-  regular) return 0 ;;
-  minimal)
-    [[ -n "$architecture" ]] || architecture="$(cpu_architecture)" || return 1
-    link "$NEOVIM_INSTALL_ROOT/nvim-linux-${architecture}/bin/nvim" \
-      "$HOME/.local/bin/nvim"
-    ;;
-  *)
-    printf 'Error: neovim_link_bin does not know profile: %s\n' "${PROFILE:-<unset>}" >&2
-    return 1
-    ;;
-  esac
+# One entry point for both profiles: ~/.local/bin is on PATH for login shells, so
+# the same symlink works whether the binary came from /opt or from $HOME.
+link_nvim_bin() {
+  link "$(nvim_bin)" "$HOME/.local/bin/nvim" ||
+    { log_error "could not link nvim into $HOME/.local/bin"; return 1; }
 }
 
 # luacheck is not installed through Mason — its Lua build is incompatible with
@@ -188,30 +164,26 @@ neovim_link_bin() {
 # declared above.
 install_luacheck() {
   if [[ -x "$LUA_ROCKS_BIN/luacheck" ]]; then
-    echo "ok:     luacheck already installed ($LUA_ROCKS_BIN/luacheck)"
+    log_ok "luacheck already installed ($LUA_ROCKS_BIN/luacheck)"
     return 0
   fi
 
   if ! command -v luarocks >/dev/null 2>&1; then
-    printf 'Error: luarocks is required to install luacheck.\n' >&2
+    log_error "luarocks is required to install luacheck"
     return 1
   fi
 
-  echo "luacheck: not installed, installing for Lua ${LUA_VERSION}..."
+  log_info "luacheck: not installed, building for Lua ${LUA_VERSION}"
   if ! luarocks --lua-version="$LUA_VERSION" --local install luacheck; then
-    printf 'Error: luarocks failed to install luacheck for Lua %s.\n' \
-      "$LUA_VERSION" >&2
-    printf 'A missing %s interpreter or headers is the usual cause; on\n' \
-      "Lua ${LUA_VERSION}" >&2
-    printf 'Debian/Ubuntu install the lua%s and liblua%s-dev packages.\n' \
-      "$LUA_VERSION" "$LUA_VERSION" >&2
+    log_error "luarocks could not install luacheck for Lua ${LUA_VERSION}"
+    log_error "the usual cause is a missing Lua ${LUA_VERSION} interpreter or headers: Debian/Ubuntu ship them in lua${LUA_VERSION} and liblua${LUA_VERSION}-dev"
     return 1
   fi
 
   if [[ ! -x "$LUA_ROCKS_BIN/luacheck" ]]; then
-    printf 'Error: luacheck did not install to %s.\n' "$LUA_ROCKS_BIN" >&2
+    log_error "luacheck did not install to $LUA_ROCKS_BIN"
     return 1
   fi
 
-  echo "luacheck: installed ($LUA_ROCKS_BIN/luacheck)"
+  log_ok "luacheck installed ($LUA_ROCKS_BIN/luacheck)"
 }
