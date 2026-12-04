@@ -257,31 +257,6 @@ cpu_architecture() {
   esac
 }
 
-# Debian/Ubuntu helpers. Apt itself is idempotent, but to avoid re-running
-# apt-get update/install on repeat runs, only attempt the packages that are
-# actually missing and skip upgrades when none are pending.
-install_apt_packages() {
-  local pkg
-  local -a to_install=()
-
-  for pkg in "$@"; do
-    if dpkg-query -W -f='${db:Status-Abbrev}' "$pkg" 2>/dev/null | grep -q '^ii'; then
-      log_ok "$pkg already installed"
-    else
-      to_install+=("$pkg")
-    fi
-  done
-
-  if ((${#to_install[@]} == 0)); then
-    log_skip "all apt packages already installed; nothing to do"
-    return 0
-  fi
-
-  ((${#SUDO[@]})) || prepare_sudo
-  log_info "installing apt packages: ${to_install[*]}"
-  run_quietly "${SUDO[@]}" apt-get update
-  run_quietly "${SUDO[@]}" apt-get install -y "${to_install[@]}"
-}
 
 # Homebrew's location differs between Apple Silicon and Intel, and `brew` is not
 # necessarily on PATH in a non-login shell.
@@ -326,80 +301,7 @@ brew_export_path() {
   export PATH
 }
 
-# Homebrew itself, which the package phase needs before it can run, so this is a
-# prelude call rather than a step. No `brew upgrade`: the profile lists what this
-# repo installs, and upgrading the rest of the machine is not a dotfile's job.
-install_homebrew() {
-  local brew installer
 
-  if brew="$(brew_path)"; then
-    log_ok "Homebrew already installed ($brew)"
-    brew_export_path || true
-    return 0
-  fi
-
-  log_info "installing Homebrew"
-  installer="$(curl -fsSL "$HOMEBREW_INSTALLER_URL")" || {
-    log_error "could not download $HOMEBREW_INSTALLER_URL"
-    return 1
-  }
-  /bin/bash -c "$installer" || {
-    log_error "the Homebrew installer failed"
-    return 1
-  }
-
-  if ! brew="$(brew_path)"; then
-    log_error "Homebrew installation completed, but brew was not found"
-    return 1
-  fi
-
-  brew_export_path || true
-  log_ok "Homebrew installed ($brew)"
-}
-
-# Homebrew packages for the profile, through a Brewfile generated from the resolved
-# lists. `brew bundle` is idempotent, so a repeat run reports them already present,
-# and only what the profile names is installed — never a system-wide upgrade.
-install_brew_packages() {
-  local brew pkg brewfile
-
-  if ((${#PROFILE_BREW[@]} + ${#PROFILE_CASKS[@]} == 0)); then
-    log_skip "this profile names no Homebrew packages"
-    return 0
-  fi
-
-  if ! brew="$(brew_path)"; then
-    log_error "brew was not found; cannot install ${#PROFILE_BREW[@]} formulae"
-    return 1
-  fi
-
-  # Generated, not tracked: a committed Brewfile is a second source of truth that
-  # drifts from the blocks the moment one of them changes.
-  brewfile="$(mktemp)"
-  {
-    printf '# generated from the %s profile by lib.sh; edit the blocks instead\n' "$PROFILE"
-    for pkg in "${PROFILE_BREW[@]}"; do
-      printf 'brew "%s"\n' "$pkg"
-    done
-    for pkg in "${PROFILE_CASKS[@]}"; do
-      printf 'cask "%s"\n' "$pkg"
-    done
-  } >"$brewfile"
-
-  log_info "installing Homebrew formulae: ${PROFILE_BREW[*]}"
-  if ((${#PROFILE_CASKS[@]})); then
-    log_info "installing casks: ${PROFILE_CASKS[*]}"
-  fi
-
-  if ! "$brew" bundle --file="$brewfile"; then
-    rm -f "$brewfile"
-    log_error "brew bundle failed; the generated Brewfile was $brewfile"
-    return 1
-  fi
-
-  rm -f "$brewfile"
-  log_ok "Homebrew packages installed"
-}
 
 # The managed Neovim's path and presence are decided by features/neovim.sh, so
 # a copy that merely sits on PATH cannot shadow the pinned install.
@@ -805,16 +707,13 @@ apply_profile() {
     return 0
   fi
 
-  # One package phase, chosen by the platform: the same block list feeds apt on the
-  # Debian family and Homebrew on macOS.
-  if is_macos; then
-    # Steps below shell out to brew-installed tools (gh, bat, tmux, nvim), so the
-    # prefix has to be on PATH even when this was called without the prelude.
-    brew_export_path || true
-    install_brew_packages
-  else
-    install_apt_packages "${PROFILE_APT[@]}"
+  # One package phase, provided by this platform's installer: the runner does not know
+  # which package manager exists, only that the profile's lists are resolved by now.
+  if ! declare -F install_packages >/dev/null; then
+    log_error "this installer defines no install_packages hook"
+    return 1
   fi
+  install_packages
   feature_apply_links
 
   for step in "${PROFILE_STEPS[@]}"; do

@@ -52,6 +52,10 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
   manager cannot install itself, defines `installer_prelude`; the flag loop,
   profile validation, architecture probe and phases all live in `installer_main`
   in `lib.sh`. Never copy that loop into a second entry point.
+- The package phase is a hook too: `apply_profile` calls `install_packages`, which
+  each installer defines next to its package manager. `lib.sh` must never branch on
+  the platform to choose one — a second manager is then a second installer, not an
+  edit to the runner.
 - Feature-specific logic belongs to its block: one file per tool or feature in
   `features/`, listed in `manifest.sh`, using the keys documented in
   `features/BLUEPRINT.md`. Never add a package list, an install path or a

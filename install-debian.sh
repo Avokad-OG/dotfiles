@@ -17,6 +17,37 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "$DOTFILES_DIR/lib.sh"
 
+# The platform's package phase: apt, called once with every package the profile names.
+# Apt is idempotent, but to avoid re-running update/install on a repeat run, only the
+# missing packages are attempted and nothing is upgraded.
+install_apt_packages() {
+  local pkg
+  local -a to_install=()
+
+  for pkg in "$@"; do
+    if dpkg-query -W -f='${db:Status-Abbrev}' "$pkg" 2>/dev/null | grep -q '^ii'; then
+      log_ok "$pkg already installed"
+    else
+      to_install+=("$pkg")
+    fi
+  done
+
+  if ((${#to_install[@]} == 0)); then
+    log_skip "all apt packages already installed; nothing to do"
+    return 0
+  fi
+
+  ((${#SUDO[@]})) || prepare_sudo
+  log_info "installing apt packages: ${to_install[*]}"
+  run_quietly "${SUDO[@]}" apt-get update
+  run_quietly "${SUDO[@]}" apt-get install -y "${to_install[@]}"
+}
+
+# The hook apply_profile calls for its package phase.
+install_packages() {
+  install_apt_packages "${PROFILE_APT[@]}"
+}
+
 main() {
   installer_main regular "$@"
 }

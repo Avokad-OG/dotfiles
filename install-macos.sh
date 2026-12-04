@@ -80,6 +80,88 @@ install_xcode() {
   log_ok "Xcode Command Line Tools installed"
 }
 
+# Homebrew itself, which the package phase needs before it can run, so the prelude
+# calls this rather than a profile step. No `brew upgrade`: the profile lists what this
+# repo installs, and upgrading the rest of the machine is not a dotfile's job.
+install_homebrew() {
+  local brew installer
+
+  if brew="$(brew_path)"; then
+    log_ok "Homebrew already installed ($brew)"
+    brew_export_path || true
+    return 0
+  fi
+
+  log_info "installing Homebrew"
+  installer="$(curl -fsSL "$HOMEBREW_INSTALLER_URL")" || {
+    log_error "could not download $HOMEBREW_INSTALLER_URL"
+    return 1
+  }
+  /bin/bash -c "$installer" || {
+    log_error "the Homebrew installer failed"
+    return 1
+  }
+
+  if ! brew="$(brew_path)"; then
+    log_error "Homebrew installation completed, but brew was not found"
+    return 1
+  fi
+
+  brew_export_path || true
+  log_ok "Homebrew installed ($brew)"
+}
+
+# Homebrew packages for the profile, through a Brewfile generated from the resolved
+# lists. `brew bundle` is idempotent, so a repeat run reports them already present,
+# and only what the profile names is installed — never a system-wide upgrade.
+install_brew_packages() {
+  local brew pkg brewfile
+
+  if ((${#PROFILE_BREW[@]} + ${#PROFILE_CASKS[@]} == 0)); then
+    log_skip "this profile names no Homebrew packages"
+    return 0
+  fi
+
+  if ! brew="$(brew_path)"; then
+    log_error "brew was not found; cannot install ${#PROFILE_BREW[@]} formulae"
+    return 1
+  fi
+
+  # Generated, not tracked: a committed Brewfile is a second source of truth that
+  # drifts from the blocks the moment one of them changes.
+  brewfile="$(mktemp)"
+  {
+    printf '# generated from the %s profile; edit the blocks instead\n' "$PROFILE"
+    for pkg in "${PROFILE_BREW[@]}"; do
+      printf 'brew "%s"\n' "$pkg"
+    done
+    for pkg in "${PROFILE_CASKS[@]}"; do
+      printf 'cask "%s"\n' "$pkg"
+    done
+  } >"$brewfile"
+
+  log_info "installing Homebrew formulae: ${PROFILE_BREW[*]}"
+  if ((${#PROFILE_CASKS[@]})); then
+    log_info "installing casks: ${PROFILE_CASKS[*]}"
+  fi
+
+  if ! "$brew" bundle --file="$brewfile"; then
+    rm -f "$brewfile"
+    log_error "brew bundle failed; the generated Brewfile was $brewfile"
+    return 1
+  fi
+
+  rm -f "$brewfile"
+  log_ok "Homebrew packages installed"
+}
+
+# The hook apply_profile calls for its package phase: the prefix first, because the
+# steps below shell out to brew-installed tools, then one bundle run.
+install_packages() {
+  brew_export_path || true
+  install_brew_packages
+}
+
 # Runs before the profile, and only when the run is real (a --check resolves the
 # profile and stops without needing either of these).
 installer_prelude() {
