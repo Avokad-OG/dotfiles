@@ -5,6 +5,10 @@ feature_tmux_apt=(
   tmux
 )
 
+feature_tmux_brew=(
+  tmux
+)
+
 feature_tmux_links=(
   ".config/tmux|$HOME/.config/tmux"
 )

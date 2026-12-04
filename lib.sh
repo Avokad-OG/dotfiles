@@ -64,6 +64,23 @@ log_skip() { _log SKIP "$LOG_C_SKIP" 1 "$@"; }
 log_warn() { _log WARN "$LOG_C_WARN" 2 "$@"; }
 log_error() { _log ERROR "$LOG_C_ERROR" 2 "$@"; }
 
+# --- platform -----------------------------------------------------------------
+# Two package managers, one block list: a block declares its apt name and its brew
+# name side by side, and the platform decides which one is installed.
+is_macos() {
+  [[ "$(uname -s)" == "Darwin" ]]
+}
+
+# The shell rc file the blocks write to: macOS runs zsh, the Debian family bash.
+# Blocks default their rc step to this, so one snippet serves both.
+rc_default() {
+  if is_macos; then
+    printf '%s\n' "$HOME/.zshrc"
+  else
+    printf '%s\n' "$HOME/.bashrc"
+  fi
+}
+
 # Link $src into $dst if $dst is absent. Never overwrites existing paths:
 #   - $dst already a symlink to $src            -> ok
 #   - $dst a symlink to something else          -> skip (reported)
@@ -163,23 +180,6 @@ prepare_sudo() {
   SUDO=(sudo)
 }
 
-# Link the dotfiles shared by all user-level installers. .gitignore is not
-# linked because it is repository metadata, not a user configuration file.
-link_common_dotfiles() {
-  link "$DOTFILES_DIR/.markdownlint-cli2.jsonc" \
-    "$HOME/.markdownlint-cli2.jsonc"
-  link "$DOTFILES_DIR/.prettierrc.json" \
-    "$HOME/.prettierrc.json"
-  link "$DOTFILES_DIR/.config/nvim" \
-    "$HOME/.config/nvim"
-  link "$DOTFILES_DIR/.config/tmux" \
-    "$HOME/.config/tmux"
-  link "$DOTFILES_DIR/.config/git/config" \
-    "$HOME/.config/git/config"
-  link "$DOTFILES_DIR/.config/wezterm/wezterm.lua" \
-    "$HOME/.config/git/wezterm.lua"
-}
-
 # Return CPU architecture in the naming convention used by Neovim releases.
 cpu_architecture() {
   local raw_arch
@@ -225,6 +225,99 @@ install_apt_packages() {
   run_quietly "${SUDO[@]}" apt-get install -y "${to_install[@]}"
 }
 
+# Homebrew's location differs between Apple Silicon and Intel, and `brew` is not
+# necessarily on PATH in a non-login shell.
+brew_path() {
+  local candidate
+
+  if command -v brew >/dev/null 2>&1; then
+    command -v brew
+    return 0
+  fi
+
+  for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [[ -x "$candidate" ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+# Homebrew itself, which the package phase needs before it can run, so this is a
+# prelude call rather than a step. No `brew upgrade`: the profile lists what this
+# repo installs, and upgrading the rest of the machine is not a dotfile's job.
+install_homebrew() {
+  local brew installer
+
+  if brew="$(brew_path)"; then
+    log_ok "Homebrew already installed ($brew)"
+    return 0
+  fi
+
+  log_info "installing Homebrew"
+  installer="$(curl -fsSL "$HOMEBREW_INSTALLER_URL")" || {
+    log_error "could not download $HOMEBREW_INSTALLER_URL"
+    return 1
+  }
+  /bin/bash -c "$installer" || {
+    log_error "the Homebrew installer failed"
+    return 1
+  }
+
+  if ! brew="$(brew_path)"; then
+    log_error "Homebrew installation completed, but brew was not found"
+    return 1
+  fi
+
+  log_ok "Homebrew installed ($brew)"
+}
+
+# Homebrew, without the `brew upgrade` this used to run: a dotfiles installer
+# upgrades only what its profile lists. `brew bundle` is idempotent, so a repeat
+# run reports the packages as already present.
+install_brew_packages() {
+  local brew pkg brewfile
+
+  if ((${#PROFILE_BREW[@]} + ${#PROFILE_CASKS[@]} == 0)); then
+    log_skip "this profile names no Homebrew packages"
+    return 0
+  fi
+
+  if ! brew="$(brew_path)"; then
+    log_error "brew was not found; cannot install ${#PROFILE_BREW[@]} formulae"
+    return 1
+  fi
+
+  # Generated, not tracked: a committed Brewfile is a second source of truth that
+  # drifts from the blocks the moment one of them changes.
+  brewfile="$(mktemp)"
+  {
+    printf '# generated from the %s profile by lib.sh; edit the blocks instead\n' "$PROFILE"
+    for pkg in "${PROFILE_BREW[@]}"; do
+      printf 'brew "%s"\n' "$pkg"
+    done
+    for pkg in "${PROFILE_CASKS[@]}"; do
+      printf 'cask "%s"\n' "$pkg"
+    done
+  } >"$brewfile"
+
+  log_info "installing Homebrew formulae: ${PROFILE_BREW[*]}"
+  if ((${#PROFILE_CASKS[@]})); then
+    log_info "installing casks: ${PROFILE_CASKS[*]}"
+  fi
+
+  if ! "$brew" bundle --file="$brewfile"; then
+    rm -f "$brewfile"
+    log_error "brew bundle failed; the generated Brewfile was $brewfile"
+    return 1
+  fi
+
+  rm -f "$brewfile"
+  log_ok "Homebrew packages installed"
+}
+
 # The managed Neovim's path and presence are decided by features/neovim.sh, so
 # a copy that merely sits on PATH cannot shadow the pinned install.
 
@@ -256,7 +349,7 @@ run_quietly() {
 # Block names may contain hyphens; the arrays inside a block use underscores:
 # block "neovim-node" -> feature_neovim_node_apt.
 
-FEATURE_KEYS=(apt mason parsers links requires steps)
+FEATURE_KEYS=(apt brew cask mason parsers links requires steps)
 
 if [[ -f "$DOTFILES_DIR/manifest.sh" ]]; then
   # shellcheck source=manifest.sh
@@ -414,6 +507,7 @@ resolve_profile() {
   local -a blocks=()
   local -A apt_owner=() mason_bin=() seen_apt=() seen_mason=()
   local -A seen_parser=() seen_link=() seen_step=()
+  local -A seen_brew=() seen_cask=()
   local block entry tool bin
 
   PROFILE="$profile"
@@ -421,6 +515,8 @@ resolve_profile() {
 
   PROFILE_BLOCKS=("${blocks[@]}")
   PROFILE_APT=()
+  PROFILE_BREW=()
+  PROFILE_CASKS=()
   PROFILE_MASON=()
   PROFILE_MASON_BINS=()
   PROFILE_PARSERS=()
@@ -441,6 +537,20 @@ resolve_profile() {
       seen_apt[$entry]=1
       PROFILE_APT+=("$entry")
     done < <(feature_entries "$block" apt)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      [[ -n "${seen_brew[$entry]:-}" ]] && continue
+      seen_brew[$entry]=1
+      PROFILE_BREW+=("$entry")
+    done < <(feature_entries "$block" brew)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      [[ -n "${seen_cask[$entry]:-}" ]] && continue
+      seen_cask[$entry]=1
+      PROFILE_CASKS+=("$entry")
+    done < <(feature_entries "$block" cask)
 
     while IFS= read -r entry; do
       [[ -n "$entry" ]] || continue
@@ -486,26 +596,36 @@ resolve_profile() {
 }
 
 profile_report() {
-  local block count
+  local block count apt brew cask
 
   echo "profile: $PROFILE"
+  printf '  manager: %s\n' "$(is_macos && echo brew || echo apt)"
   printf '  blocks:  %s\n' "${PROFILE_BLOCKS[*]}"
 
   for block in "${PROFILE_BLOCKS[@]}"; do
-    count="$(feature_entries "$block" apt | grep -c . || true)"
-    printf '  %-16s apt %-2s mason %-2s parsers %-2s links %-2s steps %-2s\n' \
-      "$block" "$count" \
+    apt="$(feature_entries "$block" apt | grep -c . || true)"
+    brew="$(feature_entries "$block" brew | grep -c . || true)"
+    cask="$(feature_entries "$block" cask | grep -c . || true)"
+    printf '  %-16s apt %-2s brew %-2s cask %-2s mason %-2s parsers %-2s links %-2s steps %-2s\n' \
+      "$block" "$apt" "$brew" "$cask" \
       "$(feature_entries "$block" mason | grep -c . || true)" \
       "$(feature_entries "$block" parsers | grep -c . || true)" \
       "$(feature_entries "$block" links | grep -c . || true)" \
       "$(feature_entries "$block" steps | grep -c . || true)"
   done
 
-  printf '  apt:     %s\n' "${PROFILE_APT[*]}"
+  # Inactive lists are printed as empty so the report shows which package manager
+  # this profile uses instead of leaving the reader to infer it.
+  count=0
+  printf '  apt:     %s\n' "${PROFILE_APT[*]:-}"
+  printf '  brew:    %s\n' "${PROFILE_BREW[*]:-}"
+  printf '  cask:    %s\n' "${PROFILE_CASKS[*]:-}"
   printf '  mason:   %s\n' "${PROFILE_MASON[*]}"
-  printf '  totals:  apt %s  mason %s  parsers %s  links %s  steps %s\n' \
-    "${#PROFILE_APT[@]}" "${#PROFILE_MASON[@]}" "${#PROFILE_PARSERS[@]}" \
+  printf '  totals:  apt %s  brew %s  cask %s  mason %s  parsers %s  links %s  steps %s\n' \
+    "${#PROFILE_APT[@]}" "${#PROFILE_BREW[@]}" "${#PROFILE_CASKS[@]}" \
+    "${#PROFILE_MASON[@]}" "${#PROFILE_PARSERS[@]}" \
     "${#PROFILE_LINKS[@]}" "${#PROFILE_STEPS[@]}"
+  : "$count"
 }
 
 # Link every declared repo path into place. Destinations are absolute: they are
@@ -613,7 +733,13 @@ apply_profile() {
     return 0
   fi
 
-  install_apt_packages "${PROFILE_APT[@]}"
+  # One package phase, chosen by the platform: the same block list feeds apt on the
+  # Debian family and Homebrew on macOS.
+  if is_macos; then
+    install_brew_packages
+  else
+    install_apt_packages "${PROFILE_APT[@]}"
+  fi
   feature_apply_links
 
   for step in "${PROFILE_STEPS[@]}"; do

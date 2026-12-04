@@ -4,8 +4,12 @@ feature_zoxide_apt=(
   zoxide
 )
 
+feature_zoxide_brew=(
+  zoxide
+)
+
 zoxide_rc() {
-  local rc_file="${1:-$HOME/.bashrc}"
+  local rc_file="${1:-$(rc_default)}"
   append_rc_text zoxide "$rc_file" <<'EOF'
 if command -v zoxide >/dev/null 2>&1; then
   if [[ -n "$BASH_VERSION" ]]; then

@@ -25,6 +25,15 @@ feature_neovim_apt=(
   python3-venv
 )
 
+feature_neovim_brew=(
+  neovim
+  luacheck
+  node
+  tree-sitter-cli
+  ripgrep
+  python
+)
+
 feature_neovim_mason=(
   # Prebuilt binaries: no runtime needed.
   stylua
@@ -84,7 +93,7 @@ feature_neovim_links=(
 )
 
 luarocks_path() {
-  local rc_file="${1:-$HOME/.bashrc}"
+  local rc_file="${1:-$(rc_default)}"
   append_rc_text neovim "$rc_file" <<'EOF'
 export PATH="$PATH:$HOME/.luarocks/bin"
 EOF
@@ -303,6 +312,12 @@ sqls_asset() {
 }
 
 install_sqls() {
+  # Homebrew owns this on macOS, so the download would shadow a managed install.
+  if is_macos; then
+    log_skip "no sqls release for macOS; SQL highlighting stays, the server is skipped"
+    return 0
+  fi
+
   local asset tmp_dir
 
   if [[ -x "$HOME/.local/bin/sqls" ]]; then
@@ -361,6 +376,12 @@ nvim_present() {
 }
 
 install_nvim() {
+  # Homebrew owns this on macOS, so the download would shadow a managed install.
+  if is_macos; then
+    log_skip "neovim comes from Homebrew on macOS"
+    return 0
+  fi
+
   local tmp_file
   local architecture="${CPU_ARCHITECTURE:?CPU_ARCHITECTURE is not set}"
 
@@ -415,6 +436,12 @@ link_nvim_bin() {
 # Lua 5.5 — so it comes from LuaRocks, which needs the interpreter and headers
 # declared above.
 install_luacheck() {
+  # Homebrew owns this on macOS, so the download would shadow a managed install.
+  if is_macos; then
+    log_skip "luacheck comes from Homebrew on macOS"
+    return 0
+  fi
+
   if [[ -x "$LUA_ROCKS_BIN/luacheck" ]]; then
     log_ok "luacheck already installed ($LUA_ROCKS_BIN/luacheck)"
     return 0

@@ -11,11 +11,13 @@ This file is the guide for adding one. It is deliberately not a `.sh` file, so n
 A block is a file named after the block: `features/<name>.sh`, lowercase and hyphenated. That file name is
 the block's only identifier — it is what `manifest.sh` lists, and it determines the array names.
 
-A block declares up to six arrays, **all of them optional**:
+A block declares up to eight arrays, **all of them optional**:
 
 | Array | Holds | Example |
 |---|---|---|
 | `feature_<name>_apt` | Debian/Ubuntu package names | `ripgrep` |
+| `feature_<name>_brew` | Homebrew formula names | `ripgrep` |
+| `feature_<name>_cask` | Homebrew cask names | `font-meslo-lg-nerd-font` |
 | `feature_<name>_mason` | Mason tools, `tool` or `tool=bin` | `tree-sitter-cli=tree-sitter` |
 | `feature_<name>_parsers` | tree-sitter parsers | `lua` |
 | `feature_<name>_links` | `repo-relative-path\|absolute-destination` | `.config/x\|$HOME/.config/x` |
@@ -36,6 +38,45 @@ has them; a stub cannot tell you, because a stub creates the names you ask it to
 create.
  A hyphenated block name uses
 underscores in the array name: `features/fd-find.sh` declares `feature_fd_find_apt`.
+
+### One block, two package managers
+
+A block declares its apt name and its brew name side by side, and **the platform
+decides which set runs** — the runner installs apt packages on the Debian family
+and Homebrew formulae on macOS. Names are not translated through a shared table:
+they differ (`fd-find` is `fd`, `nodejs`+`npm` are `node`), and the pairing belongs
+next to the block that owns the tool.
+
+A step that exists only on one platform starts with a guard and reports the skip
+rather than doing the work twice or failing:
+
+```bash
+install_nvim() {
+  if is_macos; then
+    log_skip "neovim comes from Homebrew on macOS"
+    return 0
+  fi
+  ...
+}
+```
+
+A skipped step still costs a step, so the report keeps counting it — that is
+intended: it shows the platform gap rather than hiding it.
+
+### rc content goes to the platform's shell
+
+`rc_default()` returns `~/.zshrc` on macOS and `~/.bashrc` on the Debian family, and
+every rc step defaults to it (`local rc_file="${1:-$(rc_default)}"`). A snippet whose
+text differs per shell — `starship init bash` versus `zsh` — chooses from the
+destination file rather than from a second code path, so there is one snippet and
+two shells.
+
+### What cannot be a block
+
+The package manager itself. Xcode and Homebrew are a **prelude** in
+`install-macos.sh`: a block's packages depend on Homebrew existing, and steps run
+after the package phase, so installing it as a step would invert the order. The same
+applies to `prepare_sudo` on the Debian family.
 
 Every file starts with:
 

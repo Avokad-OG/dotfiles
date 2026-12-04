@@ -4,8 +4,12 @@ feature_fzf_apt=(
   fzf
 )
 
+feature_fzf_brew=(
+  fzf
+)
+
 fzf_rc() {
-  local rc_file="${1:-$HOME/.bashrc}"
+  local rc_file="${1:-$(rc_default)}"
   append_rc_text fzf "$rc_file" <<'EOF'
 if command -v fzf >/dev/null 2>&1; then
   # ctrl-T and ctrl-R

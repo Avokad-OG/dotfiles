@@ -8,7 +8,7 @@
 feature_neovim_dotnet_requires=(neovim)
 
 dotnet_path() {
-  local rc_file="${1:-$HOME/.bashrc}"
+  local rc_file="${1:-$(rc_default)}"
   append_rc_text neovim-dotnet "$rc_file" <<'EOF'
 export DOTNET_ROOT="$HOME/.dotnet"
 export PATH="$PATH:$HOME/.dotnet"
