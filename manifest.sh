@@ -18,8 +18,13 @@
 # Profiles differ only by which blocks they list: `vm` is the editor and shell
 # tooling, `regular` adds tmux, git extras and the .NET SDK, and `pi` is `regular`
 # without the .NET SDK — a 229 MB download an aarch64 board should not pay for.
+#
+# `macos` has its own list rather than reusing one: it adds the zsh plugin set and
+# the graphical applications, and its prompt is Starship instead of Powerlevel10k.
+# Blocks declare their Homebrew names beside their apt names, and the platform
+# decides which set is installed.
 
-PROFILE_NAMES=(regular vm pi)
+PROFILE_NAMES=(regular vm pi macos)
 
 PROFILE_REGULAR=(
   neovim
@@ -62,4 +67,23 @@ PROFILE_PI=(
   font
   starship
   git
+)
+
+# macOS: the workstation blocks, Starship as the prompt, zsh plugins, the
+# graphical applications — and no WezTerm, which this repo does not configure here.
+PROFILE_MACOS=(
+  neovim
+  neovim-dotnet
+  eza
+  zoxide
+  fd-find
+  fzf
+  tree
+  bat
+  font
+  starship
+  tmux
+  git
+  zsh
+  macos-apps
 )

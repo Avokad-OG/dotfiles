@@ -4,6 +4,10 @@ feature_bat_apt=(
   bat
 )
 
+feature_bat_brew=(
+  bat
+)
+
 # --- steps --------------------------------------------------------------------
 
 # bat's config directory is discovered from the binary because Debian's package
@@ -57,7 +61,7 @@ install_bat_theme() {
 }
 
 bat_rc() {
-  local rc_file="${1:-$HOME/.bashrc}"
+  local rc_file="${1:-$(rc_default)}"
   append_rc_text bat "$rc_file" <<'EOF'
 # Debian packages bat as batcat, which does not clash with bacula's bat.
 if command -v batcat >/dev/null 2>&1 && ! command -v bat >/dev/null 2>&1; then

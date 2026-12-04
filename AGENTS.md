@@ -69,7 +69,15 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
   installers; top-of-file defaults for standalone `setup-*.sh`).
 - Shell-rc edits belong to the block that owns the tool: a step that pipes its
   content into `append_rc_text` (marked region, `bash -n` checked, updated in
-  place). An installer never edits an rc file itself.
+  place), defaulting its destination to `rc_default()` so the snippet follows the
+  platform's shell. An installer never edits an rc file itself.
+- Blocks carry every platform's package name side by side (`_apt`, `_brew`,
+  `_cask`) and the platform picks the set; never translate names through a
+  shared table and never keep a second package list (a Brewfile) beside them. A
+  step that only applies to one platform starts with an `is_macos` guard, logs
+  the skip, and returns 0.
+- The package manager itself is a prelude in `install-*.sh`, never a block: a
+  block's packages depend on it, and steps run after the package phase.
 
 ## Neovim config (`.config/nvim/`)
 

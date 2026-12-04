@@ -6,8 +6,18 @@ feature_font_apt=(
   xz-utils
 )
 
+feature_font_cask=(
+  font-meslo-lg-nerd-font
+)
+
 install_nerd_font() {
   # Same font as macOS (Brewfile: font-meslo-lg-nerd-font cask).
+  # Homebrew owns this on macOS, so the download would shadow a managed install.
+  if is_macos; then
+    log_skip "the font comes from the Homebrew cask on macOS"
+    return 0
+  fi
+
   local font_family="MesloLGM Nerd Font"
   local font_dir="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/MesloLGMNerdFont"
   local tmp_file

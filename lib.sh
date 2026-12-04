@@ -13,7 +13,10 @@ DOTNET_DIR="${DOTNET_DIR:-$HOME/.dotnet}"
 DOTNET_VERSION="${DOTNET_VERSION:-10.0.404}"
 LUA_VERSION="${LUA_VERSION:-5.4}"
 LUA_ROCKS_BIN="${LUA_ROCKS_BIN:-$HOME/.luarocks/bin}"
-NEOVIM_VERSION="${NEOVIM_VERSION:-0.12.5}"
+# "latest" follows the upstream release; set a version (0.12.5) to pin one. The
+# install step compares what is on disk with the tag and only downloads when they
+# differ, so "latest" also updates an existing install.
+NEOVIM_VERSION="${NEOVIM_VERSION:-latest}"
 NEOVIM_INSTALL_ROOT="${NEOVIM_INSTALL_ROOT:-$HOME/.local/opt}"
 SQLS_VERSION="${SQLS_VERSION:-0.2.48}"
 CSHARPIER_VERSION="${CSHARPIER_VERSION:-1.2.6}"
@@ -63,6 +66,93 @@ log_ok() { _log OK "$LOG_C_OK" 1 "$@"; }
 log_skip() { _log SKIP "$LOG_C_SKIP" 1 "$@"; }
 log_warn() { _log WARN "$LOG_C_WARN" 2 "$@"; }
 log_error() { _log ERROR "$LOG_C_ERROR" 2 "$@"; }
+
+# --- bash version ---------------------------------------------------------------
+# macOS ships bash 3.2 at /usr/bin/bash. This machinery needs 4 or newer:
+# associative arrays for de-duplication, mapfile for the block lists, and case
+# conversion in the profile lookups. Re-exec under a newer bash rather than
+# degrading the code to the oldest shell Apple still ships.
+require_bash4() {
+  local candidate major
+
+  if ((BASH_VERSINFO[0] >= 4)); then
+    return 0
+  fi
+
+  # A second pass that is still too old means the replacement bash was not what we
+  # thought; fail loudly rather than re-exec forever.
+  if [[ -n "${DOTFILES_REEXEC:-}" ]]; then
+    log_error "already re-executed once and bash is still ${BASH_VERSINFO[0]}.x; stopping"
+    log_info "check what a newer bash reports: /opt/homebrew/bin/bash --version"
+    return 1
+  fi
+
+  # Homebrew's bash, in either prefix. It is not keg-only, so it lands in bin/.
+  for candidate in /opt/homebrew/bin/bash /usr/local/bin/bash; do
+    [[ -x "$candidate" ]] || continue
+    major="$("$candidate" -c 'printf %s "$BASH_VERSINFO"' 2>/dev/null)" || continue
+    [[ "${major:-0}" -ge 4 ]] 2>/dev/null || continue
+    log_info "re-running under $candidate (bash $major)"
+    # shellcheck disable=SC2093 # exec is the point: the rest must not run under 3.2
+    DOTFILES_REEXEC=1 exec "$candidate" "$0" "$@"
+  done
+
+  if ! is_macos; then
+    log_error "this installer needs bash 4 or newer; found $BASH_VERSION"
+    log_info "install bash, then re-run"
+    return 1
+  fi
+
+  # Homebrew's own installer runs under 3.2, so bash 4 can be fetched from there
+  # before any of the block machinery runs.
+  log_info "macOS ships bash 3.2; installing a current bash through Homebrew first"
+  install_homebrew || return 1
+
+  if ! candidate="$(brew_path)"; then
+    log_error "brew was not found after installing Homebrew"
+    return 1
+  fi
+
+  "$candidate" install bash || {
+    log_error "could not install bash through Homebrew"
+    return 1
+  }
+
+  candidate="$(dirname "$(dirname "$candidate")")/bin/bash"
+  if [[ ! -x "$candidate" ]]; then
+    log_error "bash was installed, but not at $candidate"
+    return 1
+  fi
+
+  log_info "re-running under $candidate"
+  DOTFILES_REEXEC=1 exec "$candidate" "$0" "$@"
+}
+
+# Whether manifest.sh declares PROFILE_<NAME>. Written without ${var^^} so that the
+# check itself runs under the bash macOS ships, before the re-exec above.
+profile_declared() {
+  local name
+
+  name="PROFILE_$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"
+  declare -p "$name" >/dev/null 2>&1
+}
+
+# --- platform -----------------------------------------------------------------
+# Two package managers, one block list: a block declares its apt name and its brew
+# name side by side, and the platform decides which one is installed.
+is_macos() {
+  [[ "$(uname -s)" == "Darwin" ]]
+}
+
+# The shell rc file the blocks write to: macOS runs zsh, the Debian family bash.
+# Blocks default their rc step to this, so one snippet serves both.
+rc_default() {
+  if is_macos; then
+    printf '%s\n' "$HOME/.zshrc"
+  else
+    printf '%s\n' "$HOME/.bashrc"
+  fi
+}
 
 # Link $src into $dst if $dst is absent. Never overwrites existing paths:
 #   - $dst already a symlink to $src            -> ok
@@ -163,23 +253,6 @@ prepare_sudo() {
   SUDO=(sudo)
 }
 
-# Link the dotfiles shared by all user-level installers. .gitignore is not
-# linked because it is repository metadata, not a user configuration file.
-link_common_dotfiles() {
-  link "$DOTFILES_DIR/.markdownlint-cli2.jsonc" \
-    "$HOME/.markdownlint-cli2.jsonc"
-  link "$DOTFILES_DIR/.prettierrc.json" \
-    "$HOME/.prettierrc.json"
-  link "$DOTFILES_DIR/.config/nvim" \
-    "$HOME/.config/nvim"
-  link "$DOTFILES_DIR/.config/tmux" \
-    "$HOME/.config/tmux"
-  link "$DOTFILES_DIR/.config/git/config" \
-    "$HOME/.config/git/config"
-  link "$DOTFILES_DIR/.config/wezterm/wezterm.lua" \
-    "$HOME/.config/git/wezterm.lua"
-}
-
 # Return CPU architecture in the naming convention used by Neovim releases.
 cpu_architecture() {
   local raw_arch
@@ -225,6 +298,124 @@ install_apt_packages() {
   run_quietly "${SUDO[@]}" apt-get install -y "${to_install[@]}"
 }
 
+# Homebrew's location differs between Apple Silicon and Intel, and `brew` is not
+# necessarily on PATH in a non-login shell.
+brew_path() {
+  local candidate
+
+  if command -v brew >/dev/null 2>&1; then
+    command -v brew
+    return 0
+  fi
+
+  for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [[ -x "$candidate" ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+# Homebrew's binaries are not on PATH until a login shell sources `brew shellenv`,
+# and this process usually started before Homebrew existed: brew_path still finds it
+# through its absolute fallback, so `brew bundle` works while `command -v gh` and
+# `command -v nvim` find nothing. Put the prefix on PATH for everything that follows.
+brew_export_path() {
+  local brew prefix dir
+
+  brew="$(brew_path)" || return 1
+
+  if ! prefix="$("$brew" --prefix 2>/dev/null)"; then
+    prefix="$(dirname "$(dirname "$brew")")"
+  fi
+
+  [[ -d "$prefix/bin" ]] && PATH="$prefix/bin:$PATH"
+
+  # python@3.x is keg-only, so its interpreter is only reachable through libexec.
+  for dir in "$prefix"/opt/python@3.*/libexec/bin; do
+    [[ -d "$dir" ]] && PATH="$dir:$PATH"
+  done
+
+  export PATH
+}
+
+# Homebrew itself, which the package phase needs before it can run, so this is a
+# prelude call rather than a step. No `brew upgrade`: the profile lists what this
+# repo installs, and upgrading the rest of the machine is not a dotfile's job.
+install_homebrew() {
+  local brew installer
+
+  if brew="$(brew_path)"; then
+    log_ok "Homebrew already installed ($brew)"
+    brew_export_path || true
+    return 0
+  fi
+
+  log_info "installing Homebrew"
+  installer="$(curl -fsSL "$HOMEBREW_INSTALLER_URL")" || {
+    log_error "could not download $HOMEBREW_INSTALLER_URL"
+    return 1
+  }
+  /bin/bash -c "$installer" || {
+    log_error "the Homebrew installer failed"
+    return 1
+  }
+
+  if ! brew="$(brew_path)"; then
+    log_error "Homebrew installation completed, but brew was not found"
+    return 1
+  fi
+
+  brew_export_path || true
+  log_ok "Homebrew installed ($brew)"
+}
+
+# Homebrew, without the `brew upgrade` this used to run: a dotfiles installer
+# upgrades only what its profile lists. `brew bundle` is idempotent, so a repeat
+# run reports the packages as already present.
+install_brew_packages() {
+  local brew pkg brewfile
+
+  if ((${#PROFILE_BREW[@]} + ${#PROFILE_CASKS[@]} == 0)); then
+    log_skip "this profile names no Homebrew packages"
+    return 0
+  fi
+
+  if ! brew="$(brew_path)"; then
+    log_error "brew was not found; cannot install ${#PROFILE_BREW[@]} formulae"
+    return 1
+  fi
+
+  # Generated, not tracked: a committed Brewfile is a second source of truth that
+  # drifts from the blocks the moment one of them changes.
+  brewfile="$(mktemp)"
+  {
+    printf '# generated from the %s profile by lib.sh; edit the blocks instead\n' "$PROFILE"
+    for pkg in "${PROFILE_BREW[@]}"; do
+      printf 'brew "%s"\n' "$pkg"
+    done
+    for pkg in "${PROFILE_CASKS[@]}"; do
+      printf 'cask "%s"\n' "$pkg"
+    done
+  } >"$brewfile"
+
+  log_info "installing Homebrew formulae: ${PROFILE_BREW[*]}"
+  if ((${#PROFILE_CASKS[@]})); then
+    log_info "installing casks: ${PROFILE_CASKS[*]}"
+  fi
+
+  if ! "$brew" bundle --file="$brewfile"; then
+    rm -f "$brewfile"
+    log_error "brew bundle failed; the generated Brewfile was $brewfile"
+    return 1
+  fi
+
+  rm -f "$brewfile"
+  log_ok "Homebrew packages installed"
+}
+
 # The managed Neovim's path and presence are decided by features/neovim.sh, so
 # a copy that merely sits on PATH cannot shadow the pinned install.
 
@@ -256,7 +447,7 @@ run_quietly() {
 # Block names may contain hyphens; the arrays inside a block use underscores:
 # block "neovim-node" -> feature_neovim_node_apt.
 
-FEATURE_KEYS=(apt mason parsers links requires steps)
+FEATURE_KEYS=(apt brew cask mason parsers links requires steps)
 
 if [[ -f "$DOTFILES_DIR/manifest.sh" ]]; then
   # shellcheck source=manifest.sh
@@ -414,6 +605,7 @@ resolve_profile() {
   local -a blocks=()
   local -A apt_owner=() mason_bin=() seen_apt=() seen_mason=()
   local -A seen_parser=() seen_link=() seen_step=()
+  local -A seen_brew=() seen_cask=()
   local block entry tool bin
 
   PROFILE="$profile"
@@ -421,6 +613,8 @@ resolve_profile() {
 
   PROFILE_BLOCKS=("${blocks[@]}")
   PROFILE_APT=()
+  PROFILE_BREW=()
+  PROFILE_CASKS=()
   PROFILE_MASON=()
   PROFILE_MASON_BINS=()
   PROFILE_PARSERS=()
@@ -441,6 +635,20 @@ resolve_profile() {
       seen_apt[$entry]=1
       PROFILE_APT+=("$entry")
     done < <(feature_entries "$block" apt)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      [[ -n "${seen_brew[$entry]:-}" ]] && continue
+      seen_brew[$entry]=1
+      PROFILE_BREW+=("$entry")
+    done < <(feature_entries "$block" brew)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      [[ -n "${seen_cask[$entry]:-}" ]] && continue
+      seen_cask[$entry]=1
+      PROFILE_CASKS+=("$entry")
+    done < <(feature_entries "$block" cask)
 
     while IFS= read -r entry; do
       [[ -n "$entry" ]] || continue
@@ -486,26 +694,36 @@ resolve_profile() {
 }
 
 profile_report() {
-  local block count
+  local block count apt brew cask
 
   echo "profile: $PROFILE"
+  printf '  manager: %s\n' "$(is_macos && echo brew || echo apt)"
   printf '  blocks:  %s\n' "${PROFILE_BLOCKS[*]}"
 
   for block in "${PROFILE_BLOCKS[@]}"; do
-    count="$(feature_entries "$block" apt | grep -c . || true)"
-    printf '  %-16s apt %-2s mason %-2s parsers %-2s links %-2s steps %-2s\n' \
-      "$block" "$count" \
+    apt="$(feature_entries "$block" apt | grep -c . || true)"
+    brew="$(feature_entries "$block" brew | grep -c . || true)"
+    cask="$(feature_entries "$block" cask | grep -c . || true)"
+    printf '  %-16s apt %-2s brew %-2s cask %-2s mason %-2s parsers %-2s links %-2s steps %-2s\n' \
+      "$block" "$apt" "$brew" "$cask" \
       "$(feature_entries "$block" mason | grep -c . || true)" \
       "$(feature_entries "$block" parsers | grep -c . || true)" \
       "$(feature_entries "$block" links | grep -c . || true)" \
       "$(feature_entries "$block" steps | grep -c . || true)"
   done
 
-  printf '  apt:     %s\n' "${PROFILE_APT[*]}"
+  # Inactive lists are printed as empty so the report shows which package manager
+  # this profile uses instead of leaving the reader to infer it.
+  count=0
+  printf '  apt:     %s\n' "${PROFILE_APT[*]:-}"
+  printf '  brew:    %s\n' "${PROFILE_BREW[*]:-}"
+  printf '  cask:    %s\n' "${PROFILE_CASKS[*]:-}"
   printf '  mason:   %s\n' "${PROFILE_MASON[*]}"
-  printf '  totals:  apt %s  mason %s  parsers %s  links %s  steps %s\n' \
-    "${#PROFILE_APT[@]}" "${#PROFILE_MASON[@]}" "${#PROFILE_PARSERS[@]}" \
+  printf '  totals:  apt %s  brew %s  cask %s  mason %s  parsers %s  links %s  steps %s\n' \
+    "${#PROFILE_APT[@]}" "${#PROFILE_BREW[@]}" "${#PROFILE_CASKS[@]}" \
+    "${#PROFILE_MASON[@]}" "${#PROFILE_PARSERS[@]}" \
     "${#PROFILE_LINKS[@]}" "${#PROFILE_STEPS[@]}"
+  : "$count"
 }
 
 # Link every declared repo path into place. Destinations are absolute: they are
@@ -613,7 +831,16 @@ apply_profile() {
     return 0
   fi
 
-  install_apt_packages "${PROFILE_APT[@]}"
+  # One package phase, chosen by the platform: the same block list feeds apt on the
+  # Debian family and Homebrew on macOS.
+  if is_macos; then
+    # Steps below shell out to brew-installed tools (gh, bat, tmux, nvim), so the
+    # prefix has to be on PATH even when this was called without the prelude.
+    brew_export_path || true
+    install_brew_packages
+  else
+    install_apt_packages "${PROFILE_APT[@]}"
+  fi
   feature_apply_links
 
   for step in "${PROFILE_STEPS[@]}"; do

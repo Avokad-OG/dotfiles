@@ -4,12 +4,16 @@ feature_eza_apt=(
   eza
 )
 
+feature_eza_brew=(
+  eza
+)
+
 feature_eza_links=(
   "themes-install/eza/catppuccin/macchiato/catppuccin-macchiato-blue.yml|$HOME/.config/eza/theme.yml"
 )
 
 eza_rc() {
-  local rc_file="${1:-$HOME/.bashrc}"
+  local rc_file="${1:-$(rc_default)}"
   append_rc_text eza "$rc_file" <<'EOF'
 # eza replaces ls, and reads a theme file instead of LS_COLORS.
 if command -v eza >/dev/null 2>&1; then

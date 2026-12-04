@@ -1,11 +1,16 @@
 # shellcheck shell=bash disable=SC2034
-# Starship as the bash prompt: one static binary from the official release into
-# ~/.local/bin, the tracked config linked in, and a marked init block in
-# ~/.bashrc so new shells pick it up.
+# Starship as the shell prompt on both platforms: one static binary from the
+# official release into ~/.local/bin on the Debian family, Homebrew on macOS, the
+# tracked config linked in, and a marked init block in the platform's rc file
+# (bash on Linux, zsh on macOS) so new shells pick it up.
 #
 # The release is used instead of Ubuntu's package because that build is 1.22.1
 # while upstream is 1.27.0, and it depends on three icon-font packages the Nerd
 # Font already covers.
+
+feature_starship_brew=(
+  starship
+)
 
 feature_starship_links=(
   ".config/starship.toml|$HOME/.config/starship.toml"
@@ -30,6 +35,12 @@ starship_asset() {
 }
 
 starship_install() {
+  # Homebrew owns this on macOS, so the download would shadow a managed install.
+  if is_macos; then
+    log_skip "starship comes from Homebrew on macOS"
+    return 0
+  fi
+
   local asset tmp_dir
 
   if starship_bin >/dev/null; then
@@ -67,17 +78,28 @@ starship_install() {
   log_ok "starship installed ($(starship_bin))"
 }
 
+# One snippet, written into whichever rc file the platform gives it: bash on the
+# Debian family, zsh on macOS. The init line is the only part that differs.
 starship_rc() {
-  local rc_file="${1:-$HOME/.bashrc}"
-  append_rc_text starship "$rc_file" <<'EOF'
+  local rc_file="${1:-$(rc_default)}" shell content
+
+  case "$rc_file" in
+  *.zshrc) shell="zsh" ;;
+  *) shell="bash" ;;
+  esac
+
+  content="$(cat <<'EOF'
 # Non-login shells (new tmux panes, subshells) read only this file, so the PATH
 # export has to come before the init line.
 export PATH="$PATH:$HOME/.local/bin"
 
 if command -v starship >/dev/null 2>&1; then
-  eval "$(starship init bash)"
+  eval "$(starship init @SHELL@)"
 fi
 EOF
+)"
+
+  printf '%s\n' "${content//@SHELL@/$shell}" | append_rc_text starship "$rc_file"
 }
 
 feature_starship_steps=(

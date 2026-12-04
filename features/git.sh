@@ -7,6 +7,13 @@ feature_git_apt=(
   git-delta
 )
 
+feature_git_brew=(
+  git
+  gh
+  git-delta
+  lazygit
+)
+
 feature_git_links=(
   ".config/git/config|$HOME/.config/git/config"
 )
@@ -38,7 +45,7 @@ prompt_gh_auth_login() {
 gh_auth_login() { prompt_gh_auth_login; }
 
 git_rc() {
-  local rc_file="${1:-$HOME/.bashrc}"
+  local rc_file="${1:-$(rc_default)}"
   append_rc_text git "$rc_file" <<'EOF'
 # Keep gh's git-credential writes in the untracked file the tracked git config
 # includes, instead of rewriting the tracked one.

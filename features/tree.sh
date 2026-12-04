@@ -3,3 +3,7 @@
 feature_tree_apt=(
   tree
 )
+
+feature_tree_brew=(
+  tree
+)

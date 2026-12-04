@@ -25,6 +25,15 @@ feature_neovim_apt=(
   python3-venv
 )
 
+feature_neovim_brew=(
+  neovim
+  luacheck
+  node
+  tree-sitter-cli
+  ripgrep
+  python@3.14
+)
+
 feature_neovim_mason=(
   # Prebuilt binaries: no runtime needed.
   stylua
@@ -84,7 +93,14 @@ feature_neovim_links=(
 )
 
 luarocks_path() {
-  local rc_file="${1:-$HOME/.bashrc}"
+  # luacheck comes from Homebrew on macOS, so there is no LuaRocks tree to put on
+  # PATH; writing the line anyway would be a promise the machine cannot keep.
+  if is_macos; then
+    log_skip "luacheck comes from Homebrew; no LuaRocks path to add"
+    return 0
+  fi
+
+  local rc_file="${1:-$(rc_default)}"
   append_rc_text neovim "$rc_file" <<'EOF'
 export PATH="$PATH:$HOME/.luarocks/bin"
 EOF
@@ -102,20 +118,23 @@ EOF
 editor_bootstrap() {
   local nvim_bin lua_file log_file line reported=0
 
-  if ! nvim_bin="$(nvim_bin)"; then
-    log_error "nvim is not installed; nothing to bootstrap"
-    return 1
-  fi
-
-  # The blocks write these directories into ~/.bashrc for future shells, but this
-  # session is the one that has to find them: without the .NET SDK on PATH, Mason
-  # cannot install csharpier (a NuGet tool), and LuaRocks backs luacheck. The
-  # directories come from the same pins the blocks use, not from literals.
+  # PATH first, then the editor: the blocks write these directories into the shell
+  # rc for future shells, but this session is the one that has to find them. Without
+  # the .NET SDK Mason cannot install a NuGet tool, LuaRocks backs luacheck, and on
+  # macOS nvim itself is only on PATH through Homebrew's prefix.
   local dir
   for dir in "$HOME/.local/bin" "$DOTNET_DIR" "$DOTNET_DIR/tools" "$LUA_ROCKS_BIN"; do
     [[ -d $dir ]] && PATH="$dir:$PATH"
   done
+  if is_macos; then
+    brew_export_path || true
+  fi
   export PATH
+
+  if ! nvim_bin="$(nvim_command)"; then
+    log_error "nvim is not installed; nothing to bootstrap"
+    return 1
+  fi
 
   lua_file="$(mktemp "${TMPDIR:-/tmp}/bootstrap.XXXXXX")" || return 1
   log_file="$(mktemp "${TMPDIR:-/tmp}/bootstrap-log.XXXXXX")" || return 1
@@ -303,6 +322,12 @@ sqls_asset() {
 }
 
 install_sqls() {
+  # Homebrew owns this on macOS, so the download would shadow a managed install.
+  if is_macos; then
+    log_skip "no sqls release for macOS; SQL highlighting stays, the server is skipped"
+    return 0
+  fi
+
   local asset tmp_dir
 
   if [[ -x "$HOME/.local/bin/sqls" ]]; then
@@ -360,16 +385,101 @@ nvim_present() {
   nvim_bin >/dev/null 2>&1
 }
 
-install_nvim() {
-  local tmp_file
-  local architecture="${CPU_ARCHITECTURE:?CPU_ARCHITECTURE is not set}"
-
-  if nvim_present; then
-    log_ok "nvim already installed ($(nvim_bin))"
+# The binary the bootstrap has to run. On the Debian family only the managed copy
+# counts, so a distro nvim on PATH cannot shadow it; on macOS Homebrew owns the
+# editor, so PATH is the only place it can be.
+nvim_command() {
+  # The architecture pin is an invariant of the Debian install, not of a PATH
+  # lookup, so its absence must not abort the fallback below.
+  if [[ -n "${CPU_ARCHITECTURE:-}" ]] && nvim_bin >/dev/null 2>&1; then
+    nvim_bin
     return 0
   fi
 
-  log_info "nvim: downloading ${NEOVIM_VERSION} into $NEOVIM_INSTALL_ROOT"
+  if is_macos && command -v nvim >/dev/null 2>&1; then
+    command -v nvim
+    return 0
+  fi
+
+  return 1
+}
+
+# The release URL has one form per mode: a pinned version names its tag, while
+# "latest" uses the redirect GitHub serves for the newest stable release.
+nvim_release_url() {
+  local architecture="$1"
+
+  if [[ "$NEOVIM_VERSION" == "latest" ]]; then
+    printf 'https://github.com/neovim/neovim/releases/latest/download/nvim-linux-%s.tar.gz\n' \
+      "$architecture"
+  else
+    printf 'https://github.com/neovim/neovim/releases/download/v%s/nvim-linux-%s.tar.gz\n' \
+      "${NEOVIM_VERSION#v}" "$architecture"
+  fi
+}
+
+# The tag the "latest" redirect lands on. Asking for the redirect costs one request
+# and no JSON parser, and it fails quietly: a machine that cannot reach GitHub keeps
+# the install it has instead of failing the whole run over a version check.
+nvim_latest_tag() {
+  local resolved
+
+  resolved="$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
+    "https://github.com/neovim/neovim/releases/latest" 2>/dev/null)" || return 1
+
+  case "$resolved" in
+  */tag/*) printf '%s\n' "${resolved##*/tag/}" ;;
+  *) return 1 ;;
+  esac
+}
+
+# What the installed binary reports, e.g. "NVIM v0.12.5" -> v0.12.5.
+nvim_installed_tag() {
+  local first_line
+
+  first_line="$(nvim_bin 2>/dev/null)" || return 1
+  first_line="$("$first_line" --version 2>/dev/null | head -n 1)" || return 1
+  printf '%s\n' "${first_line##* }"
+}
+
+install_nvim() {
+  # Homebrew owns this on macOS, so the download would shadow a managed install.
+  if is_macos; then
+    log_skip "neovim comes from Homebrew on macOS"
+    return 0
+  fi
+
+  local tmp_file staging
+  local architecture="${CPU_ARCHITECTURE:?CPU_ARCHITECTURE is not set}"
+
+  local wanted="$NEOVIM_VERSION"
+  local installed=""
+
+  if nvim_present; then
+    installed="$(nvim_installed_tag || true)"
+
+    if [[ "$NEOVIM_VERSION" != "latest" ]]; then
+      log_ok "nvim already installed ($installed at $(nvim_bin))"
+      if [[ -n "$installed" && "$installed" != "v${NEOVIM_VERSION#v}" ]]; then
+        log_warn "the pin is v${NEOVIM_VERSION#v}; remove $(dirname "$(dirname "$(nvim_bin)")") to reinstall it"
+      fi
+      return 0
+    fi
+
+    if ! wanted="$(nvim_latest_tag)"; then
+      log_warn "could not reach GitHub to check the latest Neovim; keeping $installed"
+      return 0
+    fi
+
+    if [[ -n "$installed" && "$installed" == "$wanted" ]]; then
+      log_ok "nvim is already at the latest release ($installed)"
+      return 0
+    fi
+
+    log_info "nvim: updating $installed -> $wanted in $NEOVIM_INSTALL_ROOT"
+  else
+    log_info "nvim: downloading ${NEOVIM_VERSION} into $NEOVIM_INSTALL_ROOT"
+  fi
 
   if ! run_quietly mkdir -p "$NEOVIM_INSTALL_ROOT"; then
     log_error "could not create $NEOVIM_INSTALL_ROOT"
@@ -380,33 +490,51 @@ install_nvim() {
 
   if ! run_quietly curl -fL \
     -o "$tmp_file" \
-    "https://github.com/neovim/neovim/releases/download/v${NEOVIM_VERSION}/nvim-linux-${architecture}.tar.gz"; then
+    "$(nvim_release_url "$architecture")"; then
     rm -f "$tmp_file"
-    log_error "could not download neovim ${NEOVIM_VERSION}"
+    log_error "could not download neovim ${wanted}"
     return 1
   fi
 
-  if ! run_quietly "${SUDO[@]}" rm -rf \
-    "$NEOVIM_INSTALL_ROOT/nvim-linux-${architecture}" ||
-    ! run_quietly "${SUDO[@]}" tar -C "$NEOVIM_INSTALL_ROOT" -xzf "$tmp_file"; then
+  # Unpack beside the old install and only then replace it: a download that fails
+  # half way through must not leave the machine without an editor.
+  staging="$(mktemp -d)"
+  if ! run_quietly tar -C "$staging" -xzf "$tmp_file"; then
     rm -f "$tmp_file"
+    rm -rf "$staging"
     log_error "could not unpack neovim into $NEOVIM_INSTALL_ROOT"
     return 1
   fi
 
+  if ! run_quietly rm -rf "$NEOVIM_INSTALL_ROOT/nvim-linux-${architecture}" ||
+    ! run_quietly mv "$staging/nvim-linux-${architecture}" "$NEOVIM_INSTALL_ROOT/"; then
+    rm -f "$tmp_file"
+    rm -rf "$staging"
+    log_error "could not install neovim into $NEOVIM_INSTALL_ROOT"
+    return 1
+  fi
+
   rm -f "$tmp_file"
+  rm -rf "$staging"
 
   if ! nvim_present; then
     log_error "neovim did not install into $NEOVIM_INSTALL_ROOT"
     return 1
   fi
 
-  log_ok "nvim ${NEOVIM_VERSION} installed ($(nvim_bin))"
+  log_ok "nvim ${wanted} installed ($(nvim_bin))"
 }
 
 # ~/.local/bin is on PATH for login shells, so this one symlink is the entry
 # point for the editor.
 link_nvim_bin() {
+  # Homebrew's nvim is already on PATH; the managed binary this would link does
+  # not exist on macOS, and an empty source must not fail the run.
+  if is_macos; then
+    log_skip "nvim comes from Homebrew; nothing to link into ~/.local/bin"
+    return 0
+  fi
+
   link "$(nvim_bin)" "$HOME/.local/bin/nvim" ||
     { log_error "could not link nvim into $HOME/.local/bin"; return 1; }
 }
@@ -415,6 +543,12 @@ link_nvim_bin() {
 # Lua 5.5 — so it comes from LuaRocks, which needs the interpreter and headers
 # declared above.
 install_luacheck() {
+  # Homebrew owns this on macOS, so the download would shadow a managed install.
+  if is_macos; then
+    log_skip "luacheck comes from Homebrew on macOS"
+    return 0
+  fi
+
   if [[ -x "$LUA_ROCKS_BIN/luacheck" ]]; then
     log_ok "luacheck already installed ($LUA_ROCKS_BIN/luacheck)"
     return 0
