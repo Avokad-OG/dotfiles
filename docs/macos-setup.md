@@ -50,8 +50,9 @@ The Brewfile is **generated** at install time from those lists and handed to
   upstream.
 - `brew update && brew upgrade` is gone.
 - First launch no longer installs anything: the bootstrap runs at install time.
-- Dropped from the machine's footprint, deliberately: `wget` and `nvm` (nothing in
-  the blocks calls them) and `python@3.14` (the blocks ask for `python`).
+- Dropped from the machine's footprint, deliberately: `wget` and `nvm` — nothing
+  in the blocks calls them. Python stays, at the versioned keg `python@3.14`,
+  because Homebrew has no unversioned `python` formula.
 
 ## Status
 

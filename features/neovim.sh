@@ -31,7 +31,7 @@ feature_neovim_brew=(
   node
   tree-sitter-cli
   ripgrep
-  python
+  python@3.14
 )
 
 feature_neovim_mason=(
@@ -111,7 +111,7 @@ EOF
 editor_bootstrap() {
   local nvim_bin lua_file log_file line reported=0
 
-  if ! nvim_bin="$(nvim_bin)"; then
+  if ! nvim_bin="$(nvim_command)"; then
     log_error "nvim is not installed; nothing to bootstrap"
     return 1
   fi
@@ -120,10 +120,20 @@ editor_bootstrap() {
   # session is the one that has to find them: without the .NET SDK on PATH, Mason
   # cannot install csharpier (a NuGet tool), and LuaRocks backs luacheck. The
   # directories come from the same pins the blocks use, not from literals.
-  local dir
+  local dir prefix
   for dir in "$HOME/.local/bin" "$DOTNET_DIR" "$DOTNET_DIR/tools" "$LUA_ROCKS_BIN"; do
     [[ -d $dir ]] && PATH="$dir:$PATH"
   done
+
+  # Homebrew's bin directory is not on PATH for a non-login shell, and the tools
+  # the bootstrap drives through Mason — node, python — live there. python@3.14 is
+  # keg-only, so its libexec directory is the one that provides `python3`.
+  if is_macos && prefix="$(brew_path 2>/dev/null)" && [[ -n "$prefix" ]]; then
+    prefix="$(dirname "$(dirname "$prefix")")"
+    [[ -d "$prefix/bin" ]] && PATH="$prefix/bin:$PATH"
+    [[ -d "$prefix/opt/python@3.14/libexec/bin" ]] &&
+      PATH="$prefix/opt/python@3.14/libexec/bin:$PATH"
+  fi
   export PATH
 
   lua_file="$(mktemp "${TMPDIR:-/tmp}/bootstrap.XXXXXX")" || return 1
@@ -373,6 +383,25 @@ nvim_bin() {
 
 nvim_present() {
   nvim_bin >/dev/null 2>&1
+}
+
+# The binary the bootstrap has to run. On the Debian family only the managed copy
+# counts, so a distro nvim on PATH cannot shadow it; on macOS Homebrew owns the
+# editor, so PATH is the only place it can be.
+nvim_command() {
+  # The architecture pin is an invariant of the Debian install, not of a PATH
+  # lookup, so its absence must not abort the fallback below.
+  if [[ -n "${CPU_ARCHITECTURE:-}" ]] && nvim_bin >/dev/null 2>&1; then
+    nvim_bin
+    return 0
+  fi
+
+  if is_macos && command -v nvim >/dev/null 2>&1; then
+    command -v nvim
+    return 0
+  fi
+
+  return 1
 }
 
 # The release URL has one form per mode: a pinned version names its tag, while
