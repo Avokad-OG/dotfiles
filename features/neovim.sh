@@ -375,6 +375,44 @@ nvim_present() {
   nvim_bin >/dev/null 2>&1
 }
 
+# The release URL has one form per mode: a pinned version names its tag, while
+# "latest" uses the redirect GitHub serves for the newest stable release.
+nvim_release_url() {
+  local architecture="$1"
+
+  if [[ "$NEOVIM_VERSION" == "latest" ]]; then
+    printf 'https://github.com/neovim/neovim/releases/latest/download/nvim-linux-%s.tar.gz\n' \
+      "$architecture"
+  else
+    printf 'https://github.com/neovim/neovim/releases/download/v%s/nvim-linux-%s.tar.gz\n' \
+      "${NEOVIM_VERSION#v}" "$architecture"
+  fi
+}
+
+# The tag the "latest" redirect lands on. Asking for the redirect costs one request
+# and no JSON parser, and it fails quietly: a machine that cannot reach GitHub keeps
+# the install it has instead of failing the whole run over a version check.
+nvim_latest_tag() {
+  local resolved
+
+  resolved="$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
+    "https://github.com/neovim/neovim/releases/latest" 2>/dev/null)" || return 1
+
+  case "$resolved" in
+  */tag/*) printf '%s\n' "${resolved##*/tag/}" ;;
+  *) return 1 ;;
+  esac
+}
+
+# What the installed binary reports, e.g. "NVIM v0.12.5" -> v0.12.5.
+nvim_installed_tag() {
+  local first_line
+
+  first_line="$(nvim_bin 2>/dev/null)" || return 1
+  first_line="$("$first_line" --version 2>/dev/null | head -n 1)" || return 1
+  printf '%s\n' "${first_line##* }"
+}
+
 install_nvim() {
   # Homebrew owns this on macOS, so the download would shadow a managed install.
   if is_macos; then
@@ -382,15 +420,37 @@ install_nvim() {
     return 0
   fi
 
-  local tmp_file
+  local tmp_file staging
   local architecture="${CPU_ARCHITECTURE:?CPU_ARCHITECTURE is not set}"
 
-  if nvim_present; then
-    log_ok "nvim already installed ($(nvim_bin))"
-    return 0
-  fi
+  local wanted="$NEOVIM_VERSION"
+  local installed=""
 
-  log_info "nvim: downloading ${NEOVIM_VERSION} into $NEOVIM_INSTALL_ROOT"
+  if nvim_present; then
+    installed="$(nvim_installed_tag || true)"
+
+    if [[ "$NEOVIM_VERSION" != "latest" ]]; then
+      log_ok "nvim already installed ($installed at $(nvim_bin))"
+      if [[ -n "$installed" && "$installed" != "v${NEOVIM_VERSION#v}" ]]; then
+        log_warn "the pin is v${NEOVIM_VERSION#v}; remove $(dirname "$(dirname "$(nvim_bin)")") to reinstall it"
+      fi
+      return 0
+    fi
+
+    if ! wanted="$(nvim_latest_tag)"; then
+      log_warn "could not reach GitHub to check the latest Neovim; keeping $installed"
+      return 0
+    fi
+
+    if [[ -n "$installed" && "$installed" == "$wanted" ]]; then
+      log_ok "nvim is already at the latest release ($installed)"
+      return 0
+    fi
+
+    log_info "nvim: updating $installed -> $wanted in $NEOVIM_INSTALL_ROOT"
+  else
+    log_info "nvim: downloading ${NEOVIM_VERSION} into $NEOVIM_INSTALL_ROOT"
+  fi
 
   if ! run_quietly mkdir -p "$NEOVIM_INSTALL_ROOT"; then
     log_error "could not create $NEOVIM_INSTALL_ROOT"
@@ -401,28 +461,39 @@ install_nvim() {
 
   if ! run_quietly curl -fL \
     -o "$tmp_file" \
-    "https://github.com/neovim/neovim/releases/download/v${NEOVIM_VERSION}/nvim-linux-${architecture}.tar.gz"; then
+    "$(nvim_release_url "$architecture")"; then
     rm -f "$tmp_file"
-    log_error "could not download neovim ${NEOVIM_VERSION}"
+    log_error "could not download neovim ${wanted}"
     return 1
   fi
 
-  if ! run_quietly "${SUDO[@]}" rm -rf \
-    "$NEOVIM_INSTALL_ROOT/nvim-linux-${architecture}" ||
-    ! run_quietly "${SUDO[@]}" tar -C "$NEOVIM_INSTALL_ROOT" -xzf "$tmp_file"; then
+  # Unpack beside the old install and only then replace it: a download that fails
+  # half way through must not leave the machine without an editor.
+  staging="$(mktemp -d)"
+  if ! run_quietly tar -C "$staging" -xzf "$tmp_file"; then
     rm -f "$tmp_file"
+    rm -rf "$staging"
     log_error "could not unpack neovim into $NEOVIM_INSTALL_ROOT"
     return 1
   fi
 
+  if ! run_quietly rm -rf "$NEOVIM_INSTALL_ROOT/nvim-linux-${architecture}" ||
+    ! run_quietly mv "$staging/nvim-linux-${architecture}" "$NEOVIM_INSTALL_ROOT/"; then
+    rm -f "$tmp_file"
+    rm -rf "$staging"
+    log_error "could not install neovim into $NEOVIM_INSTALL_ROOT"
+    return 1
+  fi
+
   rm -f "$tmp_file"
+  rm -rf "$staging"
 
   if ! nvim_present; then
     log_error "neovim did not install into $NEOVIM_INSTALL_ROOT"
     return 1
   fi
 
-  log_ok "nvim ${NEOVIM_VERSION} installed ($(nvim_bin))"
+  log_ok "nvim ${wanted} installed ($(nvim_bin))"
 }
 
 # ~/.local/bin is on PATH for login shells, so this one symlink is the entry

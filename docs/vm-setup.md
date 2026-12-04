@@ -46,7 +46,7 @@ download.
 **Links** (5) — `~/.config/nvim`, `~/.config/starship.toml`,
 `~/.config/eza/theme.yml`, `~/.markdownlint-cli2.jsonc`, `~/.prettierrc.json`.
 
-**Files outside the repo** — Neovim 0.12.5 from the official tarball in
+**Files outside the repo** — the latest Neovim release from the official tarball in
 `~/.local/opt/nvim-linux-<arch>`, symlinked to `~/.local/bin/nvim`; the Meslo LGM
 Nerd Font; Starship 1.27.0 from its release tarball in `~/.local/bin`; the four
 Catppuccin bat themes in bat's own config directory.
@@ -79,7 +79,7 @@ parser file exists.
 ## Verify
 
 ```bash
-~/.local/bin/nvim --version                      # NVIM v0.12.5
+~/.local/bin/nvim --version                      # NVIM v0.12.x (upstream latest)
 ls ~/.local/share/nvim/site/parser/*.so | wc -l  # 25 or more
 ls ~/.local/share/nvim/mason/bin | wc -l         # 18
 ~/.local/bin/starship --version                  # starship 1.27.0

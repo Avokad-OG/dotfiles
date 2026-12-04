@@ -67,7 +67,8 @@ The installers pull their defaults from `lib.sh` as `${VAR:-default}`, so they
 can be overridden per-run with an environment variable. Inline for one run:
 
 ```bash
-NEOVIM_VERSION=0.12.6 ./install-debian.sh
+# follow upstream (default), or pin the editor to one release
+NEOVIM_VERSION=0.12.5 ./install-debian.sh
 ```
 
 Or exported before the dispatcher:
@@ -86,7 +87,7 @@ Supported overrides (defaults live in `lib.sh`):
 | `DOTNET_VERSION`         | `10.0.404`                      | .NET SDK version (macOS, Ubuntu, Pi)            |
 | `LUA_VERSION`            | `5.4`                           | Lua for `luacheck` (Linux)                      |
 | `LUA_ROCKS_BIN`          | `~/.luarocks/bin`               | luacheck install dir (Linux)                    |
-| `NEOVIM_VERSION`         | `0.12.5`                        | Neovim version (Ubuntu, Pi)                     |
+| `NEOVIM_VERSION`         | `latest`                        | Neovim release to install; `0.12.5` pins one (Debian family) |
 | `NEOVIM_INSTALL_ROOT`    | `~/.local/opt`                  | Neovim install dir, per user (Ubuntu, Pi)       |
 | `NERD_FONT_URL`          | Official Meslo LG archive       | Nerd Font download URL                          |
 | `DOTNET_INSTALLER_URL`   | Microsoft installer script      | .NET install script URL                         |

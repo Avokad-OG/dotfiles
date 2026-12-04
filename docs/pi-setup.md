@@ -12,7 +12,7 @@ no separate Pi installer: `install.sh` detects it and defaults to `--profile pi`
 
 The blocks are listed under `PROFILE_PI` in `manifest.sh`:
 
-- **Editor** — Neovim 0.12.5 from the arm64 release, the shared config, and the
+- **Editor** — the latest Neovim release (arm64 asset), the shared config, and the
   first-launch bootstrap of plugins, tree-sitter parsers and Mason tools.
 - **Shell tools** — eza, zoxide, fd-find, fzf, tree, bat with its themes, the
   Meslo Nerd Font and Starship.

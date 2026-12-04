@@ -13,7 +13,10 @@ DOTNET_DIR="${DOTNET_DIR:-$HOME/.dotnet}"
 DOTNET_VERSION="${DOTNET_VERSION:-10.0.404}"
 LUA_VERSION="${LUA_VERSION:-5.4}"
 LUA_ROCKS_BIN="${LUA_ROCKS_BIN:-$HOME/.luarocks/bin}"
-NEOVIM_VERSION="${NEOVIM_VERSION:-0.12.5}"
+# "latest" follows the upstream release; set a version (0.12.5) to pin one. The
+# install step compares what is on disk with the tag and only downloads when they
+# differ, so "latest" also updates an existing install.
+NEOVIM_VERSION="${NEOVIM_VERSION:-latest}"
 NEOVIM_INSTALL_ROOT="${NEOVIM_INSTALL_ROOT:-$HOME/.local/opt}"
 SQLS_VERSION="${SQLS_VERSION:-0.2.48}"
 CSHARPIER_VERSION="${CSHARPIER_VERSION:-1.2.6}"
