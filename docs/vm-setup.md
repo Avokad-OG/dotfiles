@@ -1,4 +1,4 @@
-# Virtual Machine Setup (install-vm-ubuntu.sh)
+# Virtual Machine Setup (`--profile vm`)
 
 The profile for a virtual machine: the same editor and terminal tooling as the
 regular Ubuntu profile, installed per user, **without the .NET SDK**.
@@ -7,14 +7,14 @@ Everything it installs is declared in `manifest.sh`, in the blocks listed under
 `PROFILE_VM`. The script itself only parses flags and runs that profile, so this
 page describes the profile, not a second implementation.
 
-`install.sh` never dispatches to it — it is run by hand on a VM that needs an
-editor rather than the full workstation setup.
+`install.sh` asks which profile to install on Ubuntu/Debian, so this one is
+either chosen at the prompt or requested with `--profile vm`.
 
 ## Quick start
 
 ```bash
 git clone <repo-url> ~/dotfiles
-~/dotfiles/install-vm-ubuntu.sh
+~/dotfiles/install-ubuntu.sh --profile vm
 ```
 
 Options:
@@ -100,14 +100,14 @@ rm -f  ~/.config/nvim ~/.config/starship.toml ~/.markdownlint-cli2.jsonc ~/.pret
 Then delete the marked `# >>> dotfiles: … >>>` regions from `~/.bashrc`. The apt
 packages are shared with the rest of the system and are left alone.
 
-## Relationship to install-ubuntu.sh
+## Relationship to the regular profile
 
-Both entry points run the same machinery against different profiles:
+There is one Ubuntu/Debian entry point, `install-ubuntu.sh`, and the profile is a
+flag rather than a second script:
 
-- `install-ubuntu.sh` → `PROFILE_REGULAR`: adds `.NET`, C# tooling, tmux with TPM,
-  git tooling and the WezTerm config.
-- `install-vm-ubuntu.sh` → `PROFILE_VM`: the same editor and shell tooling, no
-  `.NET`.
+- `--profile regular` (default) → `PROFILE_REGULAR`: adds `.NET`, C# tooling, tmux
+  with TPM, git tooling and the WezTerm config.
+- `--profile vm` → `PROFILE_VM`: the same editor and shell tooling, no `.NET`.
 
 Adding or removing a tool means editing `manifest.sh` — never these scripts. The
 contract for a block is in [`features/BLUEPRINT.md`](../features/BLUEPRINT.md).

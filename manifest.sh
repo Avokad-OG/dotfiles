@@ -15,7 +15,10 @@
 # with — is in `neovim`. `neovim-dotnet` is separate only because the .NET SDK
 # is a 229 MB download that a machine editing no C# should not pay for.
 #
-# The remaining blocks (starship, font, tmux, gh, shell tools) arrive in Phase 2.
+# Profiles differ only by which blocks they list: `vm` is the editor and shell
+# tooling, `regular` adds tmux, git extras and the .NET SDK.
+
+PROFILE_NAMES=(regular vm)
 
 PROFILE_REGULAR=(
   neovim

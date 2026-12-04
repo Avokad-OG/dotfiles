@@ -26,13 +26,13 @@ git clone <repo-url> ~/dotfiles
 `install-pi.sh`, or `install-macos.sh`. Every installer is **idempotent**: it
 never overwrites an existing path, so re-running is safe.
 
-For a virtual machine, `install-vm-ubuntu.sh` installs the same editor and shell
-tooling as the regular profile, per user, without the .NET SDK. It is not part of
-the `install.sh` dispatch: run it by hand. See
+On Ubuntu/Debian, `install.sh` asks which profile to install; the answer is passed
+as `--profile`. A virtual machine takes `--profile vm`: the same editor and shell
+tooling as the regular profile, per user, without the .NET SDK. See
 **[Virtual machine setup](docs/vm-setup.md)**.
 
 ```bash
-~/dotfiles/install-vm-ubuntu.sh
+~/dotfiles/install.sh --profile vm
 ```
 
 ## Common post-install steps
@@ -64,7 +64,6 @@ Each OS guide documents its installer and machine-specific behavior.
 .prettierrc.json        -> ~/.prettierrc.json           (Prettier Markdown config)
 etc/keyd/default.conf   -> /etc/keyd/default.conf       (keyd remap, root-owned, Arch)
 install*.sh  lib.sh     installer scripts (repo root)
-install-vm-ubuntu.sh     Virtual-machine installer (docs/vm-setup.md)
 docs/        usage.md + per-OS setup guides (see links above)
 ```
 

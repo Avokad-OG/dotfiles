@@ -7,7 +7,10 @@
 #   install-pi.sh       Raspberry Pi OS 64-bit Trixie/aarch64
 #   install-macos.sh    macOS: Xcode Command Line Tools + Homebrew
 #
-# Usage: ./install.sh  (per-OS scripts may prompt for access as needed)
+# Usage: ./install.sh [--profile regular|vm] [other flags pass through]
+#
+# On Ubuntu/Debian this asks which profile to install when a terminal is
+# attached; --profile answers it and keeps the run unattended.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -43,6 +46,32 @@ detect_os() {
   esac
 }
 
+# Which profile to install. Detecting the OS is reliable; "editor only" versus
+# "everything" is a preference, so that is the one thing worth asking. A piped or
+# unattended run gets the default instead of blocking on a read.
+choose_profile() {
+  if [[ ! -t 0 ]]; then
+    printf 'regular\n'
+    return 0
+  fi
+
+  printf '\nWhich setup for this machine?\n' >&2
+  printf '  1) regular  editor, shell tools, git/tmux extras and the .NET SDK (default)\n' >&2
+  printf '  2) vm       the editor and shell tools only, no .NET SDK\n' >&2
+  printf 'Choice [1]: ' >&2
+
+  local choice
+  read -r choice || choice=""
+  case "${choice:-1}" in
+  1 | regular) printf 'regular\n' ;;
+  2 | vm) printf 'vm\n' ;;
+  *)
+    printf 'Error: unknown choice: %s\n' "$choice" >&2
+    return 1
+    ;;
+  esac
+}
+
 main() {
   local os
   os="$(detect_os)"
@@ -59,7 +88,17 @@ main() {
       exec "$SCRIPT_DIR/install-pi.sh" "$@"
       ;;
     ubuntu)
-      exec "$SCRIPT_DIR/install-ubuntu.sh" "$@"
+      local -a args=("$@") profile_given=0
+      local arg
+      for arg in "$@"; do
+        [[ "$arg" == --profile || "$arg" == --profile=* ]] && profile_given=1
+      done
+      if ((!profile_given)); then
+        local profile
+        profile="$(choose_profile)" || exit 1
+        args+=(--profile "$profile")
+      fi
+      exec "$SCRIPT_DIR/install-ubuntu.sh" "${args[@]}"
       ;;
     *)
       echo "Error: unsupported OS ($(. /etc/os-release; echo "${ID:-unknown}"))" >&2

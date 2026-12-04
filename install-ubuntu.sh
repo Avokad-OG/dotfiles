@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Ubuntu / Debian (apt-based) installer: the user tools and dotfiles this
-# repository provides, including the .NET SDK and the C# tooling.
+# repository provides.
 #
 # Everything installed is declared in manifest.sh; this file parses the flags and
-# runs the profile. No keyd/hypr or other /etc changes are performed.
+# runs one profile. No keyd/hypr or other /etc changes are performed, and sudo is
+# requested only when an apt package is actually missing.
 #
 # Idempotent: safe to re-run; existing files are never overwritten.
-# Usage: ./install-ubuntu.sh [--no-bootstrap] [--check]
+# Usage: ./install-ubuntu.sh [--profile regular|vm] [--no-bootstrap] [--check]
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,13 +15,32 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "$DOTFILES_DIR/lib.sh"
 
-usage() { log_info "usage: ${0##*/} [--no-bootstrap] [--check]"; }
+usage() {
+  log_info "usage: ${0##*/} [--profile <name>] [--no-bootstrap] [--check]"
+  log_info "profiles: ${PROFILE_NAMES[*]} (default: regular)"
+}
+
+# A profile is declared in manifest.sh as PROFILE_<NAME>, so adding one needs no
+# change here.
+profile_declared() {
+  declare -p "PROFILE_${1^^}" >/dev/null 2>&1
+}
 
 main() {
-  local check=0
+  local check=0 profile=regular
 
   while (($# > 0)); do
     case "$1" in
+    --profile)
+      if (($# < 2)); then
+        log_error "--profile needs a value"
+        usage
+        return 1
+      fi
+      profile="$2"
+      shift
+      ;;
+    --profile=*) profile="${1#*=}" ;;
     --check) check=1 ;;
     --no-bootstrap) SKIP_BOOTSTRAP=1 ;;
     -h | --help)
@@ -36,16 +56,21 @@ main() {
     shift
   done
 
+  if ! profile_declared "$profile"; then
+    log_error "unknown profile: $profile (known: ${PROFILE_NAMES[*]})"
+    return 1
+  fi
+
   if ! CPU_ARCHITECTURE="$(cpu_architecture)"; then
     return 1
   fi
 
   if ((check)); then
-    apply_profile regular check
+    apply_profile "$profile" check
     return 0
   fi
 
-  apply_profile regular
+  apply_profile "$profile"
 }
 
 # Only run when executed directly (not when sourced, e.g. by tests).
