@@ -77,9 +77,12 @@ install_csharpier() {
   mkdir -p "$HOME/.local/bin"
   if ! "$dotnet" tool update --tool-path "$HOME/.local/bin" \
     --version "$CSHARPIER_VERSION" csharpier >/dev/null 2>&1; then
-    log_error "csharpier: dotnet tool install failed; run it by hand to see why:"
-    log_error "  $dotnet tool update --tool-path ~/.local/bin --version $CSHARPIER_VERSION csharpier"
-    return 1
+    # A formatter is not worth failing a whole install over, and the reason is
+    # usually the machine's OpenSSL rather than this script: .NET aborts with
+    # "No usable version of libssl was found" when it cannot find 1.1 or 3.x.
+    log_warn "csharpier: not installed (C# formatting will be unavailable)"
+    log_warn "csharpier: to see why, run: $dotnet tool update --tool-path $HOME/.local/bin --version $CSHARPIER_VERSION csharpier"
+    return 0
   fi
 
   log_ok "csharpier installed ($HOME/.local/bin/csharpier)"
