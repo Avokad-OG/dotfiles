@@ -7,10 +7,6 @@
 
 feature_neovim_dotnet_requires=(neovim)
 
-feature_neovim_dotnet_mason=(
-  csharpier
-)
-
 dotnet_path() {
   local rc_file="${1:-$HOME/.bashrc}"
   append_rc_text neovim-dotnet "$rc_file" <<'EOF'
@@ -22,10 +18,17 @@ EOF
 
 feature_neovim_dotnet_steps=(
   install_dotnet
+  install_csharpier
   dotnet_path
 )
 
 # --- steps --------------------------------------------------------------------
+
+# csharpier is a NuGet tool, and Mason's own path for one calls `dotnet tool
+# update` and then waits for a binary that more than once never arrived: Mason
+# treats an existing package directory as installed, so a half-finished attempt
+# is never retried. The SDK is asked directly instead, and the shim lands in
+# ~/.local/bin, which is where the formatter looks for it.
 
 dotnet_sdk_installed() {
   [[ -x "$DOTNET_DIR/dotnet" ]] &&
@@ -55,4 +58,29 @@ install_dotnet() {
   fi
 
   log_ok ".NET ${DOTNET_VERSION} SDK installed ($DOTNET_DIR)"
+}
+
+install_csharpier() {
+  local dotnet="$DOTNET_DIR/dotnet"
+
+  if [[ -x "$HOME/.local/bin/csharpier" ]]; then
+    log_ok "csharpier already installed ($HOME/.local/bin/csharpier)"
+    return 0
+  fi
+
+  if [[ ! -x $dotnet ]]; then
+    log_error "csharpier: the .NET SDK is not at $DOTNET_DIR"
+    return 1
+  fi
+
+  log_info "csharpier: installing $CSHARPIER_VERSION into $HOME/.local/bin"
+  mkdir -p "$HOME/.local/bin"
+  if ! "$dotnet" tool update --tool-path "$HOME/.local/bin" \
+    --version "$CSHARPIER_VERSION" csharpier >/dev/null 2>&1; then
+    log_error "csharpier: dotnet tool install failed; run it by hand to see why:"
+    log_error "  $dotnet tool update --tool-path ~/.local/bin --version $CSHARPIER_VERSION csharpier"
+    return 1
+  fi
+
+  log_ok "csharpier installed ($HOME/.local/bin/csharpier)"
 }
