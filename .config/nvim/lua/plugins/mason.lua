@@ -14,8 +14,6 @@ local ensure_installed = {
   -- LSP servers
   "lemminx",
   "marksman",
-  -- SQL: a Go binary, so no runtime gate.
-  "sqls",
   -- lua-language-server is installed by LazyVim's lsp setup.
   -- Linters
   "shellcheck",

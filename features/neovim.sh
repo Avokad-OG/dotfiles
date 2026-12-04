@@ -33,10 +33,9 @@ feature_neovim_mason=(
   shellcheck
   marksman
   lemminx
-  # The parser compiler, the Go SQL server, and the four tools whose binary is
-  # not named after them — `tool=bin` is what the bootstrap waits for on disk.
+  # The parser compiler and the four tools whose binary is not named after them
+  # — `tool=bin` is what the bootstrap waits for on disk.
   tree-sitter-cli=tree-sitter
-  sqls
   css-lsp=vscode-css-language-server
   html-lsp=vscode-html-language-server
   json-lsp=vscode-json-language-server
@@ -274,11 +273,62 @@ bootstrap_verify() {
 feature_neovim_steps=(
   install_nvim
   link_nvim_bin
+  install_sqls
   install_luacheck
   luarocks_path
 )
 
 # --- steps --------------------------------------------------------------------
+
+# sqls is the SQL language server: one static Go binary from the official release
+# into ~/.local/bin. Mason is not used because its sqls package compiles from
+# source and needs the Go toolchain, which nothing else here wants on disk. Only
+# x86_64 is published, so other architectures keep SQL highlighting without a
+# language server.
+sqls_asset() {
+  case "${CPU_ARCHITECTURE:-}" in
+  x86_64) printf 'sqls-linux-%s.zip\n' "$SQLS_VERSION" ;;
+  *) return 1 ;;
+  esac
+}
+
+install_sqls() {
+  local asset tmp_dir
+
+  if [[ -x "$HOME/.local/bin/sqls" ]]; then
+    log_ok "sqls already installed ($HOME/.local/bin/sqls)"
+    return 0
+  fi
+
+  # An unpublished architecture loses the language server, not the install.
+  if ! asset="$(sqls_asset)"; then
+    log_warn "sqls publishes no ${CPU_ARCHITECTURE:-unknown} build; skipping the SQL language server"
+    return 0
+  fi
+
+  log_info "sqls: downloading $SQLS_VERSION into $HOME/.local/bin"
+  tmp_dir="$(mktemp -d)"
+
+  if ! run_quietly curl -fsSL \
+    "https://github.com/sqls-server/sqls/releases/download/v${SQLS_VERSION}/${asset}" \
+    -o "$tmp_dir/sqls.zip" ||
+    ! run_quietly unzip -q "$tmp_dir/sqls.zip" -d "$tmp_dir"; then
+    rm -rf "$tmp_dir"
+    log_error "could not download or unpack $asset"
+    return 1
+  fi
+
+  if ! run_quietly mkdir -p "$HOME/.local/bin" ||
+    ! run_quietly mv "$tmp_dir/sqls" "$HOME/.local/bin/sqls"; then
+    rm -rf "$tmp_dir"
+    log_error "could not install sqls into $HOME/.local/bin"
+    return 1
+  fi
+
+  chmod +x "$HOME/.local/bin/sqls"
+  rm -rf "$tmp_dir"
+  log_ok "sqls installed ($HOME/.local/bin/sqls)"
+}
 
 # The editor is installed per user under NEOVIM_INSTALL_ROOT: no root is needed
 # and nothing is shared between users. Both profiles use the same root, so one
