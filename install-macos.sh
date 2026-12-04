@@ -19,10 +19,6 @@ usage() {
   log_info "profiles: ${PROFILE_NAMES[*]} (default: macos)"
 }
 
-profile_declared() {
-  declare -p "PROFILE_${1^^}" >/dev/null 2>&1
-}
-
 # Interrupting the download leaves Apple's installer dialog open, so say what
 # happened rather than exiting silently.
 xcode_install_interrupted() {
@@ -89,6 +85,8 @@ install_xcode() {
 }
 
 main() {
+  require_bash4 "$@" || return 1
+
   local check=0 profile=macos
 
   while (($# > 0)); do

@@ -5,6 +5,12 @@ Per-OS installer behavior and machine-specific notes live in the individual
 OS guides ([Arch](arch-setup.md), [Ubuntu](ubuntu-setup.md), [Pi](pi-setup.md),
 [macOS](macos-setup.md)) — this page covers what is shared.
 
+## Shell requirement
+
+The installers need bash 4 or newer. Every Debian-family release ships it; macOS
+ships 3.2 and the installer fetches a current bash through Homebrew and re-runs
+itself. Nothing is installed before that check.
+
 ## First run after install
 
 These run once, on every new machine:

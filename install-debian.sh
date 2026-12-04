@@ -23,11 +23,9 @@ usage() {
 
 # A profile is declared in manifest.sh as PROFILE_<NAME>, so adding one needs no
 # change here.
-profile_declared() {
-  declare -p "PROFILE_${1^^}" >/dev/null 2>&1
-}
-
 main() {
+  require_bash4 "$@" || return 1
+
   local check=0 profile=regular
 
   while (($# > 0)); do

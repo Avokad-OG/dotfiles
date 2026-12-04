@@ -8,6 +8,16 @@ runs `install-macos.sh`, which is a flag loop over `--profile macos`.
 ~/dotfiles/install-macos.sh --check         # resolve the profile, install nothing
 ```
 
+## Requirements
+
+macOS ships **bash 3.2** at `/usr/bin/bash`, while this machinery needs bash 4 or
+newer (associative arrays, `mapfile`). The installer notices, installs a current
+bash through Homebrew — installing Homebrew first when it is missing — and re-runs
+itself under it. Nothing is installed before that check.
+
+If you would rather not wait for it, `brew install bash` first and run
+`/opt/homebrew/bin/bash ~/dotfiles/install-macos.sh`.
+
 ## Two preludes, then the profile
 
 Xcode Command Line Tools and Homebrew cannot be blocks: every block's package list
