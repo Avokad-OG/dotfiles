@@ -71,8 +71,8 @@ exists (symlink to elsewhere or a real file) is reported and skipped.
    credentials to `~/.config/git/config.local` rather than the tracked
    config) and offers to run `gh auth login` interactively.
 
-Unlike the Arch installer, this script does **not** install keyd — keyd is
-keyboard-only and not useful on a headless server.
+This script does **not** install keyd: it is keyboard-only and not useful on a
+headless server.
 
 ## After first install
 

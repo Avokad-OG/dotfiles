@@ -2,8 +2,7 @@
 
 Personal dotfiles and installer scripts for Neovim (LazyVim), tmux, kitty,
 Hyprland, Starship, git, and keyd, designed to be installed side-by-side on my
-machines: macOS, Ubuntu/Debian, Raspberry Pi OS (Trixie/aarch64), and
-Arch/Omarchy.
+machines: macOS, Ubuntu/Debian and Raspberry Pi OS (Trixie/aarch64).
 
 ## What this repo is
 
@@ -22,9 +21,9 @@ git clone <repo-url> ~/dotfiles
 ~/dotfiles/install.sh     # detects the OS and runs the matching installer
 ```
 
-`install.sh` dispatches to one of `install-omarchy.sh`, `install-debian.sh`, or
-`install-macos.sh`. One script covers the whole Debian family — Ubuntu, Debian and
-Raspberry Pi OS — and the profile decides what it installs. Every installer is
+`install.sh` dispatches to `install-debian.sh` or `install-macos.sh`. One script
+covers the whole Debian family — Ubuntu, Debian and Raspberry Pi OS — and the profile
+decides what it installs. Every installer is
 **idempotent**: it never overwrites an existing path, so re-running is safe.
 
 On the Debian family, `install.sh` asks which profile to install; the answer is
@@ -45,7 +44,6 @@ installs plugins and Mason tools; tmux needs `prefix + I` for TPM). See
 
 ## Supported systems
 
-- [Arch / Omarchy](docs/arch-setup.md)
 - [Ubuntu / Debian](docs/ubuntu-setup.md)
 - [Raspberry Pi OS](docs/pi-setup.md)
 - [macOS](docs/macos-setup.md)
@@ -64,7 +62,6 @@ Each OS guide documents its installer and machine-specific behavior.
 └── starship.toml  -> ~/.config/starship.toml  (Starship prompt)
 .markdownlint-cli2.jsonc -> ~/.markdownlint-cli2.jsonc  (Markdown lint config)
 .prettierrc.json        -> ~/.prettierrc.json           (Prettier Markdown config)
-etc/keyd/default.conf   -> /etc/keyd/default.conf       (keyd remap, root-owned, Arch)
 install*.sh  lib.sh     installer scripts (repo root)
 docs/        usage.md + per-OS setup guides (see links above)
 ```

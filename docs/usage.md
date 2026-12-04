@@ -2,7 +2,7 @@
 
 Steps and options that apply to most setups after the OS installer has run.
 Per-OS installer behavior and machine-specific notes live in the individual
-OS guides ([Arch](arch-setup.md), [Ubuntu](ubuntu-setup.md), [Pi](pi-setup.md),
+OS guides ([Ubuntu](ubuntu-setup.md), [Pi](pi-setup.md),
 [macOS](macos-setup.md)) — this page covers what is shared.
 
 ## Shell requirement
@@ -36,8 +36,7 @@ These run once, on every new machine:
 ## git config
 
 The tracked `.config/git/config` is symlinked to `~/.config/git/config` by
-every installer (macOS/Ubuntu/Pi via the shared dotfiles; Omarchy by adopting
-its seeded file). It holds the portable settings — aliases, merge/diff
+every installer. It holds the portable settings — aliases, merge/diff
 defaults, and the `delta` pager theme.
 
 Machine-specific, identifying values must not be committed. Put them in
@@ -54,7 +53,7 @@ the tracked config includes it. Typical contents:
 
 That file is intentionally **not** tracked. `git-delta` (the `delta` pager
 binary) is installed by every installer: Homebrew on macOS, the `git-delta`
-apt package on Ubuntu/Pi, and `omarchy pkg add git-delta` on Omarchy.
+apt package on Ubuntu/Pi.
 
 Every installer appends a `gh()` wrapper to your shell rc so `gh auth login`
 and `gh auth setup-git` write git credentials into `config.local` (via
@@ -120,8 +119,6 @@ make the running app pick up changes:
 - **tmux** — `prefix + q` (reload) after editing `.config/tmux/tmux.conf`.
 - **git** — no reload needed; the next git command reads the updated config.
 - **Starship** — starts fresh per new shell; no reload needed.
-- **keyd / Hyprland** reload and config checking are Arch-specific — see
-  [Arch guide](arch-setup.md).
 
 ## Editor notes (shared)
 

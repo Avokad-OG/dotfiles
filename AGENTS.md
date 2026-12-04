@@ -3,7 +3,7 @@
 Editing rules for this dotfiles repo. Configs in `.config/` and `etc/` are
 symlinked onto the user's machines, so edits there are live — and edits here
 must stay valid on every supported OS (macOS, Ubuntu/Debian, Raspberry Pi OS
-Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
+Trixie). No test suite or CI exists: run the checks under
 "Verify before finishing".
 
 ## Working rules
@@ -70,12 +70,10 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
   sources `lib.sh` after computing `DOTFILES_DIR`; files that don't source it
   are meant to be standalone or invoked as libraries). Always fail loudly on
   trouble rather than continuing silently past an error.
-- Idempotency is mandatory: reuse the `*_present()`/`*_installed()` guards,
+- Idempotency is mandatory: reuse the `*_present()`/`*_installed()` guards and
   symlink via `link()` — passing `system` as the third argument for a destination
-  outside `$HOME`, which routes every probe and write through `sudo` — and adopt a
-  stock Omarchy file only via the `link_stock_config()`/`link_nvim()` helpers
-  (which back it up first); never overwrite a locally edited file. Report every
-  step through the shared loggers (`log_info`/`log_ok`/`log_skip`/`log_warn`/
+  outside `$HOME`, which routes every probe and write through `sudo`. Never
+  overwrite a locally edited file. Report every step through the shared loggers (`log_info`/`log_ok`/`log_skip`/`log_warn`/
   `log_error`), never a bare `echo`; errors to stderr, exit non-zero, clean up
   temp files.
 - Keep version pins and download URLs overridable rather than inline
