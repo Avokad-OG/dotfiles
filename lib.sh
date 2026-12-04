@@ -372,9 +372,9 @@ install_homebrew() {
   log_ok "Homebrew installed ($brew)"
 }
 
-# Homebrew, without the `brew upgrade` this used to run: a dotfiles installer
-# upgrades only what its profile lists. `brew bundle` is idempotent, so a repeat
-# run reports the packages as already present.
+# Homebrew packages for the profile, through a Brewfile generated from the resolved
+# lists. `brew bundle` is idempotent, so a repeat run reports them already present,
+# and only what the profile names is installed — never a system-wide upgrade.
 install_brew_packages() {
   local brew pkg brewfile
 
@@ -684,7 +684,7 @@ resolve_profile() {
 }
 
 profile_report() {
-  local block count apt brew cask
+  local block apt brew cask
 
   echo "profile: $PROFILE"
   printf '  manager: %s\n' "$(is_macos && echo brew || echo apt)"
@@ -704,7 +704,6 @@ profile_report() {
 
   # Inactive lists are printed as empty so the report shows which package manager
   # this profile uses instead of leaving the reader to infer it.
-  count=0
   printf '  apt:     %s\n' "${PROFILE_APT[*]:-}"
   printf '  brew:    %s\n' "${PROFILE_BREW[*]:-}"
   printf '  cask:    %s\n' "${PROFILE_CASKS[*]:-}"
@@ -713,7 +712,6 @@ profile_report() {
     "${#PROFILE_APT[@]}" "${#PROFILE_BREW[@]}" "${#PROFILE_CASKS[@]}" \
     "${#PROFILE_MASON[@]}" "${#PROFILE_PARSERS[@]}" \
     "${#PROFILE_LINKS[@]}" "${#PROFILE_STEPS[@]}"
-  : "$count"
 }
 
 # Link every declared repo path into place. Destinations are absolute: they are
@@ -806,8 +804,9 @@ append_rc_text() {
 
 # apply_profile <profile> [check]
 #
-# Phases: validate, resolve, then apt (one call), links, steps and the report.
-# The shared Neovim bootstrap becomes the last phase in Phase 3.
+# Phases: validate, resolve, packages (one call, chosen by the platform), links, steps,
+# then the report. A block whose tool needs everything else installed prepares it
+# through its own hook after the steps, not here.
 apply_profile() {
   local profile="$1" mode="${2:-}" step
 
