@@ -93,6 +93,13 @@ feature_neovim_links=(
 )
 
 luarocks_path() {
+  # luacheck comes from Homebrew on macOS, so there is no LuaRocks tree to put on
+  # PATH; writing the line anyway would be a promise the machine cannot keep.
+  if is_macos; then
+    log_skip "luacheck comes from Homebrew; no LuaRocks path to add"
+    return 0
+  fi
+
   local rc_file="${1:-$(rc_default)}"
   append_rc_text neovim "$rc_file" <<'EOF'
 export PATH="$PATH:$HOME/.luarocks/bin"
@@ -528,6 +535,13 @@ install_nvim() {
 # ~/.local/bin is on PATH for login shells, so this one symlink is the entry
 # point for the editor.
 link_nvim_bin() {
+  # Homebrew's nvim is already on PATH; the managed binary this would link does
+  # not exist on macOS, and an empty source must not fail the run.
+  if is_macos; then
+    log_skip "nvim comes from Homebrew; nothing to link into ~/.local/bin"
+    return 0
+  fi
+
   link "$(nvim_bin)" "$HOME/.local/bin/nvim" ||
     { log_error "could not link nvim into $HOME/.local/bin"; return 1; }
 }

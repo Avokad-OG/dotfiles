@@ -63,6 +63,12 @@ install_nvim() {
 A skipped step still costs a step, so the report keeps counting it — that is
 intended: it shows the platform gap rather than hiding it.
 
+**Guard the link, not only the install.** A step that links a managed binary is a
+second place the platform shows up: on macOS the installer skips its own Neovim, so
+`link` was handed an empty source and aborted the run *after* the packages and links
+had succeeded — the editor was never bootstrapped. Every step that reads a managed
+path (`nvim_bin`, `LUA_ROCKS_BIN`) needs the same guard as the step that creates it.
+
 ### rc content goes to the platform's shell
 
 `rc_default()` returns `~/.zshrc` on macOS and `~/.bashrc` on the Debian family, and
