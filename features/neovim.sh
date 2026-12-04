@@ -118,30 +118,23 @@ EOF
 editor_bootstrap() {
   local nvim_bin lua_file log_file line reported=0
 
+  # PATH first, then the editor: the blocks write these directories into the shell
+  # rc for future shells, but this session is the one that has to find them. Without
+  # the .NET SDK Mason cannot install a NuGet tool, LuaRocks backs luacheck, and on
+  # macOS nvim itself is only on PATH through Homebrew's prefix.
+  local dir
+  for dir in "$HOME/.local/bin" "$DOTNET_DIR" "$DOTNET_DIR/tools" "$LUA_ROCKS_BIN"; do
+    [[ -d $dir ]] && PATH="$dir:$PATH"
+  done
+  if is_macos; then
+    brew_export_path || true
+  fi
+  export PATH
+
   if ! nvim_bin="$(nvim_command)"; then
     log_error "nvim is not installed; nothing to bootstrap"
     return 1
   fi
-
-  # The blocks write these directories into ~/.bashrc for future shells, but this
-  # session is the one that has to find them: without the .NET SDK on PATH, Mason
-  # cannot install csharpier (a NuGet tool), and LuaRocks backs luacheck. The
-  # directories come from the same pins the blocks use, not from literals.
-  local dir prefix
-  for dir in "$HOME/.local/bin" "$DOTNET_DIR" "$DOTNET_DIR/tools" "$LUA_ROCKS_BIN"; do
-    [[ -d $dir ]] && PATH="$dir:$PATH"
-  done
-
-  # Homebrew's bin directory is not on PATH for a non-login shell, and the tools
-  # the bootstrap drives through Mason — node, python — live there. python@3.14 is
-  # keg-only, so its libexec directory is the one that provides `python3`.
-  if is_macos && prefix="$(brew_path 2>/dev/null)" && [[ -n "$prefix" ]]; then
-    prefix="$(dirname "$(dirname "$prefix")")"
-    [[ -d "$prefix/bin" ]] && PATH="$prefix/bin:$PATH"
-    [[ -d "$prefix/opt/python@3.14/libexec/bin" ]] &&
-      PATH="$prefix/opt/python@3.14/libexec/bin:$PATH"
-  fi
-  export PATH
 
   lua_file="$(mktemp "${TMPDIR:-/tmp}/bootstrap.XXXXXX")" || return 1
   log_file="$(mktemp "${TMPDIR:-/tmp}/bootstrap-log.XXXXXX")" || return 1

@@ -36,7 +36,10 @@ the installer prepares those two first, then hands over to the same
   with a cancellation message.
 - **Homebrew** — installed when missing. It is **not** upgraded: the profile names
   what this repo installs, and upgrading the rest of the machine is not a
-  dotfile's job.
+  dotfile's job. The prelude also puts Homebrew's prefix on `PATH` for the rest of
+  the run: a shell started before Homebrew existed reaches `brew` through its
+  absolute path while `gh`, `bat` and `nvim` stay invisible, so every step that
+  shells out to a formula would fail to find it.
 
 ## What the `macos` profile installs
 

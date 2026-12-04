@@ -310,6 +310,29 @@ brew_path() {
   return 1
 }
 
+# Homebrew's binaries are not on PATH until a login shell sources `brew shellenv`,
+# and this process usually started before Homebrew existed: brew_path still finds it
+# through its absolute fallback, so `brew bundle` works while `command -v gh` and
+# `command -v nvim` find nothing. Put the prefix on PATH for everything that follows.
+brew_export_path() {
+  local brew prefix dir
+
+  brew="$(brew_path)" || return 1
+
+  if ! prefix="$("$brew" --prefix 2>/dev/null)"; then
+    prefix="$(dirname "$(dirname "$brew")")"
+  fi
+
+  [[ -d "$prefix/bin" ]] && PATH="$prefix/bin:$PATH"
+
+  # python@3.x is keg-only, so its interpreter is only reachable through libexec.
+  for dir in "$prefix"/opt/python@3.*/libexec/bin; do
+    [[ -d "$dir" ]] && PATH="$dir:$PATH"
+  done
+
+  export PATH
+}
+
 # Homebrew itself, which the package phase needs before it can run, so this is a
 # prelude call rather than a step. No `brew upgrade`: the profile lists what this
 # repo installs, and upgrading the rest of the machine is not a dotfile's job.
@@ -318,6 +341,7 @@ install_homebrew() {
 
   if brew="$(brew_path)"; then
     log_ok "Homebrew already installed ($brew)"
+    brew_export_path || true
     return 0
   fi
 
@@ -336,6 +360,7 @@ install_homebrew() {
     return 1
   fi
 
+  brew_export_path || true
   log_ok "Homebrew installed ($brew)"
 }
 
@@ -801,6 +826,9 @@ apply_profile() {
   # One package phase, chosen by the platform: the same block list feeds apt on the
   # Debian family and Homebrew on macOS.
   if is_macos; then
+    # Steps below shell out to brew-installed tools (gh, bat, tmux, nvim), so the
+    # prefix has to be on PATH even when this was called without the prelude.
+    brew_export_path || true
     install_brew_packages
   else
     install_apt_packages "${PROFILE_APT[@]}"
