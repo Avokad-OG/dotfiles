@@ -17,7 +17,11 @@ DOTNET_INSTALLER_URL="${DOTNET_INSTALLER_URL:-https://dot.net/v1/dotnet-install.
 HOMEBREW_INSTALLER_URL="${HOMEBREW_INSTALLER_URL:-https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh}"
 TPM_REPOSITORY="${TPM_REPOSITORY:-https://github.com/tmux-plugins/tpm}"
 # Milliseconds the headless editor session may wait for parsers and tools.
-BOOTSTRAP_TIMEOUT_MS="${BOOTSTRAP_TIMEOUT_MS:-900000}"
+# The bootstrap wait stops for either reason: a hard cap on the whole step, and a
+# shorter window with no progress at all, so a download that will never finish is
+# reported in minutes rather than burning the cap.
+BOOTSTRAP_TIMEOUT_MS="${BOOTSTRAP_TIMEOUT_MS:-600000}"
+BOOTSTRAP_STALL_MS="${BOOTSTRAP_STALL_MS:-180000}"
 # Set by an installer's --no-bootstrap: the first interactive launch then does
 # the plugin, parser and tool installation itself.
 SKIP_BOOTSTRAP="${SKIP_BOOTSTRAP:-0}"

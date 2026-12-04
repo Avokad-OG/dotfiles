@@ -117,6 +117,16 @@ If you write one, follow the same shape: fail the run when the thing you promise
 is missing, warn when the thing may legitimately be absent, and take the lists
 from `PROFILE_MASON` / `PROFILE_PARSERS` rather than declaring your own.
 
+The wait it drives is two limits, not one: a cap on the whole step
+(`BOOTSTRAP_TIMEOUT_MS`, 10 min) and a much shorter window with *no progress at
+all* (`BOOTSTRAP_STALL_MS`, 3 min). Progress means a new plugin, parser or
+binary, or a growing Mason log — so a slow npm build is not a stall, while an
+item that will never arrive is reported in three minutes instead of ten. On
+failure the session names every missing item, keeps its full output, and exits
+non-zero. It also prints its own verdict line: `nvim` exits 0 even when the
+script it ran raised, so the shell treats a session without that verdict as a
+failure.
+
 ## Registering the block
 
 1. Write `features/<name>.sh`.

@@ -101,32 +101,123 @@ EOF
 # exists. Mason installs asynchronously, so the wait keeps nvim alive until every
 # binary and parser file is on disk.
 editor_bootstrap() {
-  local nvim_bin mason_dir bins parsers
+  local nvim_bin lua_file log_file line reported=0
 
   if ! nvim_bin="$(nvim_bin)"; then
     log_error "nvim is not installed; nothing to bootstrap"
     return 1
   fi
 
-  mason_dir="$HOME/.local/share/nvim/mason/bin"
-  bins="$(printf "'%s'," "${PROFILE_MASON_BINS[@]}")"
-  parsers="$(printf "'%s'," "${PROFILE_PARSERS[@]}")"
+  lua_file="$(mktemp "${TMPDIR:-/tmp}/bootstrap.XXXXXX")" || return 1
+  log_file="$(mktemp "${TMPDIR:-/tmp}/bootstrap-log.XXXXXX")" || return 1
+  write_bootstrap_script "$lua_file"
 
   log_info "bootstrap: plugins, ${#PROFILE_PARSERS[@]} parsers and ${#PROFILE_MASON[@]} Mason tools"
-  log_info "bootstrap: the first run downloads everything and takes a few minutes"
+  log_info "bootstrap: the first run downloads everything; it gives up after $((BOOTSTRAP_TIMEOUT_MS / 60000))m, or $((BOOTSTRAP_STALL_MS / 1000))s without progress"
 
-  if ! run_quietly "$nvim_bin" --headless \
+  if ! "$nvim_bin" --headless \
     "+Lazy! sync" \
     "+Lazy load mason.nvim" \
     "+MasonInstall ${PROFILE_MASON[*]}" \
-    "+lua vim.wait(${BOOTSTRAP_TIMEOUT_MS}, function() for _, b in ipairs({${bins%,}}) do if vim.fn.executable('${mason_dir}' .. '/' .. b) == 0 then return false end end for _, p in ipairs({${parsers%,}}) do if vim.fn.filereadable(vim.fn.stdpath('data') .. '/site/parser/' .. p .. '.so') == 0 then return false end end return true end, 2000)" \
-    +qa; then
-    log_error "bootstrap: the headless session failed after waiting up to $((BOOTSTRAP_TIMEOUT_MS / 60000)) minutes for ${#PROFILE_PARSERS[@]} parsers and ${#PROFILE_MASON[@]} tools"
+    "+luafile $lua_file" \
+    +qa >"$log_file" 2>&1 || ! grep -q '^bootstrap: wait complete' "$log_file"; then
+    log_error "bootstrap: the headless session failed"
+    # The script writes its own diagnosis; every other line is nvim's chatter.
+    while IFS= read -r line; do
+      if [[ $line == "bootstrap: "* ]]; then
+        log_error "$line"
+        reported=1
+      fi
+    done <"$log_file"
+    ((reported)) || log_error "bootstrap: the wait never reached a verdict"
     log_error "bootstrap: open nvim and check :Lazy and :Mason, or re-run with --no-bootstrap to skip this step"
+    log_error "bootstrap: full session output kept in $log_file"
+    rm -f "$lua_file"
     return 1
   fi
 
+  rm -f "$lua_file" "$log_file"
   bootstrap_verify
+}
+
+# The wait lives in a Lua file rather than an inline :lua one-liner: it has to
+# notice that nothing is arriving, name what never arrived, and exit non-zero so
+# a broken install fails instead of reporting success with a half-built editor.
+#
+# Progress is a new parser or binary, or a growing Mason log — one npm install can
+# run for minutes without producing either, and that must not look like a stall.
+write_bootstrap_script() {
+  local dest="$1" bins parsers bin_list parser_list
+
+  bin_list="$(printf "'%s', " "${PROFILE_MASON_BINS[@]}")"
+  parser_list="$(printf "'%s', " "${PROFILE_PARSERS[@]}")"
+  bins="${bin_list%, }"
+  parsers="${parser_list%, }"
+
+  cat >"$dest" <<LUA
+local bins = { $bins }
+local parsers = { $parsers }
+local mason_bin = '$HOME/.local/share/nvim/mason/bin'
+local parser_dir = vim.fn.stdpath('data') .. '/site/parser'
+local timeout_ms = $BOOTSTRAP_TIMEOUT_MS
+local stall_ms = $BOOTSTRAP_STALL_MS
+
+local function present()
+  local n = 0
+  for _, b in ipairs(bins) do
+    if vim.fn.executable(mason_bin .. '/' .. b) == 1 then n = n + 1 end
+  end
+  for _, p in ipairs(parsers) do
+    if vim.fn.filereadable(parser_dir .. '/' .. p .. '.so') == 1 then n = n + 1 end
+  end
+  return n
+end
+
+local function log_bytes()
+  local total = 0
+  for _, f in ipairs(vim.fn.glob(vim.fn.stdpath('data') .. '/mason/logs/*/*.log', false, true)) do
+    total = total + vim.fn.getfsize(f)
+  end
+  -- Plugins arrive before any parser or binary does, so cloning them has to count
+  -- as progress; otherwise a slow network looks like a dead install.
+  return total + vim.fn.len(vim.fn.glob(vim.fn.stdpath('data') .. '/lazy/*', false, true))
+end
+
+local total = #bins + #parsers
+local uv = vim.uv or vim.loop
+local last_count, last_bytes = -1, -1
+local last_progress = uv.now()
+local stalled = false
+
+vim.wait(timeout_ms, function()
+  local count, bytes = present(), log_bytes()
+  if count ~= last_count or bytes ~= last_bytes then
+    last_count, last_bytes, last_progress = count, bytes, uv.now()
+  elseif uv.now() - last_progress > stall_ms then
+    stalled = true
+    return true
+  end
+  return count == total
+end, 1000)
+
+if present() == total then
+  io.stdout:write('bootstrap: wait complete\n')
+  return
+end
+
+local missing = {}
+for _, b in ipairs(bins) do
+  if vim.fn.executable(mason_bin .. '/' .. b) == 0 then table.insert(missing, b) end
+end
+for _, p in ipairs(parsers) do
+  if vim.fn.filereadable(parser_dir .. '/' .. p .. '.so') == 0 then table.insert(missing, p) end
+end
+local why = stalled and ('stalled for ' .. math.floor(stall_ms / 1000) .. 's')
+  or ('timed out after ' .. math.floor(timeout_ms / 60000) .. 'm')
+io.stdout:write(string.format('bootstrap: %s with %d of %d present; missing: %s\n',
+  why, present(), total, table.concat(missing, ' ')))
+vim.cmd('cq')
+LUA
 }
 
 # Parsers are the install's promise, so a short parser count fails the run.
