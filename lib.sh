@@ -158,49 +158,31 @@ rc_default() {
 #   - $dst already a symlink to $src            -> ok
 #   - $dst a symlink to something else          -> skip (reported)
 #   - $dst exists as a real file/dir            -> skip (reported)
+# Link a repository path into place: $1 source, $2 destination, and "system" as $3
+# when the destination is outside this user's home and every probe and write has to
+# go through $SUDO. An existing symlink that already points at the source is left
+# alone; anything else in the way is never overwritten — the run says so and carries
+# on, because one unlinked config is not a failed install.
 link() {
   local src="$1"
   local dst="$2"
-
-  if [[ ! -e "$src" ]]; then
-  log_error "link source does not exist: $src"
-    return 1
-  fi
-
-  if [[ -L "$dst" ]]; then
-    local target
-    target="$(readlink "$dst")"
-    if [[ "$target" == "$src" ]]; then
-      log_ok "$dst already linked"
-    else
-      log_skip "$dst symlinks to $target (not the repo)"
-    fi
-    return 0
-  fi
-
-  if [[ -e "$dst" ]]; then
-    log_skip "$dst exists and is not a symlink; repo config not applied"
-    return 0
-  fi
-
-  mkdir -p "$(dirname "$dst")"
-  ln -s "$src" "$dst"
-  log_ok "linked: $dst -> $src"
-}
-
-# Link a root-owned path using the caller's prepared sudo command.
-link_system() {
-  local src="$1"
-  local dst="$2"
+  local escalate="${3:-user}"
+  local suffix=""
   local target
+  local -a run=(command)
+
+  [[ "$escalate" == system ]] && {
+    run=("${SUDO[@]}")
+    suffix=" (via sudo)"
+  }
 
   if [[ ! -e "$src" ]]; then
     log_error "link source does not exist: $src"
     return 1
   fi
 
-  if "${SUDO[@]}" test -L "$dst"; then
-    target="$("${SUDO[@]}" readlink "$dst")"
+  if "${run[@]}" test -L "$dst"; then
+    target="$("${run[@]}" readlink "$dst")"
     if [[ "$target" == "$src" ]]; then
       log_ok "$dst already linked"
     else
@@ -209,18 +191,21 @@ link_system() {
     return 0
   fi
 
-  if "${SUDO[@]}" test -e "$dst"; then
+  if "${run[@]}" test -e "$dst"; then
     log_skip "$dst exists and is not a symlink; repo config not applied"
     return 0
   fi
 
-  "${SUDO[@]}" mkdir -p "$(dirname "$dst")"
-  "${SUDO[@]}" ln -s "$src" "$dst"
-  log_ok "linked: $dst -> $src (via sudo)"
+  "${run[@]}" mkdir -p "$(dirname "$dst")"
+  "${run[@]}" ln -s "$src" "$dst"
+  log_ok "linked: $dst -> $src$suffix"
 }
 
-# Prepare the optional sudo command used by Linux installers. macOS does not
-# call this function because its installers handle privileges independently.
+# The escalating form under the name the Arch installer still calls it by.
+link_system() {
+  link "$1" "$2" system
+}
+
 prepare_sudo() {
   SUDO=()
 

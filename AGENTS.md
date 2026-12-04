@@ -63,11 +63,13 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
   are meant to be standalone or invoked as libraries). Always fail loudly on
   trouble rather than continuing silently past an error.
 - Idempotency is mandatory: reuse the `*_present()`/`*_installed()` guards,
-  symlink via `link()`/`link_system()`, and adopt a stock Omarchy file only
-  via the `link_stock_config()`/`link_nvim()` helpers (which back it up
-  first); never overwrite a locally edited file. Report every step through the
-  shared loggers (`log_info`/`log_ok`/`log_skip`/`log_warn`/`log_error`), never
-  a bare `echo`; errors to stderr, exit non-zero, clean up temp files.
+  symlink via `link()` — passing `system` as the third argument for a destination
+  outside `$HOME`, which routes every probe and write through `sudo` — and adopt a
+  stock Omarchy file only via the `link_stock_config()`/`link_nvim()` helpers
+  (which back it up first); never overwrite a locally edited file. Report every
+  step through the shared loggers (`log_info`/`log_ok`/`log_skip`/`log_warn`/
+  `log_error`), never a bare `echo`; errors to stderr, exit non-zero, clean up
+  temp files.
 - Keep version pins and download URLs overridable rather than inline
   literals, and in one obvious place per script (lib.sh defaults for the
   installers; top-of-file defaults for standalone `setup-*.sh`).
