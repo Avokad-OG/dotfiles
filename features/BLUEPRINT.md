@@ -91,7 +91,7 @@ Every file starts with:
 # One sentence: what this block is for.
 ```
 
-`SC2034` is disabled because the arrays are read by `lib.sh`, not by the file itself.
+`SC2034` is disabled because the arrays are read by the library (`lib/manifest.sh`), not by the file itself.
 
 ## The smallest possible block
 

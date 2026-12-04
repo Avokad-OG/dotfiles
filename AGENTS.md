@@ -44,10 +44,14 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
   apply them silently). Update the docs only after the user approves the
   proposed changes.
 
-## Installers and `lib.sh`
+## Installers and the library
 
-- Put per-OS logic in `install-*.sh`, shared logic in `lib.sh`; keep
-  `install.sh` a thin OS dispatcher.
+- Put per-OS logic in `install-*.sh`; keep `install.sh` a thin OS dispatcher.
+- Shared logic lives under `lib/`, one concern per file — `log`, `shell`, `links`,
+  `packages`, `manifest`, `validate`, `rc`, `runner`. `lib.sh` holds only the
+  version pins and the source list and defines nothing: a new shared function goes
+  in the file whose concern it is, never appended to `lib.sh`, and block logic
+  never lands in `lib/` at all.
 - An installer entry point names its default profile and, only when its package
   manager cannot install itself, defines `installer_prelude`; the flag loop,
   profile validation, architecture probe and phases all live in `installer_main`
@@ -59,7 +63,7 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
 - Feature-specific logic belongs to its block: one file per tool or feature in
   `features/`, listed in `manifest.sh`, using the keys documented in
   `features/BLUEPRINT.md`. Never add a package list, an install path or a
-  shell-rc edit to an `install-*.sh` or to `lib.sh`.
+  shell-rc edit to an `install-*.sh` or to `lib/`.
 - Scripts must be robust and fail safe — they run on the user's machine with
   possible `sudo`, so a bug in one must not break the machine or leave it
   half-configured. Follow the established per-role shape (each `install-*.sh`
@@ -75,7 +79,7 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
   `log_error`), never a bare `echo`; errors to stderr, exit non-zero, clean up
   temp files.
 - Keep version pins and download URLs overridable rather than inline
-  literals, and in one obvious place per script (lib.sh defaults for the
+  literals, and in one obvious place per script (the pins in `lib.sh` for the
   installers; top-of-file defaults for standalone `setup-*.sh`).
 - Shell-rc edits belong to the block that owns the tool: a step that pipes its
   content into `append_rc_text` (marked region, `bash -n` checked, updated in
