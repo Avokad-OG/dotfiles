@@ -107,6 +107,16 @@ editor_bootstrap() {
     return 1
   fi
 
+  # The blocks write these directories into ~/.bashrc for future shells, but this
+  # session is the one that has to find them: without the .NET SDK on PATH, Mason
+  # cannot install csharpier (a NuGet tool), and LuaRocks backs luacheck. The
+  # directories come from the same pins the blocks use, not from literals.
+  local dir
+  for dir in "$HOME/.local/bin" "$DOTNET_DIR" "$DOTNET_DIR/tools" "$LUA_ROCKS_BIN"; do
+    [[ -d $dir ]] && PATH="$dir:$PATH"
+  done
+  export PATH
+
   lua_file="$(mktemp "${TMPDIR:-/tmp}/bootstrap.XXXXXX")" || return 1
   log_file="$(mktemp "${TMPDIR:-/tmp}/bootstrap-log.XXXXXX")" || return 1
   write_bootstrap_script "$lua_file"

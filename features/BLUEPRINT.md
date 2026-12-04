@@ -117,6 +117,11 @@ If you write one, follow the same shape: fail the run when the thing you promise
 is missing, warn when the thing may legitimately be absent, and take the lists
 from `PROFILE_MASON` / `PROFILE_PARSERS` rather than declaring your own.
 
+Put the per-user runtime directories on `PATH` yourself. A block's `*_path()` step
+writes them into `~/.bashrc`, which serves *future* shells — the hook runs in this
+one, and without them a tool that shells out to a runtime it just installed fails
+as if the runtime were missing.
+
 The wait it drives is two limits, not one: a cap on the whole step
 (`BOOTSTRAP_TIMEOUT_MS`, 10 min) and a much shorter window with *no progress at
 all* (`BOOTSTRAP_STALL_MS`, 3 min). Progress means a new plugin, parser or
