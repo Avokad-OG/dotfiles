@@ -50,8 +50,8 @@ exists (symlink to elsewhere or a real file) is reported and skipped.
    - `.markdownlint-cli2.jsonc` → `~/.markdownlint-cli2.jsonc`
    - `.prettierrc.json` → `~/.prettierrc.json`
 8. **Starship prompt** — Ubuntu keeps bash as the login shell, and Powerlevel10k
-   requires zsh, so the p10k-style prompt here is **Starship** (macOS keeps
-   zsh + Powerlevel10k via `setup-p10k-macos.sh`). The `starship` block
+   requires zsh, so the prompt here is **Starship** (macOS runs zsh and uses the
+   same block). The `starship` block
    downloads the official release binary into `~/.local/bin` (glibc build on
    x86_64, musl on aarch64) when missing and appends
    `eval "$(starship init bash)"` to `~/.bashrc`, so the prompt shows in every

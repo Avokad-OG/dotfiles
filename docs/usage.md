@@ -9,11 +9,12 @@ OS guides ([Arch](arch-setup.md), [Ubuntu](ubuntu-setup.md), [Pi](pi-setup.md),
 
 These run once, on every new machine:
 
-1. **Neovim / plugins / tools** — start `nvim` once. The first launch
-   bootstraps lazy.nvim, installs all configured plugins (versions pinned in
-   `.config/nvim/lazy-lock.json`), and Mason installs the LSPs, linters and
-   formatters listed in `.config/nvim/lua/plugins/mason.lua`
-   (`ensure_installed`).
+1. **Neovim / plugins / tools** — the installer does this itself, in one
+   headless session after everything else is in place: lazy.nvim installs the
+   configured plugins (versions pinned in `.config/nvim/lazy-lock.json`) and
+   Mason installs the LSPs, linters and formatters from the profile's tool list.
+   Starting `nvim` afterwards should therefore be silent. If the run used
+   `--no-bootstrap`, the first launch does that work instead.
    - `luacheck` is **not** installed by Mason (its Mason build is
      incompatible with Lua 5.5); it is installed by the per-OS installer
      (Homebrew on macOS, LuaRocks on Linux) and the nvim config puts its
