@@ -17,15 +17,14 @@
 -- attaches to standalone .sql files; database connections are defined in
 -- sqls' config.yml when needed.
 
--- Both servers are optional: roslyn_ls is a .NET app and sqlls is a Node
--- package. Enabling one whose runtime is missing only produces a failed
--- startup, so each is enabled only when its runtime is on PATH.
+-- roslyn_ls is a .NET app, so it is enabled only when dotnet is on PATH:
+-- enabling it without the runtime only produces a failed startup. sqls has no
+-- runtime of its own — it is a Go binary the installer puts on disk.
 local function has(exe)
   return vim.fn.executable(exe) == 1
 end
 
 local has_dotnet = has("dotnet")
-local has_node = has("node")
 
 return {
   {
@@ -37,7 +36,7 @@ return {
       servers = {
         roslyn_ls = has_dotnet and {} or false,
         csharp_ls = false,
-        sqlls = has_node and {} or false,
+        sqls = {},
       },
     },
   },

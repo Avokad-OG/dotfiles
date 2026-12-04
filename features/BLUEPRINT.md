@@ -30,7 +30,7 @@ will never appear: the install then sits out the full timeout with every tool
 correctly installed, and reports them missing. Five tools in this repo differ —
 `tree-sitter-cli` → `tree-sitter`, `css-lsp` → `vscode-css-language-server`,
 `html-lsp` → `vscode-html-language-server`, `json-lsp` →
-`vscode-json-language-server`, `sqlls` → `sql-language-server`, `xmlformatter` →
+`vscode-json-language-server`, `xmlformatter` →
 `xmlformat`. Check by listing `~/.local/share/nvim/mason/bin` on a machine that
 has them; a stub cannot tell you, because a stub creates the names you ask it to
 create.

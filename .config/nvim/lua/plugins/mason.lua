@@ -14,6 +14,8 @@ local ensure_installed = {
   -- LSP servers
   "lemminx",
   "marksman",
+  -- SQL: a Go binary, so no runtime gate.
+  "sqls",
   -- lua-language-server is installed by LazyVim's lsp setup.
   -- Linters
   "shellcheck",
@@ -26,7 +28,6 @@ if has("node") then
     "css-lsp",
     "html-lsp",
     "json-lsp",
-    "sqlls",
     -- Formatters (stylua and shfmt are already LazyVim defaults.)
     "prettierd",
     -- Linters
