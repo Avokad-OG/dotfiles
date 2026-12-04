@@ -72,7 +72,7 @@ NEOVIM_VERSION=0.12.6 ./install-ubuntu.sh
 Or exported before the dispatcher:
 
 ```bash
-export DOTNET_VERSION=10.0.400
+export DOTNET_VERSION=10.0.404
 export NEOVIM_INSTALL_ROOT="$HOME/.local/opt"
 ./install.sh
 ```
@@ -82,7 +82,7 @@ Supported overrides (defaults live in `lib.sh`):
 | Variable                 | Default                         | Used for                                        |
 | ------------------------ | ------------------------------- | ----------------------------------------------- |
 | `DOTNET_DIR`             | `~/.dotnet`                     | .NET SDK installation directory                 |
-| `DOTNET_VERSION`         | `10.0.400`                      | .NET SDK version (macOS, Ubuntu, Pi)            |
+| `DOTNET_VERSION`         | `10.0.404`                      | .NET SDK version (macOS, Ubuntu, Pi)            |
 | `LUA_VERSION`            | `5.4`                           | Lua for `luacheck` (Linux)                      |
 | `LUA_ROCKS_BIN`          | `~/.luarocks/bin`               | luacheck install dir (Linux)                    |
 | `NEOVIM_VERSION`         | `0.12.5`                        | Neovim version (Ubuntu, Pi)                     |

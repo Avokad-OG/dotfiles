@@ -85,5 +85,13 @@ install_csharpier() {
     return 0
   fi
 
+  # The shim is an apphost: it finds the runtime through DOTNET_ROOT, which this
+  # block writes into ~/.bashrc. Verify it the way a shell will run it, and treat a
+  # tool that installs but cannot start as a warning rather than a failure.
+  if ! DOTNET_ROOT="$DOTNET_DIR" "$HOME/.local/bin/csharpier" --version >/dev/null 2>&1; then
+    log_warn "csharpier: installed but does not start; check :ConformInfo in nvim"
+    return 0
+  fi
+
   log_ok "csharpier installed ($HOME/.local/bin/csharpier)"
 }

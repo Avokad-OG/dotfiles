@@ -7,7 +7,10 @@
 
 SUDO=()
 DOTNET_DIR="${DOTNET_DIR:-$HOME/.dotnet}"
-DOTNET_VERSION="${DOTNET_VERSION:-10.0.400}"
+# 10.0.404 is the first patch whose runtime (10.0.15) supports OpenSSL 4, which
+# Ubuntu 26.10 ships. Earlier SDKs abort every HTTPS call on such a host with
+# "No usable version of libssl was found".
+DOTNET_VERSION="${DOTNET_VERSION:-10.0.404}"
 LUA_VERSION="${LUA_VERSION:-5.4}"
 LUA_ROCKS_BIN="${LUA_ROCKS_BIN:-$HOME/.luarocks/bin}"
 NEOVIM_VERSION="${NEOVIM_VERSION:-0.12.5}"
