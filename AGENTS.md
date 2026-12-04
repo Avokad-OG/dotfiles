@@ -48,6 +48,10 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
 
 - Put per-OS logic in `install-*.sh`, shared logic in `lib.sh`; keep
   `install.sh` a thin OS dispatcher.
+- An installer entry point names its default profile and, only when its package
+  manager cannot install itself, defines `installer_prelude`; the flag loop,
+  profile validation, architecture probe and phases all live in `installer_main`
+  in `lib.sh`. Never copy that loop into a second entry point.
 - Feature-specific logic belongs to its block: one file per tool or feature in
   `features/`, listed in `manifest.sh`, using the keys documented in
   `features/BLUEPRINT.md`. Never add a package list, an install path or a

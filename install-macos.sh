@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # macOS installer: Xcode Command Line Tools and Homebrew, then a profile.
 #
-# Everything installed is declared in manifest.sh; this file parses the flags,
-# prepares the two things Homebrew cannot install for itself, and runs one
-# profile. Those two are a prelude rather than blocks because the package phase
-# needs brew to exist before any block can name a formula.
+# Everything installed is declared in manifest.sh. Flag parsing, profile validation
+# and the phases live in lib.sh; this file names the default profile and defines the
+# prelude — the two things Homebrew cannot install for itself, which come before the
+# profile because the package phase needs brew to exist before a block names a
+# formula.
 #
 # Idempotent: safe to re-run; existing files are never overwritten.
 # Usage: ./install-macos.sh [--profile macos] [--no-bootstrap] [--check]
@@ -13,11 +14,6 @@ set -euo pipefail
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "$DOTFILES_DIR/lib.sh"
-
-usage() {
-  log_info "usage: ${0##*/} [--profile <name>] [--no-bootstrap] [--check]"
-  log_info "profiles: ${PROFILE_NAMES[*]} (default: macos)"
-}
 
 # Interrupting the download leaves Apple's installer dialog open, so say what
 # happened rather than exiting silently.
@@ -84,60 +80,20 @@ install_xcode() {
   log_ok "Xcode Command Line Tools installed"
 }
 
+# Runs before the profile, and only when the run is real (a --check resolves the
+# profile and stops without needing either of these).
+installer_prelude() {
+  install_xcode || return 1
+  install_homebrew || return 1
+}
+
 main() {
-  require_bash4 "$@" || return 1
-
-  local check=0 profile=macos
-
-  while (($# > 0)); do
-    case "$1" in
-    --profile)
-      if (($# < 2)); then
-        log_error "--profile needs a value"
-        usage
-        return 1
-      fi
-      profile="$2"
-      shift
-      ;;
-    --profile=*) profile="${1#*=}" ;;
-    --check) check=1 ;;
-    --no-bootstrap) SKIP_BOOTSTRAP=1 ;;
-    -h | --help)
-      usage
-      return 0
-      ;;
-    *)
-      log_error "unknown option: $1"
-      usage
-      return 1
-      ;;
-    esac
-    shift
-  done
-
   if [[ "$(uname -s)" != "Darwin" ]]; then
     log_error "install-macos.sh must be run on macOS"
     return 1
   fi
 
-  if ! profile_declared "$profile"; then
-    log_error "unknown profile: $profile (known: ${PROFILE_NAMES[*]})"
-    return 1
-  fi
-
-  if ! CPU_ARCHITECTURE="$(cpu_architecture)"; then
-    return 1
-  fi
-
-  if ((check)); then
-    apply_profile "$profile" check
-    return 0
-  fi
-
-  install_xcode || return 1
-  install_homebrew || return 1
-  apply_profile "$profile"
+  installer_main macos "$@"
 }
 
 # Only run when executed directly (not when sourced, e.g. by tests).

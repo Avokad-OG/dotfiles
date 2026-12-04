@@ -814,7 +814,7 @@ append_rc_text() {
   log_ok "rc: updated $name in $rc_file"
 }
 
-# apply_profile <regular|minimal> [check]
+# apply_profile <profile> [check]
 #
 # Phases: validate, resolve, then apt (one call), links, steps and the report.
 # The shared Neovim bootstrap becomes the last phase in Phase 3.
@@ -859,6 +859,77 @@ apply_profile() {
   fi
 
   profile_report
+}
+
+# --- installer entry point ------------------------------------------------------
+# Every installer is the same script: parse the modes they all accept, validate the
+# profile against the manifest, compute the one value the runner cannot, and apply.
+# What differs per platform is the prelude — a package manager cannot install
+# itself — so an installer defines installer_prelude() and this calls it before the
+# profile runs, rather than each entry point keeping its own copy of this loop.
+installer_usage() {
+  local default="$1"
+
+  log_info "usage: ${0##*/} [--profile <name>] [--no-bootstrap] [--check]"
+  log_info "profiles: ${PROFILE_NAMES[*]} (default: $default)"
+}
+
+installer_main() {
+  local default="$1"
+  shift
+
+  # Before anything else, and with the script's own arguments: on a macOS shell this
+  # re-execs the installer under a newer bash.
+  require_bash4 "$@" || return 1
+
+  local check=0 profile="$default"
+
+  while (($# > 0)); do
+    case "$1" in
+    --profile)
+      if (($# < 2)); then
+        log_error "--profile needs a value"
+        installer_usage "$default"
+        return 1
+      fi
+      profile="$2"
+      shift
+      ;;
+    --profile=*) profile="${1#*=}" ;;
+    --check) check=1 ;;
+    --no-bootstrap) SKIP_BOOTSTRAP=1 ;;
+    -h | --help)
+      installer_usage "$default"
+      return 0
+      ;;
+    *)
+      log_error "unknown option: $1"
+      installer_usage "$default"
+      return 1
+      ;;
+    esac
+    shift
+  done
+
+  if ! profile_declared "$profile"; then
+    log_error "unknown profile: $profile (known: ${PROFILE_NAMES[*]})"
+    return 1
+  fi
+
+  if ! CPU_ARCHITECTURE="$(cpu_architecture)"; then
+    return 1
+  fi
+
+  if ((check)); then
+    apply_profile "$profile" check
+    return 0
+  fi
+
+  if declare -F installer_prelude >/dev/null; then
+    installer_prelude || return 1
+  fi
+
+  apply_profile "$profile"
 }
 
 # Load every block file. Blocks define their own step functions, and the
