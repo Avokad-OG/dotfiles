@@ -39,7 +39,7 @@ Node and Lua runtimes the editor's tooling is built with (`nodejs`, `npm`,
 `luarocks`, `lua5.4`, `liblua5.4-dev`), `python3-venv` for Mason's Python tools,
 the six shell tools, `fontconfig` and `xz-utils` for the font.
 
-**Mason** (18 tools) and **tree-sitter** (25 parsers) — installed by one headless
+**Mason** (17 tools) and **tree-sitter** (25 parsers) — installed by one headless
 session after every other step, so the first interactive launch has nothing to
 download.
 
