@@ -22,17 +22,19 @@ git clone <repo-url> ~/dotfiles
 ~/dotfiles/install.sh     # detects the OS and runs the matching installer
 ```
 
-`install.sh` dispatches to one of `install-arch…/omarchy`, `install-ubuntu.sh`,
-`install-pi.sh`, or `install-macos.sh`. Every installer is **idempotent**: it
-never overwrites an existing path, so re-running is safe.
+`install.sh` dispatches to one of `install-omarchy.sh`, `install-debian.sh`, or
+`install-macos.sh`. One script covers the whole Debian family — Ubuntu, Debian and
+Raspberry Pi OS — and the profile decides what it installs. Every installer is
+**idempotent**: it never overwrites an existing path, so re-running is safe.
 
-For an editor-only machine, `install-nvim-ubuntu.sh` installs Neovim and the
-Starship prompt with no tmux, Node, .NET or Lua toolchain. It is not part of the
-`install.sh` dispatch: run it by hand. See
-**[Neovim-only setup](docs/neovim-minimal-setup.md)**.
+On the Debian family, `install.sh` asks which profile to install; the answer is
+passed as `--profile`. A Raspberry Pi takes `--profile pi` and a virtual machine
+`--profile vm`: the same editor and shell
+tooling as the regular profile, per user, without the .NET SDK. See
+**[Virtual machine setup](docs/vm-setup.md)**.
 
 ```bash
-~/dotfiles/install-nvim-ubuntu.sh
+~/dotfiles/install.sh --profile vm
 ```
 
 ## Common post-install steps
@@ -64,7 +66,6 @@ Each OS guide documents its installer and machine-specific behavior.
 .prettierrc.json        -> ~/.prettierrc.json           (Prettier Markdown config)
 etc/keyd/default.conf   -> /etc/keyd/default.conf       (keyd remap, root-owned, Arch)
 install*.sh  lib.sh     installer scripts (repo root)
-install-nvim-ubuntu.sh  Neovim-only installer (docs/neovim-minimal-setup.md)
 docs/        usage.md + per-OS setup guides (see links above)
 ```
 

@@ -1,19 +1,15 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
 format = """
-[](bg1)\
+[](fg:surface0)\
 $os\
 $username\
-[](fg:bg1 bg:bg2)\
 $hostname\
-[](fg:bg2 bg:bg3)\
 $directory\
-[](fg:bg3 bg:bg4)\
 $git_branch\
 $git_status\
-[](fg:bg4 bg:bg5)\
 $cmd_duration\
-[ ](fg:bg5)\
+[](fg:surface0)\
 $line_break\
 $character"""
 
@@ -21,7 +17,8 @@ palette = 'catppuccin_macchiato'
 
 [os]
 disabled = false
-style = "bg:bg1 fg:crust"
+style = "bg:surface0 fg:teal"
+format = "[ $symbol]($style)"
 
 [os.symbols]
 Windows = " "
@@ -49,18 +46,18 @@ Void = " "
 
 [username]
 show_always = true
-style_user = "bg:bg1 fg:crust"
-style_root = "bg:bg1 fg:crust"
+style_user = "bold bg:surface0 fg:teal"
+style_root = "bold bg:surface0 fg:teal"
 format = '[$user ]($style)'
 
 [hostname]
 ssh_symbol = "\ueb01 "
-format = "[ $ssh_symbol$hostname ]($style)"
-style = "bg:bg2 fg:crust"
+format = "[[](fg:subtext0 bg:surface0) $ssh_symbol$hostname ]($style)"
+style = "bold bg:surface0 fg:lavender"
 
 [directory]
-style = "black bg:bg3"
-format = "[ $path ]($style)"
+style = "bold bg:surface0 fg:blue"
+format = "[[](fg:subtext0 bg:surface0)  $path ]($style)"
 truncation_length = 3
 truncation_symbol = "…/"
 
@@ -73,12 +70,12 @@ truncation_symbol = "…/"
 
 [git_branch]
 symbol = ""
-style = "bg:bg4"
-format = '[[ $symbol $branch ](fg:crust bg:bg4)]($style)'
+style = "bg:surface0"
+format = '[[[](fg:subtext0 bg:surface0) $symbol $branch ](bold fg:green bg:surface0)]($style)'
 
 [git_status]
-style = "bg:bg4"
-format = '[[($all_status$ahead_behind )](fg:crust bg:bg4)]($style)'
+style = "bg:surface0"
+format = '[[($all_status$ahead_behind )](bold fg:green bg:surface0)]($style)'
 
 [nodejs]
 symbol = ""
@@ -147,16 +144,16 @@ format = '[[ $symbol( $context) ](fg:crust bg:sapphire)]($style)'
 [time]
 disabled = false
 time_format = "%R"
-style = "bg:bg5"
-format = '[[  $time ](fg:crust bg:bg5)]($style)'
+style = "bg:surface0"
+format = '[[  $time ](fg:crust bg:surface0)]($style)'
 
 # [line_break]
 # disabled = true
 
 [character]
 disabled = false
-success_symbol = '[❯](bold fg:green)'
-error_symbol = '[❯](bold fg:red)'
+success_symbol = '[\$](bold fg:green)'
+error_symbol = '[\$](bold fg:red)'
 vimcmd_symbol = '[❮](bold fg:green)'
 vimcmd_replace_one_symbol = '[❮](bold fg:lavender)'
 vimcmd_replace_symbol = '[❮](bold fg:lavender)'
@@ -165,8 +162,8 @@ vimcmd_visual_symbol = '[❮](bold fg:yellow)'
 [cmd_duration]
 min_time = 1
 show_milliseconds = true
-format = "[   $duration ]($style)"
-style = "black bg:bg5"
+format = "[[](fg:subtext0 bg:surface0)  $duration ]($style)"
+style = "bold mauve bg:surface0"
 disabled = false
 show_notifications = true
 min_time_to_notify = 45000
@@ -282,12 +279,12 @@ surface0 = "#363a4f"
 base = "#24273a"
 mantle = "#1e2030"
 crust = "#181926"
-bg1 = "#f38ba8"
-bg2 = "#89b4fa"
-bg3 = "#fab387"
-bg4 = "#94e2d5"
-bg5 = "#f9e2af"
-bg6 = "#89dceb"
+bg1 = "#363a4f"
+bg2 = "#b7bdf8"
+bg3 = "#b7bdf8"
+bg4 = "#b7bdf8"
+bg5 = "#b7bdf8"
+bg6 = "#b7bdf8"
 
 [palettes.ayu_mirage]
 rosewater = "#ffdfb3"
@@ -372,4 +369,5 @@ surface0 = "#e0e4e8"
 base = "#fcfcfc"
 mantle = "#fafafa"
 crust = "#f8f9fa"
+
 

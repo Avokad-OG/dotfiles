@@ -301,7 +301,7 @@ main() {
 
   install_keyd
   configure_keyd
-  setup_gh_rc "$HOME/.bashrc"
+  git_rc
   prompt_gh_auth_login
 
   echo

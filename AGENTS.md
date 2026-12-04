@@ -33,6 +33,9 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
   Markdown.
 - For config edits, tell the user the reload step
   (`sudo keyd reload`; `hyprctl reload` + `configerrors`).
+- A new or changed feature block must satisfy `features/BLUEPRINT.md`:
+  `bash -n` and `shellcheck -x` on the file, and `<installer> --check` showing
+  the counts you expect.
 - After every change, audit the documentation for anything the change makes
   stale or should mention: check `README.md` and every file under `docs/`
   against the change just made. If the change adds, removes, or modifies
@@ -41,10 +44,26 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
   apply them silently). Update the docs only after the user approves the
   proposed changes.
 
-## Installers and `lib.sh`
+## Installers and the library
 
-- Put per-OS logic in `install-*.sh`, shared logic in `lib.sh`; keep
-  `install.sh` a thin OS dispatcher.
+- Put per-OS logic in `install-*.sh`; keep `install.sh` a thin OS dispatcher.
+- Shared logic lives under `lib/`, one concern per file — `log`, `shell`, `links`,
+  `packages`, `manifest`, `validate`, `rc`, `runner`. `lib.sh` holds only the
+  version pins and the source list and defines nothing: a new shared function goes
+  in the file whose concern it is, never appended to `lib.sh`, and block logic
+  never lands in `lib/` at all.
+- An installer entry point names its default profile and, only when its package
+  manager cannot install itself, defines `installer_prelude`; the flag loop,
+  profile validation, architecture probe and phases all live in `installer_main`
+  in `lib.sh`. Never copy that loop into a second entry point.
+- The package phase is a hook too: `apply_profile` calls `install_packages`, which
+  each installer defines next to its package manager. `lib.sh` must never branch on
+  the platform to choose one — a second manager is then a second installer, not an
+  edit to the runner.
+- Feature-specific logic belongs to its block: one file per tool or feature in
+  `features/`, listed in `manifest.sh`, using the keys documented in
+  `features/BLUEPRINT.md`. Never add a package list, an install path or a
+  shell-rc edit to an `install-*.sh` or to `lib/`.
 - Scripts must be robust and fail safe — they run on the user's machine with
   possible `sudo`, so a bug in one must not break the machine or leave it
   half-configured. Follow the established per-role shape (each `install-*.sh`
@@ -52,16 +71,27 @@ Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
   are meant to be standalone or invoked as libraries). Always fail loudly on
   trouble rather than continuing silently past an error.
 - Idempotency is mandatory: reuse the `*_present()`/`*_installed()` guards,
-  symlink via `link()`/`link_system()`, and adopt a stock Omarchy file only
-  via the `link_stock_config()`/`link_nvim()` helpers (which back it up
-  first); never overwrite a locally edited file. Keep the
-  `ok:`/`skip:`/`linked:`/`backed:` status lines. Errors to stderr, exit
-  non-zero, clean up temp files.
+  symlink via `link()` — passing `system` as the third argument for a destination
+  outside `$HOME`, which routes every probe and write through `sudo` — and adopt a
+  stock Omarchy file only via the `link_stock_config()`/`link_nvim()` helpers
+  (which back it up first); never overwrite a locally edited file. Report every
+  step through the shared loggers (`log_info`/`log_ok`/`log_skip`/`log_warn`/
+  `log_error`), never a bare `echo`; errors to stderr, exit non-zero, clean up
+  temp files.
 - Keep version pins and download URLs overridable rather than inline
-  literals, and in one obvious place per script (lib.sh defaults for the
+  literals, and in one obvious place per script (the pins in `lib.sh` for the
   installers; top-of-file defaults for standalone `setup-*.sh`).
-- Shell-rc edits go in `setup-*.sh`, invoked with `bash`; keep PATH appends
-  idempotent (one line each).
+- Shell-rc edits belong to the block that owns the tool: a step that pipes its
+  content into `append_rc_text` (marked region, `bash -n` checked, updated in
+  place), defaulting its destination to `rc_default()` so the snippet follows the
+  platform's shell. An installer never edits an rc file itself.
+- Blocks carry every platform's package name side by side (`_apt`, `_brew`,
+  `_cask`) and the platform picks the set; never translate names through a
+  shared table and never keep a second package list (a Brewfile) beside them. A
+  step that only applies to one platform starts with an `is_macos` guard, logs
+  the skip, and returns 0.
+- The package manager itself is a prelude in `install-*.sh`, never a block: a
+  block's packages depend on it, and steps run after the package phase.
 
 ## Neovim config (`.config/nvim/`)
 

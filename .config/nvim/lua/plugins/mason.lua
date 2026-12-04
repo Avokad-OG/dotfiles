@@ -26,7 +26,6 @@ if has("node") then
     "css-lsp",
     "html-lsp",
     "json-lsp",
-    "sqlls",
     -- Formatters (stylua and shfmt are already LazyVim defaults.)
     "prettierd",
     -- Linters
@@ -37,9 +36,8 @@ if has("node") then
   })
 end
 
-if has("dotnet") then
-  table.insert(ensure_installed, "csharpier")
-end
+-- csharpier is not here: it is a NuGet tool, installed by the dotfiles installer
+-- into ~/.local/bin, because Mason never settles that package.
 
 -- Mason's pypi packages build a virtualenv, and on Debian/Ubuntu `ensurepip`
 -- ships in the python3-venv package: without it the install fails. One probe

@@ -1,14 +1,24 @@
 #!/usr/bin/env bash
-# macOS installer: installs Xcode Command Line Tools, the .NET 10 SDK, and
-# Homebrew if they are missing, then processes the Brewfile.
+# macOS installer: Xcode Command Line Tools and Homebrew, then a profile.
+#
+# Everything installed is declared in manifest.sh. Flag parsing, profile validation
+# and the phases live in lib.sh; this file names the default profile and defines the
+# prelude — the two things Homebrew cannot install for itself, which come before the
+# profile because the package phase needs brew to exist before a block names a
+# formula.
+#
+# Idempotent: safe to re-run; existing files are never overwritten.
+# Usage: ./install-macos.sh [--profile macos] [--no-bootstrap] [--check]
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "$DOTFILES_DIR/lib.sh"
 
+# Interrupting the download leaves Apple's installer dialog open, so say what
+# happened rather than exiting silently.
 xcode_install_interrupted() {
-  printf '\nError: user cancelled Xcode Command Line Tools installation.\n' >&2
+  log_error "user cancelled Xcode Command Line Tools installation"
   exit 130
 }
 
@@ -18,7 +28,7 @@ install_xcode() {
   local waited
 
   if /usr/bin/xcode-select -p >/dev/null 2>&1; then
-    echo "Xcode Command Line Tools already installed"
+    log_ok "Xcode Command Line Tools already installed"
     return 0
   fi
 
@@ -32,10 +42,10 @@ install_xcode() {
 
   trap xcode_install_interrupted INT TERM
   if [[ -n "$label" ]]; then
-    echo "Xcode Command Line Tools not found; installing $label..."
+    log_info "installing Xcode Command Line Tools: $label"
     if ! /usr/sbin/softwareupdate --install --agree-to-license "$label"; then
       trap - INT TERM
-      printf 'Error: user cancelled or Xcode Command Line Tools installation failed.\n' >&2
+      log_error "Xcode Command Line Tools installation failed"
       return 1
     fi
   else
@@ -45,15 +55,15 @@ install_xcode() {
     # background, so request it and poll until the tools are in place. If an
     # installation is already in progress, requesting again fails; ignore that
     # and keep waiting.
-    echo "Xcode Command Line Tools not found; requesting installation..."
+    log_info "requesting the Xcode Command Line Tools installation"
     /usr/bin/xcode-select --install 2>/dev/null || true
 
     waited=0
     until /usr/bin/xcode-select -p >/dev/null 2>&1; do
-      if (( waited >= 600 )); then # 10 minutes
+      if ((waited >= 600)); then # 10 minutes
         trap - INT TERM
-        printf 'Error: timed out waiting for the Xcode Command Line Tools installation.\n' >&2
-        printf 'Click Install in the dialog if it is still open, or re-run this installer.\n' >&2
+        log_error "timed out waiting for the Xcode Command Line Tools installation"
+        log_info "click Install in the dialog if it is still open, or re-run this installer"
         return 1
       fi
       sleep 5
@@ -63,130 +73,112 @@ install_xcode() {
   trap - INT TERM
 
   if ! /usr/bin/xcode-select -p >/dev/null 2>&1; then
-    printf 'Error: Xcode Command Line Tools installation completed, but they were not found.\n' >&2
+    log_error "Xcode Command Line Tools installation completed, but they were not found"
     return 1
   fi
 
-  echo "Xcode Command Line Tools installed"
+  log_ok "Xcode Command Line Tools installed"
 }
 
-brew_path() {
-  if command -v brew >/dev/null 2>&1; then
-    command -v brew
-    return 0
-  fi
-
-  # Homebrew's default locations on Apple Silicon and Intel Macs.
-  for path in /opt/homebrew/bin/brew /usr/local/bin/brew; do
-    if [[ -x "$path" ]]; then
-      printf '%s\n' "$path"
-      return 0
-    fi
-  done
-
-  return 1
-}
-
+# Homebrew itself, which the package phase needs before it can run, so the prelude
+# calls this rather than a profile step. No `brew upgrade`: the profile lists what this
+# repo installs, and upgrading the rest of the machine is not a dotfile's job.
 install_homebrew() {
-  local brew
-  local installer
+  local brew installer
 
   if brew="$(brew_path)"; then
-    echo "Homebrew already installed: $brew"
-    echo "Updating Homebrew..."
-    "$brew" update
-    echo "Upgrading Homebrew packages..."
-    "$brew" upgrade
+    log_ok "Homebrew already installed ($brew)"
+    brew_export_path || true
     return 0
   fi
 
-  echo "Homebrew not found; installing..."
-  installer="$(curl -fsSL "$HOMEBREW_INSTALLER_URL")"
-  /bin/bash -c "$installer"
+  log_info "installing Homebrew"
+  installer="$(curl -fsSL "$HOMEBREW_INSTALLER_URL")" || {
+    log_error "could not download $HOMEBREW_INSTALLER_URL"
+    return 1
+  }
+  /bin/bash -c "$installer" || {
+    log_error "the Homebrew installer failed"
+    return 1
+  }
 
   if ! brew="$(brew_path)"; then
-    printf 'Error: Homebrew installation completed, but brew was not found.\n' >&2
-    exit 1
-  fi
-
-  echo "Homebrew installed: $brew"
-}
-
-install_brewfile() {
-  local brew
-
-  if ! brew="$(brew_path)"; then
-    printf 'Error: brew was not found; cannot process Brewfile.\n' >&2
-    exit 1
-  fi
-
-  if [[ ! -f "$DOTFILES_DIR/Brewfile" ]]; then
-    printf 'Error: Brewfile not found: %s\n' "$DOTFILES_DIR/Brewfile" >&2
-    exit 1
-  fi
-
-  echo "Installing Homebrew dependencies from Brewfile..."
-  "$brew" bundle --file="$DOTFILES_DIR/Brewfile"
-}
-
-# Wire the brew-installed Powerlevel10k into ~/.zshrc so the p10k prompt and
-# `p10k configure` work. Must run after install_brewfile, which installs the
-# powerlevel10k / zsh-autosuggestions / zsh-syntax-highlighting packages this
-# depends on. The setup script is invoked through bash (not executed directly)
-# so it also works if Gatekeeper quarantined a ZIP-downloaded repo.
-setup_p10k() {
-  local setup="$DOTFILES_DIR/setup-p10k-macos.sh"
-
-  if [[ ! -f "$setup" ]]; then
-    printf 'Error: p10k setup script not found: %s\n' "$setup" >&2
+    log_error "Homebrew installation completed, but brew was not found"
     return 1
   fi
 
-  echo "Configuring Powerlevel10k in ~/.zshrc..."
-  bash "$setup"
+  brew_export_path || true
+  log_ok "Homebrew installed ($brew)"
 }
 
-# Add the .NET SDK (installed by install_dotnet to ~/.dotnet with --no-path)
-# to PATH in ~/.zshrc. Must run after install_dotnet, which the setup script
-# verifies; run after setup_p10k so p10k's instant-prompt block stays at the
-# top of ~/.zshrc. Invoked through bash for the same Gatekeeper reason as
-# setup_p10k.
-setup_dotnet() {
-  local setup="$DOTFILES_DIR/setup-dotnet-macos.sh"
+# Homebrew packages for the profile, through a Brewfile generated from the resolved
+# lists. `brew bundle` is idempotent, so a repeat run reports them already present,
+# and only what the profile names is installed — never a system-wide upgrade.
+install_brew_packages() {
+  local brew pkg brewfile
 
-  if [[ ! -f "$setup" ]]; then
-    printf 'Error: dotnet setup script not found: %s\n' "$setup" >&2
+  if ((${#PROFILE_BREW[@]} + ${#PROFILE_CASKS[@]} == 0)); then
+    log_skip "this profile names no Homebrew packages"
+    return 0
+  fi
+
+  if ! brew="$(brew_path)"; then
+    log_error "brew was not found; cannot install ${#PROFILE_BREW[@]} formulae"
     return 1
   fi
 
-  echo "Adding .NET SDK to PATH in ~/.zshrc..."
-  bash "$setup"
+  # Generated, not tracked: a committed Brewfile is a second source of truth that
+  # drifts from the blocks the moment one of them changes.
+  brewfile="$(mktemp)"
+  {
+    printf '# generated from the %s profile; edit the blocks instead\n' "$PROFILE"
+    for pkg in "${PROFILE_BREW[@]}"; do
+      printf 'brew "%s"\n' "$pkg"
+    done
+    for pkg in "${PROFILE_CASKS[@]}"; do
+      printf 'cask "%s"\n' "$pkg"
+    done
+  } >"$brewfile"
+
+  log_info "installing Homebrew formulae: ${PROFILE_BREW[*]}"
+  if ((${#PROFILE_CASKS[@]})); then
+    log_info "installing casks: ${PROFILE_CASKS[*]}"
+  fi
+
+  if ! "$brew" bundle --file="$brewfile"; then
+    rm -f "$brewfile"
+    log_error "brew bundle failed; the generated Brewfile was $brewfile"
+    return 1
+  fi
+
+  rm -f "$brewfile"
+  log_ok "Homebrew packages installed"
+}
+
+# The hook apply_profile calls for its package phase: the prefix first, because the
+# steps below shell out to brew-installed tools, then one bundle run.
+install_packages() {
+  brew_export_path || true
+  install_brew_packages
+}
+
+# Runs before the profile, and only when the run is real (a --check resolves the
+# profile and stops without needing either of these).
+installer_prelude() {
+  install_xcode || return 1
+  install_homebrew || return 1
 }
 
 main() {
   if [[ "$(uname -s)" != "Darwin" ]]; then
-    printf 'Error: install-macos.sh must be run on macOS.\n' >&2
-    exit 1
+    log_error "install-macos.sh must be run on macOS"
+    return 1
   fi
 
-  install_xcode
-  install_dotnet
-  install_homebrew
-  install_brewfile
-  setup_p10k
-  setup_dotnet
-  link_common_dotfiles
-  # kitty is macOS-only here (Brewfile cask), so it is not part of the
-  # shared link_common_dotfiles step.
-  link "$DOTFILES_DIR/.config/kitty" "$HOME/.config/kitty"
-  install_tpm
-
-  setup_gh_rc "$HOME/.zshrc"
-  prompt_gh_auth_login
-
-  # Add future macOS installations here.
+  installer_main macos "$@"
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+# Only run when executed directly (not when sourced, e.g. by tests).
+if [[ "${BASH_SOURCE[0]}" = "$0" ]]; then
   main "$@"
 fi

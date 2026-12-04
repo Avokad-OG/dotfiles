@@ -5,15 +5,22 @@ Per-OS installer behavior and machine-specific notes live in the individual
 OS guides ([Arch](arch-setup.md), [Ubuntu](ubuntu-setup.md), [Pi](pi-setup.md),
 [macOS](macos-setup.md)) — this page covers what is shared.
 
+## Shell requirement
+
+The installers need bash 4 or newer. Every Debian-family release ships it; macOS
+ships 3.2 and the installer fetches a current bash through Homebrew and re-runs
+itself. Nothing is installed before that check.
+
 ## First run after install
 
 These run once, on every new machine:
 
-1. **Neovim / plugins / tools** — start `nvim` once. The first launch
-   bootstraps lazy.nvim, installs all configured plugins (versions pinned in
-   `.config/nvim/lazy-lock.json`), and Mason installs the LSPs, linters and
-   formatters listed in `.config/nvim/lua/plugins/mason.lua`
-   (`ensure_installed`).
+1. **Neovim / plugins / tools** — the installer does this itself, in one
+   headless session after everything else is in place: lazy.nvim installs the
+   configured plugins (versions pinned in `.config/nvim/lazy-lock.json`) and
+   Mason installs the LSPs, linters and formatters from the profile's tool list.
+   Starting `nvim` afterwards should therefore be silent. If the run used
+   `--no-bootstrap`, the first launch does that work instead.
    - `luacheck` is **not** installed by Mason (its Mason build is
      incompatible with Lua 5.5); it is installed by the per-OS installer
      (Homebrew on macOS, LuaRocks on Linux) and the nvim config puts its
@@ -66,13 +73,14 @@ The installers pull their defaults from `lib.sh` as `${VAR:-default}`, so they
 can be overridden per-run with an environment variable. Inline for one run:
 
 ```bash
-NEOVIM_VERSION=0.12.6 ./install-ubuntu.sh
+# follow upstream (default), or pin the editor to one release
+NEOVIM_VERSION=0.12.5 ./install-debian.sh
 ```
 
 Or exported before the dispatcher:
 
 ```bash
-export DOTNET_VERSION=10.0.400
+export DOTNET_VERSION=10.0.404
 export NEOVIM_INSTALL_ROOT="$HOME/.local/opt"
 ./install.sh
 ```
@@ -82,11 +90,11 @@ Supported overrides (defaults live in `lib.sh`):
 | Variable                 | Default                         | Used for                                        |
 | ------------------------ | ------------------------------- | ----------------------------------------------- |
 | `DOTNET_DIR`             | `~/.dotnet`                     | .NET SDK installation directory                 |
-| `DOTNET_VERSION`         | `10.0.400`                      | .NET SDK version (macOS, Ubuntu, Pi)            |
+| `DOTNET_VERSION`         | `10.0.404`                      | .NET SDK version (macOS, Ubuntu, Pi)            |
 | `LUA_VERSION`            | `5.4`                           | Lua for `luacheck` (Linux)                      |
 | `LUA_ROCKS_BIN`          | `~/.luarocks/bin`               | luacheck install dir (Linux)                    |
-| `NEOVIM_VERSION`         | `0.12.5`                        | Neovim version (Ubuntu, Pi)                     |
-| `NEOVIM_INSTALL_ROOT`    | `/opt`                          | Neovim install dir (Ubuntu, Pi)                 |
+| `NEOVIM_VERSION`         | `latest`                        | Neovim release to install; `0.12.5` pins one (Debian family) |
+| `NEOVIM_INSTALL_ROOT`    | `~/.local/opt`                  | Neovim install dir, per user (Ubuntu, Pi)       |
 | `NERD_FONT_URL`          | Official Meslo LG archive       | Nerd Font download URL                          |
 | `DOTNET_INSTALLER_URL`   | Microsoft installer script      | .NET install script URL                         |
 | `HOMEBREW_INSTALLER_URL` | Homebrew install script         | Homebrew installer URL (macOS)                  |
