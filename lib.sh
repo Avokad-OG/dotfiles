@@ -79,6 +79,14 @@ require_bash4() {
     return 0
   fi
 
+  # A second pass that is still too old means the replacement bash was not what we
+  # thought; fail loudly rather than re-exec forever.
+  if [[ -n "${DOTFILES_REEXEC:-}" ]]; then
+    log_error "already re-executed once and bash is still ${BASH_VERSINFO[0]}.x; stopping"
+    log_info "check what a newer bash reports: /opt/homebrew/bin/bash --version"
+    return 1
+  fi
+
   # Homebrew's bash, in either prefix. It is not keg-only, so it lands in bin/.
   for candidate in /opt/homebrew/bin/bash /usr/local/bin/bash; do
     [[ -x "$candidate" ]] || continue
@@ -86,7 +94,7 @@ require_bash4() {
     [[ "${major:-0}" -ge 4 ]] 2>/dev/null || continue
     log_info "re-running under $candidate (bash $major)"
     # shellcheck disable=SC2093 # exec is the point: the rest must not run under 3.2
-    exec "$candidate" "$@"
+    DOTFILES_REEXEC=1 exec "$candidate" "$0" "$@"
   done
 
   if ! is_macos; then
@@ -117,7 +125,7 @@ require_bash4() {
   fi
 
   log_info "re-running under $candidate"
-  exec "$candidate" "$@"
+  DOTFILES_REEXEC=1 exec "$candidate" "$0" "$@"
 }
 
 # Whether manifest.sh declares PROFILE_<NAME>. Written without ${var^^} so that the
