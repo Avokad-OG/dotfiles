@@ -51,7 +51,7 @@ exists (symlink to elsewhere or a real file) is reported and skipped.
    - `.prettierrc.json` → `~/.prettierrc.json`
 8. **Starship prompt** — Ubuntu keeps bash as the login shell, and Powerlevel10k
    requires zsh, so the p10k-style prompt here is **Starship** (macOS keeps
-   zsh + Powerlevel10k via `setup-p10k-macos.sh`). `setup-starship-ubuntu.sh`
+   zsh + Powerlevel10k via `setup-p10k-macos.sh`). The `starship` block
    downloads the official release binary into `~/.local/bin` (glibc build on
    x86_64, musl on aarch64) when missing and appends
    `eval "$(starship init bash)"` to `~/.bashrc`, so the prompt shows in every
