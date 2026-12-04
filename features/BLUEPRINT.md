@@ -196,6 +196,7 @@ the markers are what make that possible.
 Every one of these aborts before anything is installed:
 
 - a block listed in a profile with no `features/<name>.sh`
+- a block file that fails to load when the library sources it
 - an array whose name no block accounts for (a typo, or a leftover from a renamed block)
 - a `_steps` entry that is not a defined function
 - a `_links` entry without its `|`, or whose repo half does not exist

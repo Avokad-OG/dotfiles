@@ -533,17 +533,18 @@ manifest_validate() {
       errors+=("unknown feature array (no block declares it): $name")
   done
 
+  # Blocks were sourced once, with lib.sh. A failure there is reported here, with the
+  # rest of this run's problems, so one pass lists everything wrong with the repo.
+  if ((${#LOADED_BLOCK_ERRORS[@]})); then
+    errors+=("${LOADED_BLOCK_ERRORS[@]}")
+    LOADED_BLOCK_ERRORS=()
+  fi
+
   for block in "${blocks[@]}"; do
     file="$(feature_path "$block")"
 
     if [[ ! -f "$file" ]]; then
       errors+=("block '$block' has no file: features/$block.sh")
-      continue
-    fi
-
-    # shellcheck source=/dev/null
-    if ! source "$file"; then
-      errors+=("features/$block.sh failed to load")
       continue
     fi
 
@@ -639,9 +640,6 @@ resolve_profile() {
   PROFILE_STEPS=()
 
   for block in "${blocks[@]}"; do
-    # shellcheck source=/dev/null
-    source "$(feature_path "$block")"
-
     # The first block to claim a package owns it; a second claimant is worth a
     # warning because the install still works, the declaration is just ambiguous.
     while IFS= read -r entry; do
@@ -924,16 +922,22 @@ installer_main() {
   apply_profile "$profile"
 }
 
-# Load every block file. Blocks define their own step functions, and the
-# installers that are not wired to apply_profile yet still call some of them by
-# name, so they have to exist as soon as lib.sh is sourced.
+# Load every block file once, here: a profile's steps are called by name and the
+# manifest rules inspect the arrays blocks declare, so both need the files sourced
+# before anything else runs. A block that fails to load is remembered instead of
+# reported — the profile has not been validated yet, and that is where a broken
+# repository should be summarised in one place.
+LOADED_BLOCK_ERRORS=()
+
 load_feature_blocks() {
   local file
 
   for file in "$DOTFILES_DIR"/features/*.sh; do
     [[ -f "$file" ]] || continue
     # shellcheck source=/dev/null
-    source "$file"
+    if ! source "$file"; then
+      LOADED_BLOCK_ERRORS+=("features/${file##*/} failed to load")
+    fi
   done
 }
 
