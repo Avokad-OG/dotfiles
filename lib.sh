@@ -600,12 +600,29 @@ manifest_validate() {
 }
 
 # Turn a validated profile into the lists the phases consume.
+# Print every entry the profile's blocks declare under $key, one per line, in
+# profile order and without repeats: the first block to declare a name keeps it.
+# The five lists that are only names — brew, cask, parsers, links, steps — are
+# collected here; apt and mason carry rules of their own and stay explicit below.
+profile_key_entries() {
+  local key="$1"
+  local block entry
+  local -A seen=()
+
+  for block in "${PROFILE_BLOCKS[@]}"; do
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      [[ -n "${seen[$entry]:-}" ]] && continue
+      seen[$entry]=1
+      printf '%s\n' "$entry"
+    done < <(feature_entries "$block" "$key")
+  done
+}
+
 resolve_profile() {
   local profile="$1"
   local -a blocks=()
   local -A apt_owner=() mason_bin=() seen_apt=() seen_mason=()
-  local -A seen_parser=() seen_link=() seen_step=()
-  local -A seen_brew=() seen_cask=()
   local block entry tool bin
 
   PROFILE="$profile"
@@ -625,6 +642,8 @@ resolve_profile() {
     # shellcheck source=/dev/null
     source "$(feature_path "$block")"
 
+    # The first block to claim a package owns it; a second claimant is worth a
+    # warning because the install still works, the declaration is just ambiguous.
     while IFS= read -r entry; do
       [[ -n "$entry" ]] || continue
       if [[ -n "${apt_owner[$entry]:-}" && "${apt_owner[$entry]}" != "$block" ]]; then
@@ -636,20 +655,8 @@ resolve_profile() {
       PROFILE_APT+=("$entry")
     done < <(feature_entries "$block" apt)
 
-    while IFS= read -r entry; do
-      [[ -n "$entry" ]] || continue
-      [[ -n "${seen_brew[$entry]:-}" ]] && continue
-      seen_brew[$entry]=1
-      PROFILE_BREW+=("$entry")
-    done < <(feature_entries "$block" brew)
-
-    while IFS= read -r entry; do
-      [[ -n "$entry" ]] || continue
-      [[ -n "${seen_cask[$entry]:-}" ]] && continue
-      seen_cask[$entry]=1
-      PROFILE_CASKS+=("$entry")
-    done < <(feature_entries "$block" cask)
-
+    # A tool's binary is not always named after the tool, and one tool declared
+    # with two binaries is a bug in the blocks rather than something to resolve.
     while IFS= read -r entry; do
       [[ -n "$entry" ]] || continue
       tool="${entry%%=*}"
@@ -667,28 +674,13 @@ resolve_profile() {
       PROFILE_MASON+=("$tool")
       PROFILE_MASON_BINS+=("$bin")
     done < <(feature_entries "$block" mason)
-
-    while IFS= read -r entry; do
-      [[ -n "$entry" ]] || continue
-      [[ -n "${seen_parser[$entry]:-}" ]] && continue
-      seen_parser[$entry]=1
-      PROFILE_PARSERS+=("$entry")
-    done < <(feature_entries "$block" parsers)
-
-    while IFS= read -r entry; do
-      [[ -n "$entry" ]] || continue
-      [[ -n "${seen_link[$entry]:-}" ]] && continue
-      seen_link[$entry]=1
-      PROFILE_LINKS+=("$entry")
-    done < <(feature_entries "$block" links)
-
-    while IFS= read -r entry; do
-      [[ -n "$entry" ]] || continue
-      [[ -n "${seen_step[$entry]:-}" ]] && continue
-      seen_step[$entry]=1
-      PROFILE_STEPS+=("$entry")
-    done < <(feature_entries "$block" steps)
   done
+
+  mapfile -t PROFILE_BREW < <(profile_key_entries brew)
+  mapfile -t PROFILE_CASKS < <(profile_key_entries cask)
+  mapfile -t PROFILE_PARSERS < <(profile_key_entries parsers)
+  mapfile -t PROFILE_LINKS < <(profile_key_entries links)
+  mapfile -t PROFILE_STEPS < <(profile_key_entries steps)
 
   return 0
 }
