@@ -1,19 +1,15 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
 format = """
-[\ue0b2](bg1)\
+[](fg:surface0)\
 $os\
 $username\
-[\uf054](fg:subtext0 bg:bg1)\
 $hostname\
-[\uf054](fg:subtext0 bg:bg1)\
 $directory\
-[\uf054](fg:subtext0 bg:bg1)\
 $git_branch\
 $git_status\
-[\uf054](fg:subtext0 bg:bg1)\
 $cmd_duration\
-[\ue0b0 ](fg:bg1)\
+[](fg:surface0)\
 $line_break\
 $character"""
 
@@ -21,7 +17,7 @@ palette = 'catppuccin_macchiato'
 
 [os]
 disabled = false
-style = "bg:bg1 fg:teal"
+style = "bg:surface0 fg:teal"
 format = "[ $symbol]($style)"
 
 [os.symbols]
@@ -50,18 +46,18 @@ Void = " "
 
 [username]
 show_always = true
-style_user = "bold bg:bg1 fg:teal"
-style_root = "bold bg:bg1 fg:teal"
+style_user = "bold bg:surface0 fg:teal"
+style_root = "bold bg:surface0 fg:teal"
 format = '[$user ]($style)'
 
 [hostname]
 ssh_symbol = "\ueb01 "
-format = "[ $ssh_symbol$hostname ]($style)"
-style = "bold bg:bg1 fg:lavender"
+format = "[[](fg:subtext0 bg:surface0) $ssh_symbol$hostname ]($style)"
+style = "bold bg:surface0 fg:lavender"
 
 [directory]
-style = "bold bg:bg1 fg:blue"
-format = "[ $path ]($style)"
+style = "bold bg:surface0 fg:blue"
+format = "[[](fg:subtext0 bg:surface0)  $path ]($style)"
 truncation_length = 3
 truncation_symbol = "…/"
 
@@ -74,12 +70,12 @@ truncation_symbol = "…/"
 
 [git_branch]
 symbol = ""
-style = "bg:bg1"
-format = '[[ $symbol $branch ](bold fg:green bg:bg1)]($style)'
+style = "bg:surface0"
+format = '[[[](fg:subtext0 bg:surface0) $symbol $branch ](bold fg:green bg:surface0)]($style)'
 
 [git_status]
-style = "bg:bg1"
-format = '[[($all_status$ahead_behind )](bold fg:green bg:bg1)]($style)'
+style = "bg:surface0"
+format = '[[($all_status$ahead_behind )](bold fg:green bg:surface0)]($style)'
 
 [nodejs]
 symbol = ""
@@ -148,16 +144,16 @@ format = '[[ $symbol( $context) ](fg:crust bg:sapphire)]($style)'
 [time]
 disabled = false
 time_format = "%R"
-style = "bg:bg1"
-format = '[[  $time ](fg:crust bg:bg1)]($style)'
+style = "bg:surface0"
+format = '[[  $time ](fg:crust bg:surface0)]($style)'
 
 # [line_break]
 # disabled = true
 
 [character]
 disabled = false
-success_symbol = '[❯](bold fg:green)'
-error_symbol = '[❯](bold fg:red)'
+success_symbol = '[\$](bold fg:green)'
+error_symbol = '[\$](bold fg:red)'
 vimcmd_symbol = '[❮](bold fg:green)'
 vimcmd_replace_one_symbol = '[❮](bold fg:lavender)'
 vimcmd_replace_symbol = '[❮](bold fg:lavender)'
@@ -166,8 +162,8 @@ vimcmd_visual_symbol = '[❮](bold fg:yellow)'
 [cmd_duration]
 min_time = 1
 show_milliseconds = true
-format = "[  $duration ]($style)"
-style = "bold mauve bg:bg1"
+format = "[[](fg:subtext0 bg:surface0)  $duration ]($style)"
+style = "bold mauve bg:surface0"
 disabled = false
 show_notifications = true
 min_time_to_notify = 45000
@@ -373,4 +369,5 @@ surface0 = "#e0e4e8"
 base = "#fcfcfc"
 mantle = "#fafafa"
 crust = "#f8f9fa"
+
 
