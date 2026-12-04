@@ -115,17 +115,24 @@ editor_bootstrap() {
   log_info "bootstrap: plugins, ${#PROFILE_PARSERS[@]} parsers and ${#PROFILE_MASON[@]} Mason tools"
   log_info "bootstrap: the first run downloads everything; it gives up after $((BOOTSTRAP_TIMEOUT_MS / 60000))m, or $((BOOTSTRAP_STALL_MS / 1000))s without progress"
 
-  if ! "$nvim_bin" --headless \
+  local session_status=0
+  "$nvim_bin" --headless \
     "+Lazy! sync" \
     "+Lazy load mason.nvim" \
     "+MasonInstall ${PROFILE_MASON[*]}" \
     "+luafile $lua_file" \
-    +qa >"$log_file" 2>&1 || ! grep -q '^bootstrap: wait complete' "$log_file"; then
-    log_error "bootstrap: the headless session failed"
-    # The script writes its own diagnosis; every other line is nvim's chatter.
+    +qa >"$log_file" 2>&1 || session_status=$?
+
+  # The script's verdict is the truth, not the exit code: Mason aborts packages
+  # still finalising when nvim quits, which nvim reports as an error even though
+  # everything the wait promised is on disk.
+  if ! grep -q 'bootstrap: wait complete' "$log_file"; then
+    log_error "bootstrap: the headless session failed (exit $session_status)"
+    # The script writes its own diagnosis; the rest is nvim's chatter, and Mason's
+    # progress output has no trailing newline, so the verdict can start mid-line.
     while IFS= read -r line; do
-      if [[ $line == "bootstrap: "* ]]; then
-        log_error "$line"
+      if [[ $line == *"bootstrap: "* ]]; then
+        log_error "bootstrap: ${line##*bootstrap: }"
         reported=1
       fi
     done <"$log_file"
@@ -147,16 +154,19 @@ editor_bootstrap() {
 # Progress is a new parser or binary, or a growing Mason log — one npm install can
 # run for minutes without producing either, and that must not look like a stall.
 write_bootstrap_script() {
-  local dest="$1" bins parsers bin_list parser_list
+  local dest="$1" bins parsers tools bin_list parser_list tool_list
 
   bin_list="$(printf "'%s', " "${PROFILE_MASON_BINS[@]}")"
   parser_list="$(printf "'%s', " "${PROFILE_PARSERS[@]}")"
+  tool_list="$(printf "'%s', " "${PROFILE_MASON[@]}")"
   bins="${bin_list%, }"
   parsers="${parser_list%, }"
+  tools="${tool_list%, }"
 
   cat >"$dest" <<LUA
 local bins = { $bins }
 local parsers = { $parsers }
+local tools = { $tools }
 local mason_bin = '$HOME/.local/share/nvim/mason/bin'
 local parser_dir = vim.fn.stdpath('data') .. '/site/parser'
 local timeout_ms = $BOOTSTRAP_TIMEOUT_MS
@@ -183,6 +193,18 @@ local function log_bytes()
   return total + vim.fn.len(vim.fn.glob(vim.fn.stdpath('data') .. '/lazy/*', false, true))
 end
 
+-- Mason writes the binary before it finalises the package, and aborts unfinished
+-- installs when nvim exits; so a binary on disk is not yet a finished install.
+local function mason_settled()
+  local loaded, registry = pcall(require, 'mason-registry')
+  if not loaded then return true end
+  for _, tool in ipairs(tools) do
+    local known, pkg = pcall(registry.get_package, tool)
+    if known and not pkg:is_installed() then return false end
+  end
+  return true
+end
+
 local total = #bins + #parsers
 local uv = vim.uv or vim.loop
 local last_count, last_bytes = -1, -1
@@ -197,11 +219,11 @@ vim.wait(timeout_ms, function()
     stalled = true
     return true
   end
-  return count == total
+  return count == total and mason_settled()
 end, 1000)
 
-if present() == total then
-  io.stdout:write('bootstrap: wait complete\n')
+if present() == total and mason_settled() then
+  io.stdout:write('\nbootstrap: wait complete\n')
   return
 end
 
@@ -214,7 +236,7 @@ for _, p in ipairs(parsers) do
 end
 local why = stalled and ('stalled for ' .. math.floor(stall_ms / 1000) .. 's')
   or ('timed out after ' .. math.floor(timeout_ms / 60000) .. 'm')
-io.stdout:write(string.format('bootstrap: %s with %d of %d present; missing: %s\n',
+io.stdout:write(string.format('\nbootstrap: %s with %d of %d present; missing: %s\n',
   why, present(), total, table.concat(missing, ' ')))
 vim.cmd('cq')
 LUA
