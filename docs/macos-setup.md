@@ -10,7 +10,13 @@ runs `install-macos.sh`, which is a flag loop over `--profile macos`.
 
 ## Requirements
 
-macOS ships **bash 3.2** at `/usr/bin/bash`, while this machinery needs bash 4 or
+**The repo must live on the machine's own disk.** Not on a VM shared folder, a
+network mount or a removable volume: this installer symlinks repo paths into
+`~/.config` and `$HOME` and runs scripts from the repo, so a path that can
+disappear leaves every config dangling. Run from `~/dotfiles`, cloned inside the
+guest.
+
+**bash 4 or newer.** macOS ships **bash 3.2** at `/usr/bin/bash`, while this machinery needs bash 4 or
 newer (associative arrays, `mapfile`). The installer notices, installs a current
 bash through Homebrew — installing Homebrew first when it is missing — and re-runs
 itself under it. Nothing is installed before that check.
