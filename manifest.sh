@@ -47,6 +47,7 @@ PROFILE_VM=(
   bat
   font
   starship
+  git
 )
 
 # Raspberry Pi OS: the workstation blocks without the .NET SDK.
