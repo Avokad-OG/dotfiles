@@ -60,6 +60,5 @@ PROFILE_PI=(
   bat
   font
   starship
-  tmux
   git
 )
