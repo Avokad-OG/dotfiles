@@ -40,7 +40,9 @@ return {
       servers = {
         roslyn_ls = has_dotnet and {} or false,
         csharp_ls = false,
-        sqls = has(sqls_bin) and { cmd = { sqls_bin } } or false,
+        -- mason = false keeps mason-lspconfig from asking Mason for its Go
+        -- package, which would need a toolchain this repo never installs.
+        sqls = has(sqls_bin) and { mason = false, cmd = { sqls_bin } } or false,
       },
     },
   },
