@@ -16,11 +16,10 @@ The blocks are listed under `PROFILE_PI` in `manifest.sh`:
   first-launch bootstrap of plugins, tree-sitter parsers and Mason tools.
 - **Shell tools** — eza, zoxide, fd-find, fzf, tree, bat with its themes, the
   Meslo Nerd Font and Starship.
-- **Workstation extras** — tmux with TPM, and the git tooling (lazygit,
-  git-delta, the `gh` wrapper).
+- **Git tooling** — lazygit, git-delta and the `gh` wrapper.
 
-It is `regular` **minus the .NET SDK**: 229 MB that an aarch64 board editing no C#
-should not pay for. Machines that need C# take `--profile regular`.
+It is `regular` **minus the .NET SDK** (229 MB an aarch64 board editing no C# should
+not pay for) **and minus tmux**. Machines that need either take `--profile regular`.
 
 ## Arm64 differences to expect
 

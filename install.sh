@@ -53,7 +53,7 @@ describe_profile() {
   case "$1" in
   regular) printf 'editor, shell tools, git/tmux extras and the .NET SDK' ;;
   vm) printf 'the editor and shell tools only, no .NET SDK' ;;
-  pi) printf 'the same as vm plus git/tmux extras, no .NET SDK' ;;
+  pi) printf 'the same as vm plus the git tooling, no .NET SDK' ;;
   *) printf 'a block selection from manifest.sh' ;;
   esac
 }
