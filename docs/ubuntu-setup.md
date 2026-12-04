@@ -1,4 +1,4 @@
-# Ubuntu / Debian Setup (install-ubuntu.sh)
+# Ubuntu / Debian Setup (install-debian.sh)
 
 Setup walkthrough for apt-based systems, written against a headless server
 (Ubuntu 24.04) accessed over SSH/tmux.
@@ -7,13 +7,13 @@ Setup walkthrough for apt-based systems, written against a headless server
 
 ```bash
 git clone <repo-url> ~/dotfiles
-~/dotfiles/install.sh          # auto-detects the OS, runs install-ubuntu.sh
+~/dotfiles/install.sh                        # auto-detects, then asks the profile
 ```
 
 Or run the Ubuntu installer directly:
 
 ```bash
-~/dotfiles/install-ubuntu.sh
+~/dotfiles/install-debian.sh --profile regular
 ```
 
 The script is **idempotent** — safe to run repeatedly. It never overwrites

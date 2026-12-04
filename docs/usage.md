@@ -66,7 +66,7 @@ The installers pull their defaults from `lib.sh` as `${VAR:-default}`, so they
 can be overridden per-run with an environment variable. Inline for one run:
 
 ```bash
-NEOVIM_VERSION=0.12.6 ./install-ubuntu.sh
+NEOVIM_VERSION=0.12.6 ./install-debian.sh
 ```
 
 Or exported before the dispatcher:

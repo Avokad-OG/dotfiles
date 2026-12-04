@@ -1,29 +1,33 @@
 #!/usr/bin/env bash
 # Per-OS dotfiles installer dispatcher.
 #
-# Detects the distro and runs the matching per-OS installer:
-#   install-omarchy.sh Arch / Omarchy OS: keyd + nvim + tmux configs
-#   install-ubuntu.sh   Ubuntu / Debian (apt-based): nvim + tmux configs
-#   install-pi.sh       Raspberry Pi OS 64-bit Trixie/aarch64
+# Detects the distro and runs the matching installer:
+#   install-omarchy.sh  Arch / Omarchy: keyd + nvim + tmux configs
+#   install-debian.sh   Debian family — Ubuntu, Debian, Raspberry Pi OS: one
+#                       script, and the profile decides what it installs
 #   install-macos.sh    macOS: Xcode Command Line Tools + Homebrew
 #
-# Usage: ./install.sh [--profile regular|vm] [other flags pass through]
+# Usage: ./install.sh [--profile regular|vm|pi] [other flags pass through]
 #
-# On Ubuntu/Debian this asks which profile to install when a terminal is
+# On the Debian family this asks which profile to install when a terminal is
 # attached; --profile answers it and keeps the run unattended.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# The accepted profile names are declared next to the profiles themselves, so the
+# prompt cannot drift from what the installer accepts.
+# shellcheck source=manifest.sh
+source "$SCRIPT_DIR/manifest.sh"
+
 # Detect the operating system. Returns one of:
-#   arch | ubuntu | pi | macos | unknown
+#   arch | macos | debian | pi | unknown
 detect_os() {
   if [[ "$(uname -s)" == "Darwin" ]]; then
     echo "macos"
     return 0
   fi
 
-  local os_release
   local os_id
   local os_codename
   # shellcheck disable=SC1091
@@ -38,38 +42,78 @@ detect_os() {
     return 0
   fi
 
-  os_release="${os_id} ${ID_LIKE:-}"
-  case "$os_release" in
-    *arch*) echo "arch" ;;
-    *ubuntu* | *debian*) echo "ubuntu" ;;
-    *) echo "unknown" ;;
+  case "${os_id} ${ID_LIKE:-}" in
+  *arch*) echo "arch" ;;
+  *ubuntu* | *debian* | *raspbian*) echo "debian" ;;
+  *) echo "unknown" ;;
   esac
 }
 
-# Which profile to install. Detecting the OS is reliable; "editor only" versus
-# "everything" is a preference, so that is the one thing worth asking. A piped or
-# unattended run gets the default instead of blocking on a read.
+describe_profile() {
+  case "$1" in
+  regular) printf 'editor, shell tools, git/tmux extras and the .NET SDK' ;;
+  vm) printf 'the editor and shell tools only, no .NET SDK' ;;
+  pi) printf 'the same as vm plus git/tmux extras, no .NET SDK' ;;
+  *) printf 'a block selection from manifest.sh' ;;
+  esac
+}
+
+# Which profile to install. Detecting the OS is reliable; how much to install is a
+# preference, so that is the one thing worth asking. A piped or unattended run gets
+# the default instead of blocking on a read.
 choose_profile() {
+  local default="$1"
+  local name choice raw i
+
   if [[ ! -t 0 ]]; then
-    printf 'regular\n'
+    printf '%s\n' "$default"
     return 0
   fi
 
   printf '\nWhich setup for this machine?\n' >&2
-  printf '  1) regular  editor, shell tools, git/tmux extras and the .NET SDK (default)\n' >&2
-  printf '  2) vm       the editor and shell tools only, no .NET SDK\n' >&2
-  printf 'Choice [1]: ' >&2
+  i=1
+  for name in "${PROFILE_NAMES[@]}"; do
+    if [[ "$name" == "$default" ]]; then
+      printf '  %d) %-8s %s (default)\n' "$i" "$name" "$(describe_profile "$name")" >&2
+    else
+      printf '  %d) %-8s %s\n' "$i" "$name" "$(describe_profile "$name")" >&2
+    fi
+    i=$((i + 1))
+  done
+  printf 'Choice [%s]: ' "$default" >&2
 
-  local choice
   read -r choice || choice=""
-  case "${choice:-1}" in
-  1 | regular) printf 'regular\n' ;;
-  2 | vm) printf 'vm\n' ;;
-  *)
-    printf 'Error: unknown choice: %s\n' "$choice" >&2
+  choice="${choice:-$default}"
+  raw="$choice"
+
+  # A number picks by position; anything else must be a profile name.
+  if [[ "$choice" =~ ^[0-9]+$ ]]; then
+    choice="${PROFILE_NAMES[$((choice - 1))]:-}"
+  fi
+
+  if [[ -z "$choice" || " ${PROFILE_NAMES[*]} " != *" $choice "* ]]; then
+    printf 'Error: unknown choice: %s\n' "$raw" >&2
     return 1
-    ;;
-  esac
+  fi
+
+  printf '%s\n' "$choice"
+}
+
+# One entry point for the whole Debian family; only the default profile differs.
+run_debian_family() {
+  local default="$1"
+  shift
+  local -a args=("$@")
+  local arg profile
+
+  for arg in "$@"; do
+    if [[ "$arg" == --profile || "$arg" == --profile=* ]]; then
+      exec "$SCRIPT_DIR/install-debian.sh" "${args[@]}"
+    fi
+  done
+
+  profile="$(choose_profile "$default")" || exit 1
+  exec "$SCRIPT_DIR/install-debian.sh" "${args[@]}" --profile "$profile"
 }
 
 main() {
@@ -78,33 +122,15 @@ main() {
   echo "Detected OS: $os"
 
   case "$os" in
-    arch)
-      exec "$SCRIPT_DIR/install-omarchy.sh" "$@"
-      ;;
-    macos)
-      exec "$SCRIPT_DIR/install-macos.sh" "$@"
-      ;;
-    pi)
-      exec "$SCRIPT_DIR/install-pi.sh" "$@"
-      ;;
-    ubuntu)
-      local -a args=("$@") profile_given=0
-      local arg
-      for arg in "$@"; do
-        [[ "$arg" == --profile || "$arg" == --profile=* ]] && profile_given=1
-      done
-      if ((!profile_given)); then
-        local profile
-        profile="$(choose_profile)" || exit 1
-        args+=(--profile "$profile")
-      fi
-      exec "$SCRIPT_DIR/install-ubuntu.sh" "${args[@]}"
-      ;;
-    *)
-      echo "Error: unsupported OS ($(. /etc/os-release; echo "${ID:-unknown}"))" >&2
-      echo "Supported: macOS, Raspberry Pi OS Trixie, arch, ubuntu, debian" >&2
-      exit 1
-      ;;
+  arch) exec "$SCRIPT_DIR/install-omarchy.sh" "$@" ;;
+  macos) exec "$SCRIPT_DIR/install-macos.sh" "$@" ;;
+  pi) run_debian_family pi "$@" ;;
+  debian) run_debian_family regular "$@" ;;
+  *)
+    echo "Error: unsupported OS ($(. /etc/os-release; echo "${ID:-unknown}"))" >&2
+    echo "Supported: macOS, Arch/Omarchy, and the Debian family (Ubuntu, Debian, Raspberry Pi OS)" >&2
+    exit 1
+    ;;
   esac
 }
 

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Ubuntu / Debian (apt-based) installer: the user tools and dotfiles this
-# repository provides.
+# Debian-family (apt-based) installer — Ubuntu, Debian and Raspberry Pi OS: the
+# user tools and dotfiles this repository provides. One script for the family;
+# which blocks it installs is the profile, not the filename.
 #
 # Everything installed is declared in manifest.sh; this file parses the flags and
 # runs one profile. No keyd/hypr or other /etc changes are performed, and sudo is
 # requested only when an apt package is actually missing.
 #
 # Idempotent: safe to re-run; existing files are never overwritten.
-# Usage: ./install-ubuntu.sh [--profile regular|vm] [--no-bootstrap] [--check]
+# Usage: ./install-debian.sh [--profile regular|vm|pi] [--no-bootstrap] [--check]
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

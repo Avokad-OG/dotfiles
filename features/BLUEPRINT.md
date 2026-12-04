@@ -137,7 +137,7 @@ failure.
 1. Write `features/<name>.sh`.
 2. Add its name to `PROFILE_REGULAR` and/or `PROFILE_VM` in `manifest.sh`, **in dependency order** —
    array order is execution order.
-3. Run `./install-ubuntu.sh --check --profile <name>`. It validates the manifest and
+3. Run `./install-debian.sh --check --profile <name>`. It validates the manifest and
    prints the resolved footprint without touching anything.
 
 Removing a block is the reverse: delete its line from the manifest, delete the file. If it had rc content,

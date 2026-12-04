@@ -1,34 +1,44 @@
 # Raspberry Pi OS Setup
 
-`install.sh` automatically runs `install-pi.sh` on Raspberry Pi OS 64-bit
-Trixie/aarch64:
+Raspberry Pi OS 64-bit (Trixie/aarch64) is part of the Debian family, so there is
+no separate Pi installer: `install.sh` detects it and defaults to `--profile pi`.
 
 ```bash
-~/dotfiles/install.sh
+~/dotfiles/install.sh                 # detects the Pi, offers the profiles
+~/dotfiles/install-debian.sh --profile pi   # same thing, unattended
 ```
 
-You can also run the installer directly:
+## What the `pi` profile installs
 
-```bash
-~/dotfiles/install-pi.sh
-```
+The blocks are listed under `PROFILE_PI` in `manifest.sh`:
 
-## What it does
+- **Editor** — Neovim 0.12.5 from the arm64 release, the shared config, and the
+  first-launch bootstrap of plugins, tree-sitter parsers and Mason tools.
+- **Shell tools** — eza, zoxide, fd-find, fzf, tree, bat with its themes, the
+  Meslo Nerd Font and Starship.
+- **Workstation extras** — tmux with TPM, and the git tooling (lazygit,
+  git-delta, the `gh` wrapper).
 
-- Updates and upgrades the Debian package index.
-- Installs the development tools, Node.js/npm, Neovim, tmux, git-delta (the
-  `delta` pager), and font prerequisites.
-- Installs the .NET 10 SDK from Microsoft to `~/.dotnet` when it is missing
-  (Mason installs the Roslyn language server itself on first nvim use).
-- Links the shared dotfiles (including `~/.config/git/config`) and installs
-  TPM.
-- Appends a `gh()` wrapper to `~/.bashrc` (routes gh git-credential writes to
-  `~/.config/git/config.local`) and offers to run `gh auth login`.
+It is `regular` **minus the .NET SDK**: 229 MB that an aarch64 board editing no C#
+should not pay for. Machines that need C# take `--profile regular`.
 
-The installer is idempotent: existing files and unrelated symlinks are never
-overwritten. TPM is cloned once to `~/.config/tmux/plugins/tpm`; after the
-first run, reload tmux and press the tmux prefix followed by `Shift-I` to
-install the configured plugins.
+## Arm64 differences to expect
+
+- `sqls` (the SQL language server) publishes x86_64 releases only. The step warns
+  and the editor keeps SQL highlighting without a language server.
+- The Mason tools are downloaded per architecture; anything without an arm64
+  build is compiled on the spot, so the first launch takes longer than on x86_64.
+  The bootstrap gives up after 10 minutes, or 3 minutes without progress — on a
+  slow board raise both with `BOOTSTRAP_TIMEOUT_MS` and `BOOTSTRAP_STALL_MS`.
+- Debian packages `bat` as `batcat`; the shell configuration aliases it.
+
+## Status
+
+The profile is declared and validated, but it has **not** been run on real Pi
+hardware yet: package availability was checked against Debian trixie (all of the
+profile's apt names resolve for arm64) and the release assets for nvim, starship,
+lazygit and the language servers were confirmed, but nothing has been installed on
+a board.
 
 ## After install
 

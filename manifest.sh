@@ -16,9 +16,10 @@
 # is a 229 MB download that a machine editing no C# should not pay for.
 #
 # Profiles differ only by which blocks they list: `vm` is the editor and shell
-# tooling, `regular` adds tmux, git extras and the .NET SDK.
+# tooling, `regular` adds tmux, git extras and the .NET SDK, and `pi` is `regular`
+# without the .NET SDK — a 229 MB download an aarch64 board should not pay for.
 
-PROFILE_NAMES=(regular vm)
+PROFILE_NAMES=(regular vm pi)
 
 PROFILE_REGULAR=(
   neovim
@@ -46,4 +47,19 @@ PROFILE_VM=(
   bat
   font
   starship
+)
+
+# Raspberry Pi OS: the workstation blocks without the .NET SDK.
+PROFILE_PI=(
+  neovim
+  eza
+  zoxide
+  fd-find
+  fzf
+  tree
+  bat
+  font
+  starship
+  tmux
+  git
 )

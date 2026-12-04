@@ -22,12 +22,14 @@ git clone <repo-url> ~/dotfiles
 ~/dotfiles/install.sh     # detects the OS and runs the matching installer
 ```
 
-`install.sh` dispatches to one of `install-arch…/omarchy`, `install-ubuntu.sh`,
-`install-pi.sh`, or `install-macos.sh`. Every installer is **idempotent**: it
-never overwrites an existing path, so re-running is safe.
+`install.sh` dispatches to one of `install-omarchy.sh`, `install-debian.sh`, or
+`install-macos.sh`. One script covers the whole Debian family — Ubuntu, Debian and
+Raspberry Pi OS — and the profile decides what it installs. Every installer is
+**idempotent**: it never overwrites an existing path, so re-running is safe.
 
-On Ubuntu/Debian, `install.sh` asks which profile to install; the answer is passed
-as `--profile`. A virtual machine takes `--profile vm`: the same editor and shell
+On the Debian family, `install.sh` asks which profile to install; the answer is
+passed as `--profile`. A Raspberry Pi takes `--profile pi` and a virtual machine
+`--profile vm`: the same editor and shell
 tooling as the regular profile, per user, without the .NET SDK. See
 **[Virtual machine setup](docs/vm-setup.md)**.
 

@@ -14,7 +14,7 @@ either chosen at the prompt or requested with `--profile vm`.
 
 ```bash
 git clone <repo-url> ~/dotfiles
-~/dotfiles/install-ubuntu.sh --profile vm
+~/dotfiles/install-debian.sh --profile vm
 ```
 
 Options:
@@ -102,7 +102,7 @@ packages are shared with the rest of the system and are left alone.
 
 ## Relationship to the regular profile
 
-There is one Ubuntu/Debian entry point, `install-ubuntu.sh`, and the profile is a
+There is one Debian-family entry point, `install-debian.sh`, and the profile is a
 flag rather than a second script:
 
 - `--profile regular` (default) → `PROFILE_REGULAR`: adds `.NET`, C# tooling, tmux
