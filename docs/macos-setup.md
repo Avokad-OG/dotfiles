@@ -43,26 +43,24 @@ the installer prepares those two first, then hands over to the same
   interpreter is reachable only through `opt/python@3.14/libexec/bin`, which the
   same prelude adds to `PATH`.
 
-## What the `macos` profile installs
+## What is different here
 
-The blocks are listed under `PROFILE_MACOS` in `manifest.sh`. Each block declares
-its Homebrew names beside its apt names, and the platform decides which set runs:
+The contents of the profile are not listed on this page — `--check` prints them. What
+differs from the Linux side is behaviour:
 
-- **Editor** — `neovim` from Homebrew (latest, not pinned), the shared config, and
-  the install-time bootstrap of plugins, parsers and Mason tools.
-- **Shell** — eza, zoxide, fd, fzf, tree, bat with its themes, the Meslo Nerd Font
-  cask, and **Starship** as the prompt in `~/.zshrc`.
-- **zsh plugins** — autosuggestions and syntax highlighting, sourced from the
-  Homebrew prefix in upstream's order.
-- **Workstation** — tmux with TPM, and the git tooling (gh, git-delta, lazygit).
-- **Applications** — kitty, VS Code, 1Password, Logi Options+, Element, UTM,
-  ChatGPT and the Tailscale daemon, in the `macos-apps` block. kitty's tracked
-  config is linked with them.
-- **.NET** — the SDK into `~/.dotnet`, with `DOTNET_ROOT` and `PATH` written to
-  `~/.zshrc` (Mason installs the Roslyn language server itself on first nvim use).
-
-The Brewfile is **generated** at install time from those lists and handed to
-`brew bundle`, so there is one source of truth: the blocks.
+- **Package phase** — one `Brewfile` is **generated** from the profile's blocks at
+  install time and handed to `brew bundle`, so the blocks stay the only source of
+  truth. Casks in that file can prompt for a password, so the run is not fully
+  unattended the first time.
+- **Editor** — installed by Homebrew rather than from a pinned release, so a Mac
+  tracks upstream.
+- **Prompt and plugins** — the shell is zsh, so the prompt init and the plugin
+  sourcing go into `~/.zshrc`, with the plugin scripts read from the Homebrew prefix
+  in the order upstream requires.
+- **.NET** — the SDK goes into `~/.dotnet`, with `DOTNET_ROOT` and `PATH` written to
+  `~/.zshrc`; the language server for C# is installed by the editor on first use.
+- **Graphical applications** — installed as casks, so they land in `/Applications`
+  rather than in `$HOME`, and a linked config for one of them is all the repo does.
 
 ## Status
 
@@ -71,9 +69,9 @@ and the editor bootstrap, and the three defects it exposed — Neovim resolved o
 through the managed install root, Homebrew's prefix missing from `PATH`, and the
 bash re-exec not naming the script — are fixed.
 
-What has not been exercised: a casks-only install that prompts for a password
-(1Password, Logi Options+, UTM), and a from-scratch machine with no Homebrew at all
-(the bootstrap path). Treat those as the next thing to watch rather than as proven.
+What has not been exercised: an install in which a cask asks for a password, and a
+from-scratch machine with no Homebrew at all (the bootstrap path). Treat those as the
+next thing to watch rather than as proven.
 
 ## After install
 

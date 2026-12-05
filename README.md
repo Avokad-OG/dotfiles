@@ -1,66 +1,64 @@
 # dotfiles
 
-Configs and installers for Neovim (LazyVim), tmux, git, Starship, the shell tools
-and — on macOS — kitty plus the graphical apps. Installs on macOS and the Debian
-family (Ubuntu, Debian, Raspberry Pi OS).
+Configs and installers for my machines: the editor, the shell environment and the git
+setup, symlinked into place on macOS and the Debian family (Ubuntu, Debian, Raspberry
+Pi OS). There is no Arch support.
 
-There is no Arch support. `.config/hypr` and `etc/keyd/default.conf` are still
-tracked here as live configs for machines that already have Hyprland and keyd, but
-no installer in this repo places them.
+This page covers what the repo can do and the commands to run. What a given install
+actually contains is not listed here: it changes, and `--check` prints the current
+answer for the machine you are on.
 
-## Supported systems
+## What it does
 
-- [Ubuntu / Debian](docs/ubuntu-setup.md) — `install-debian.sh`, profiles `regular`, `vm`, `pi`
-- [Raspberry Pi OS](docs/pi-setup.md) — the same script, `pi` is chosen automatically on 64-bit Trixie
-- [macOS](docs/macos-setup.md) — `install-macos.sh`, one profile
+- **Symlinks the tracked configs into place.** Editing a file here edits the live
+  config; nothing is copied.
+- **Installs what is missing** through the platform's own package manager, and only
+  what is missing.
+- **Boots the editor once** at the end, so the first real launch is silent instead of
+  downloading plugins and tooling.
+- **Never overwrites what it did not create.** A path that already exists is reported
+  and left alone — that is what makes re-running safe.
+- **Shows its plan first.** `--check` resolves everything a run would do and prints it
+  without touching the machine.
 
 ## Install
 
 ```bash
 git clone <repo-url> ~/dotfiles
-~/dotfiles/install.sh          # detects the OS and runs the matching installer
+~/dotfiles/install.sh --check     # what this machine would get; installs nothing
+~/dotfiles/install.sh             # detects the OS and runs the matching installer
 ```
 
 `install.sh` only dispatches: macOS goes to `install-macos.sh`, the Debian family to
 `install-debian.sh`. On the Debian family it asks which profile to install when a
-terminal is attached — `regular`, `vm` or `pi`, the three that have an apt installer —
-and `--profile` answers the same question.
+terminal is attached; `--profile` answers the same question and keeps the run
+unattended.
 
-| Flag               | Effect                                                                         |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `--profile <name>` | which profile to install; also answers the prompt, so the run stays unattended |
-| `--check`          | validate the manifest, print the resolved footprint, install nothing           |
-| `--no-bootstrap`   | skip the editor bootstrap; the first `nvim` launch then does it itself         |
-| `-h`, `--help`     | usage and the profile list                                                     |
+| Flag               | Effect                                                                  |
+| ------------------ | ----------------------------------------------------------------------- |
+| `--profile <name>` | which profile to install; also answers the prompt                       |
+| `--check`          | resolve the profile and print the plan, install nothing                 |
+| `--no-bootstrap`   | skip the editor bootstrap; the first `nvim` launch then does it instead |
+| `-h`, `--help`     | usage and the profile names                                             |
 
-Run `--check` first on a new machine. It resolves everything the profile would
-install and touches nothing:
-
-```console
-$ ./install-debian.sh --profile vm --check
-[INFO] profile: vm (x86_64)
-profile: vm
-  manager: apt
-  blocks:  neovim eza zoxide fd-find fzf tree bat font starship git
-  neovim           apt 11 brew 6  cask 0  mason 17 parsers 25 links 3  steps 5
-  eza              apt 1  brew 1  cask 0  mason 0  parsers 0  links 1  steps 1
-  …
-  totals:  apt 22  brew 17  cask 1  mason 17  parsers 25  links 6  steps 16
-```
+`--check` prints the resolved plan: the profile, which package manager this platform
+uses, one line per block, and the totals for packages, editor tools, parsers, links
+and steps. Two runs of it are the quickest way to see what a change did.
 
 ## Profiles
 
-A profile is a list of blocks in `manifest.sh`. Blocks are ordered: a block may only
-require one that appears earlier.
+A profile is a named list of blocks in `manifest.sh`. Each block owns one topic — a
+tool, a config, a runtime — and declares its own packages, links and steps, so adding
+or removing something is one line there and no change to any script.
 
-| Profile   | Blocks | For                                                                                              |
-| --------- | ------ | ------------------------------------------------------------------------------------------------ |
-| `regular` | 13     | the full workstation: adds the .NET SDK and C# tooling, tmux with TPM, and the WezTerm config    |
-| `vm`      | 10     | editor and shell tooling plus git: no .NET SDK, no tmux, no WezTerm                              |
-| `pi`      | 10     | the same list as `vm`, named so the dispatcher can report the machine it detected                |
-| `macos`   | 14     | the workstation blocks plus the .NET SDK, tmux, the zsh plugin set and the GUI casks; no WezTerm |
+| Profile   | What it is for                                                                    |
+| --------- | --------------------------------------------------------------------------------- |
+| `regular` | this repo's full set, for a workstation (the Debian-family default)               |
+| `vm`      | a headless VM: the editor and shell environment, without the C# toolchain or tmux |
+| `pi`      | the same selection as `vm`, chosen automatically on 64-bit Raspberry Pi OS        |
+| `macos`   | the desktop selection, including the macOS-only extras                            |
 
-`manifest.sh` is the source of truth for these lists; `--check` prints them resolved.
+`--check --profile <name>` prints what any of them contains right now.
 
 ## What an install runs
 
@@ -70,68 +68,63 @@ require one that appears earlier.
 2. **resolve** — one ordered, de-duplicated package/tool/link/step list per profile.
 3. **packages** — one call, provided by the platform's installer: `apt-get install` on the Debian family, one generated `brew bundle` on macOS.
 4. **links** — every declared repo path symlinked into place; an existing path is never overwritten.
-5. **steps** — each block's own installs, in profile order.
-6. **bootstrap and report** — one headless `nvim` session that installs plugins, parsers and Mason tools, then the resolved footprint with what was done.
+5. **steps** — each block's own work, in profile order.
+6. **bootstrap and report** — one headless editor session that finishes the tooling the config expects, then the report of what was done.
 
-The code that implements this is in the repo root and `lib/`; the contract for a block
-is in [`features/BLUEPRINT.md`](features/BLUEPRINT.md).
+The code is in the repo root and `lib/`; the contract for writing a block is in
+[`features/BLUEPRINT.md`](features/BLUEPRINT.md).
 
 ## After the first run
 
-The installer boots Neovim once at the end, so plugins, tree-sitter parsers and Mason
-tools are already there and the first `nvim` is silent. tmux still needs one
-`prefix + I` for its plugins. Shared post-install steps, reloads, the git config and
-the override variables live in **[Usage](docs/usage.md)**.
+The editor has already been booted, so the first launch should be silent. tmux still
+needs one `prefix + I` for its plugins. Shared post-install steps, reloads, the git
+config and the override variables live in **[Usage](docs/usage.md)**.
 
 ## Updating
 
 ```bash
-cd ~/dotfiles && git pull && ./install.sh --check   # see what changed
-./install.sh                                        # apply; already-installed work is skipped
+cd ~/dotfiles && git pull
+./install.sh --check      # see what changed
+./install.sh              # apply; whatever is already in place is skipped
 ```
 
-Re-running is safe by design: packages already present are skipped, and links already
-pointing at the repo are reported and left alone. The only writes outside `$HOME` are
-packages, through the platform's package manager. When an installer ever replaces a
-path it owns, it moves the old one to `<path>.bak.repo-<epoch>` first.
+Re-running is safe: links already pointing at the repo are reported and left alone,
+and the only writes outside `$HOME` are packages, through the platform's package
+manager. When an installer has to replace something it created earlier, it moves the
+old copy to `<path>.bak.repo-<epoch>` first.
 
 ## What a fresh clone does not include
 
-- `~/.config/git/config.local` — your name, email and credential helper. The tracked
-  git config includes it; create it by hand (see [Usage](docs/usage.md)).
-- Overrides exported in your shell — pins default in `lib.sh`, and `--check` shows the
-  versions a run would use.
-- Anything the installers do not manage: this repo has no uninstaller, and removing a
-  block from a profile does not remove what it already installed.
+- `~/.config/git/config.local` — your identity and credential helper. The tracked git
+  config includes it; create it by hand (see [Usage](docs/usage.md)).
+- Overrides exported in your shell — the defaults live in `lib.sh`, and `--check` shows
+  the versions a run would use.
+- There is no uninstaller, and removing a block from a profile does not remove what an
+  earlier run already installed.
 
 ## Layout
 
 ```text
-install.sh            OS dispatcher
-install-debian.sh     Debian family: flag parsing, apt package phase, one profile
-install-macos.sh      macOS: Xcode + Homebrew preludes, brew package phase, one profile
-manifest.sh           profiles -> blocks (data only)
-lib.sh                version pins, then the list of lib/ files
-lib/                  the library: log, shell, links, packages, manifest, validate, rc, runner
-features/             one file per block: what it installs, links and runs
-features/BLUEPRINT.md how to write a block
-.config/
-├── nvim/             -> ~/.config/nvim            (LazyVim)
-├── tmux/             -> ~/.config/tmux            (tmux.conf)
-├── git/config        -> ~/.config/git/config      (includes untracked config.local)
-├── kitty/            -> ~/.config/kitty           (macOS)
-├── hypr/             -> ~/.config/hypr            (Hyprland; tracked, not installed)
-└── starship.toml     -> ~/.config/starship.toml   (Starship prompt)
-.markdownlint-cli2.jsonc -> ~/.markdownlint-cli2.jsonc
-.prettierrc.json         -> ~/.prettierrc.json
-etc/keyd/default.conf    (keyd remap; tracked, not installed)
-docs/                 usage + one guide per supported system
+install.sh        OS dispatcher
+install-*.sh      one per platform family: flags, package phase, profile
+manifest.sh       profiles -> blocks (data only)
+lib.sh, lib/      version pins, then the library — one concern per file
+features/         one file per block, plus BLUEPRINT.md for writing one
+.config/, etc/    the live configs the installers link into place
+docs/             usage, one guide per supported system, editor keymaps
 ```
+
+`.config/hypr` and `etc/keyd/default.conf` are tracked as live configs for machines
+that already run Hyprland and keyd; no installer here places them.
 
 ## Troubleshooting
 
-- **`unknown profile` / `unknown option`** — the profile list is in `manifest.sh`; `-h` prints it.
-- **`install-macos.sh must be run on macOS`** — the dispatcher should have routed it; run `install-debian.sh` on Linux.
-- **`bad substitution` on macOS** — bash 3.2. The installer detects it, installs a current bash through Homebrew and re-runs itself; nothing is installed before that.
-- **`nvim is not installed; nothing to bootstrap`** — the run used `--no-bootstrap`, or a bootstrap after a manual uninstall. Launch `nvim` once, or re-run without the flag.
-- **`gh is not installed`** — the block's package phase did not run; `--check` shows whether `gh` is in the profile's apt list.
+- **`unknown profile` / `unknown option`** — `-h` prints the names the installers accept.
+- **`unknown choice`** at the prompt — the menu lists the profiles that apply to the
+  platform it detected; `macos` is not one of them on Linux.
+- **`bad substitution` on macOS** — bash 3.2. The installer detects it, installs a
+  current bash through Homebrew and re-runs itself; nothing is installed before that.
+- **Unsupported OS** — the dispatcher prints the distro it found and what it supports;
+  it never guesses.
+- **A later step reports something missing** — run `--check` and compare: the gap
+  between the plan and the machine is the answer.

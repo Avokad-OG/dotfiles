@@ -22,36 +22,24 @@ Flags — `--check`, `--no-bootstrap`, `--profile` — are documented in the
 overwrites a path it did not create. It writes nothing to `/etc`, and asks for
 `sudo` only when an apt package is actually missing.
 
-## What the profile installs
+## What it leaves out
 
-Ten blocks, in execution order: `neovim`, `eza`, `zoxide`, `fd-find`, `fzf`,
-`tree`, `bat`, `font`, `starship`, `git`. `--check` prints the resolved list with
-counts; the paragraphs below say what each kind of entry is for, not how many there
-are, because the numbers move whenever a block changes.
+The .NET SDK and the C# path that depends on it, tmux, and the WezTerm config: none of
+those belong on a VM that is a server. Everything else the repo manages is in the
+profile — `--check` prints the exact contents rather than this page.
 
-**apt** — `git` for lazy.nvim's partial clones, `gcc` to compile parsers, `curl`
-and `unzip` for Mason downloads, `ripgrep` for live grep, the Node and Lua runtimes
-the editor's tooling is built with (`nodejs`, `npm`, `luarocks`, `lua5.4`,
-`liblua5.4-dev`), `python3-venv` for Mason's Python tools, the six shell tools,
-`fontconfig` and `xz-utils` for the font, and the git tooling (`gh`, `lazygit`,
-`git-delta`).
+## Where it puts things
 
-**Mason tools and tree-sitter parsers** — installed by one headless session after
-every other step, so the first interactive launch has nothing to download.
+Nothing outside the repo is written except under `$HOME`:
 
-**Links** — `~/.config/nvim`, `~/.config/starship.toml`,
-`~/.config/eza/theme.yml`, `~/.config/git/config`, `~/.markdownlint-cli2.jsonc`,
-`~/.prettierrc.json`.
+- the editor's own release under `~/.local/opt`, with a symlink into `~/.local/bin`;
+- its plugins, parsers and tool binaries under `~/.local/share`;
+- one marked region per block in `~/.bashrc` for the paths, the prompt init and the
+  aliases that block owns, plus the `gh()` wrapper that keeps credentials out of the
+  tracked git config.
 
-**Files outside the repo** — the latest Neovim release from the official tarball in
-`~/.local/opt/nvim-linux-<arch>`, symlinked to `~/.local/bin/nvim`; the Meslo LGM
-Nerd Font; Starship from its release tarball in `~/.local/bin`; the four Catppuccin
-bat themes in bat's own config directory.
-
-**Shell rc** — one marked region per block in `~/.bashrc`: the LuaRocks PATH, the
-Starship init, the aliases each shell tool owns, and the `gh()` wrapper that keeps
-credentials out of the tracked git config. Every alias group is guarded with
-`command -v`, so a tool that is missing simply does not alias anything.
+Every alias group is guarded with `command -v`, so a tool that is not installed simply
+does not alias anything. The marked regions are what the removal steps below delete.
 
 ## Why this is not "minimal"
 

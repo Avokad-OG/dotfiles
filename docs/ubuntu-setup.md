@@ -24,20 +24,23 @@ that are actually missing, so `sudo` is requested only when something has to be
 installed. Package names live in the blocks, next to their Homebrew equivalents;
 `--check` prints the resolved list for a profile before anything runs.
 
-Traps worth knowing, all encoded in the profile's apt list:
+Traps that show up as symptoms rather than messages, each one a package the profile
+is responsible for having installed:
 
-- **`python3-venv`** — Mason installs its PyPI tools (`xmlformatter`) in a virtualenv,
-  and `ensurepip` ships in `python3-venv`, not in base `python3`. Without it the tool
-  silently fails to install and the file type has no formatter.
-- **`unzip`** — Mason's `.zip` assets (`stylua`, `lemminx`, `shfmt`) need it during the
-  bootstrap, so it is installed up front rather than discovered mid-run.
-- **`git-delta`** — provides the `delta` pager that the tracked git config names as
-  `core.pager`; without it every `git diff` errors.
-- **`lua5.4`, `liblua5.4-dev`, `luarocks`** — `luacheck` is built by LuaRocks, not by
-  Mason. The interpreter package matters: `liblua5.4-dev` alone provides headers and
-  the shared object but no `lua5.4` binary, and LuaRocks then fails looking for it.
+- **A PyPI-hosted editor tool installs, then does nothing.** Those install into a
+  virtualenv, and `ensurepip` is not in base `python3` on Debian's packaging — without
+  the venv support package the install fails quietly and the file type has no tool.
+- **A tool whose release is a `.zip` fails during the bootstrap.** The archiver is
+  needed before the editor runs, so the profile installs it up front rather than
+  discovering it mid-run.
+- **`git diff` errors while the rest of git works.** The tracked git config names a
+  pager binary; if the profile did not install it, every diff fails.
+- **A Lua build fails looking for the interpreter.** Development headers provide the
+  library and the `.so` but not the `lua<version>` binary, and the build tool then
+  fails with an error about the interpreter, not about the headers.
 
-Nothing here writes to `/etc`, and `sudo` is used for packages only.
+All of them appear in `--check`'s resolved list. Nothing here writes to `/etc`, and
+`sudo` is used for packages only.
 
 ## Prompt
 
