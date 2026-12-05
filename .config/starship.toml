@@ -51,6 +51,7 @@ style_root = "bold bg:surface0 fg:teal"
 format = '[$user ]($style)'
 
 [hostname]
+ssh_only = false
 ssh_symbol = "\ueb01 "
 format = "[[](fg:subtext0 bg:surface0) $ssh_symbol$hostname ]($style)"
 style = "bold bg:surface0 fg:lavender"
