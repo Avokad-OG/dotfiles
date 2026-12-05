@@ -22,9 +22,10 @@ These run once, on every new machine:
    Mason installs the LSPs, linters and formatters from the profile's tool list.
    Starting `nvim` afterwards should therefore be silent. If the run used
    `--no-bootstrap`, the first launch does that work instead.
-   - `luacheck` is not installed by Mason: macOS gets it from Homebrew (it is in
-     the block's brew list), and the Debian family builds it with LuaRocks against
-     the pinned Lua. The nvim config puts its binary directory on `PATH`.
+   - Tools the platform packages itself (rather than the editor's own tool manager)
+     are not visible in `:Mason` and are not updated by it, even though the config
+     uses them. If one of them is missing, `--check` shows what the profile declares
+     and the OS guide explains how that platform builds it.
 2. **tmux / TPM** — reload the config (`prefix + q` does this via the
    `reload` binding) and press `prefix + I` (capital I) once to install the
    TPM plugins configured in `.config/tmux/tmux.conf`.
@@ -51,9 +52,9 @@ the tracked config includes it. Typical contents:
   helper = !gh auth git-credential
 ```
 
-That file is intentionally **not** tracked. `git-delta` (the `delta` pager
-binary) is installed by every installer: Homebrew on macOS, the `git-delta`
-apt package on Ubuntu/Pi.
+That file is intentionally **not** tracked. The `delta` pager that the tracked
+config names as `core.pager` is installed by the installers; if `git diff` errors on a
+fresh machine, that is the piece to look at.
 
 Every installer appends a `gh()` wrapper to your shell rc so `gh auth login`
 and `gh auth setup-git` write git credentials into `config.local` (via

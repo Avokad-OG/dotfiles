@@ -38,10 +38,10 @@ the installer prepares those two first, then hands over to the same
   what this repo installs, and upgrading the rest of the machine is not a
   dotfile's job. The prelude also puts Homebrew's prefix on `PATH` for the rest of
   the run: a shell started before Homebrew existed reaches `brew` through its
-  absolute path while `gh`, `bat` and `nvim` stay invisible, so every step that
-  shells out to a formula would fail to find it. `python@3.14` is keg-only, so its
-  interpreter is reachable only through `opt/python@3.14/libexec/bin`, which the
-  same prelude adds to `PATH`.
+  absolute path while a formula's own binaries stay invisible, so every step that
+  shells out to one would fail to find it. The versioned Python keg Homebrew provides
+  is keg-only, so its interpreter is reachable only through its
+  `opt/<formula>/libexec/bin` directory, which the same prelude adds to `PATH`.
 
 ## What is different here
 

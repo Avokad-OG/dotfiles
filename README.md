@@ -45,6 +45,13 @@ unattended.
 uses, one line per block, and the totals for packages, editor tools, parsers, links
 and steps. Two runs of it are the quickest way to see what a change did.
 
+## What gets installed
+
+[`manifest.sh`](manifest.sh) is the answer. It holds one list per profile, each naming
+the blocks that profile contains, and each block in `features/` declares its own
+packages, links and steps. Nothing on this page restates those lists — read the file,
+or run `--check` to see a profile resolved for the machine you are on.
+
 ## Profiles
 
 A profile is a named list of blocks in `manifest.sh`. Each block owns one topic — a

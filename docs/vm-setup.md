@@ -43,11 +43,10 @@ does not alias anything. The marked regions are what the removal steps below del
 
 ## Why this is not "minimal"
 
-The name is historical. The profile installs a complete editor: Node, Lua and
-Python are present because the editor's own tooling needs them. What it leaves
-out is the `.NET` SDK — 229 MB — and with it the C# path: `csharpier` and
-`roslyn_ls` stay off because the config only wires a tool when its runtime is on
-`PATH`.
+The name is historical. It is a complete editor: the runtimes the editor's own
+tooling builds against are part of the profile for that reason. What it leaves out is
+the .NET SDK, and with it the C# path — the formatter and the C# language server stay
+off because the config only wires a tool when its runtime is on `PATH`.
 
 ## Bootstrap
 
@@ -56,8 +55,8 @@ single headless session that runs `Lazy! sync`, loads `mason.nvim`, calls
 `MasonInstall` with the profile's tool list, and waits until every binary and
 parser file exists.
 
-- **Parsers are the promise.** If any of the 25 is missing, the run fails with
-  exit 1 and names the missing parsers.
+- **Parsers are the promise.** If any parser the profile declares is missing, the run
+  fails with exit 1 and names it.
 - **Mason tools are best effort.** A missing binary is reported as a warning with
   the `:MasonInstall` line to fix it, because a tool can fail for reasons outside
   the installer.

@@ -11,8 +11,8 @@ no separate Pi installer: `install.sh` detects it and defaults to `--profile pi`
 ## What the profile is for
 
 Today `pi` lists the same blocks as `--profile vm`: a workstation selection without
-the .NET SDK (229 MB an aarch64 board editing no C# should not pay for), without tmux
-and without the WezTerm config. It exists as its own name so the dispatcher can report
+the .NET SDK — which an aarch64 board editing no C# should not pay for — and without
+tmux and the WezTerm config. It exists as its own name so the dispatcher can report
 the machine it detected. Machines that need the rest take `--profile regular`.
 
 `--check` prints the profile's current contents; nothing here enumerates them.
@@ -24,8 +24,9 @@ the machine it detected. Machines that need the rest take `--profile regular`.
 - The Mason tools are downloaded per architecture; anything without an arm64
   build is compiled on the spot, so the install-time bootstrap takes longer than on
   x86_64.
-  The bootstrap gives up after 10 minutes, or 3 minutes without progress — on a
-  slow board raise both with `BOOTSTRAP_TIMEOUT_MS` and `BOOTSTRAP_STALL_MS`.
+  The bootstrap gives up after its time limit, or sooner if it stops making
+  progress; on a slow board raise both with `BOOTSTRAP_TIMEOUT_MS` and
+  `BOOTSTRAP_STALL_MS`.
 - Debian packages `bat` as `batcat`; the shell configuration aliases it.
 
 ## Status

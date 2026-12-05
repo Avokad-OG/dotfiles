@@ -44,11 +44,10 @@ All of them appear in `--check`'s resolved list. Nothing here writes to `/etc`, 
 
 ## Prompt
 
-The login shell stays bash, so the prompt is **Starship**: the block installs the
-release binary into `~/.local/bin` when missing and appends
-`eval "$(starship init bash)"` to `~/.bashrc`. The style is the tracked
-`.config/starship.toml`, symlinked into `~/.config/starship.toml` — edit the repo
-file and commit. To start from a preset instead:
+The login shell stays bash, so the prompt is **Starship**, with its init line
+appended to `~/.bashrc`. The style is the tracked `.config/starship.toml`, symlinked
+into `~/.config/starship.toml` — edit the repo file and commit. To start from a preset
+instead:
 
 ```bash
 cd ~/dotfiles

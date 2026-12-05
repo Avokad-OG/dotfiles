@@ -24,9 +24,11 @@ them. No test suite or CI exists: run the checks under "Verify before finishing"
 ## Verify before finishing
 
 - Every changed or added `*.sh` must pass `bash -n`:
+
   ```sh
   for f in $(git ls-files '*.sh'); do bash -n "$f" || exit 1; done
   ```
+
 - Lint each changed file with the tool that config uses, when installed:
   `shellcheck` on `*.sh`; `luacheck` + `stylua` (2-space, 120 —
   `.config/nvim/stylua.toml`) on `.config/nvim` Lua; `markdownlint-cli2
