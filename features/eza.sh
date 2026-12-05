@@ -17,6 +17,8 @@ eza_rc() {
   append_rc_text eza "$rc_file" <<'EOF'
 # eza replaces ls, and reads a theme file instead of LS_COLORS.
 if command -v eza >/dev/null 2>&1; then
+  export EZA_CONFIG_DIR="$HOME/.config/eza"
+
   alias ls='eza -lh --group-directories-first --icons=auto'
   alias lsa='eza -alh --group-directories-first --icons=auto'
   alias lt='eza --tree --level=2 --long --icons --git'
