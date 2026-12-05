@@ -1,10 +1,11 @@
 # AGENTS.md
 
 Editing rules for this dotfiles repo. Configs in `.config/` and `etc/` are
-symlinked onto the user's machines, so edits there are live — and edits here
-must stay valid on every supported OS (macOS, Ubuntu/Debian, Raspberry Pi OS
-Trixie). No test suite or CI exists: run the checks under
-"Verify before finishing".
+symlinked onto the user's machines by the installers, so edits there are live — and
+edits here must stay valid on every supported OS (macOS, Ubuntu/Debian, Raspberry Pi
+OS Trixie). `.config/hypr` and `etc/keyd/default.conf` are tracked as live configs for
+machines that already run Hyprland and keyd; nothing in this repo installs or links
+them. No test suite or CI exists: run the checks under "Verify before finishing".
 
 ## Working rules
 

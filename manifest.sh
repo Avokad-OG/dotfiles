@@ -15,9 +15,10 @@
 # with — is in `neovim`. `neovim-dotnet` is separate only because the .NET SDK
 # is a 229 MB download that a machine editing no C# should not pay for.
 #
-# Profiles differ only by which blocks they list: `vm` is the editor and shell
-# tooling, `regular` adds tmux, git extras and the .NET SDK, and `pi` is `regular`
-# without the .NET SDK — a 229 MB download an aarch64 board should not pay for.
+# Profiles differ only by which blocks they list: `vm` is the editor, the shell tools
+# and the git tooling; `regular` adds tmux, the WezTerm config and the .NET SDK; `pi`
+# lists the same blocks as `vm` today, and exists so the dispatcher can name the
+# machine it detected — a 229 MB SDK is not something an aarch64 board pays for.
 #
 # `macos` has its own list rather than reusing one: it adds the zsh plugin set and
 # the graphical applications, and its prompt is Starship instead of Powerlevel10k.
@@ -25,6 +26,11 @@
 # decides which set is installed.
 
 PROFILE_NAMES=(regular vm pi macos)
+
+# Which of those an entry point may offer. The dispatcher asks only about the family it
+# detected, so a Debian host is never offered the macOS block list.
+DEBIAN_PROFILES=(regular vm pi)
+MACOS_PROFILES=(macos)
 
 PROFILE_REGULAR=(
   neovim

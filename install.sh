@@ -49,9 +49,9 @@ detect_os() {
 
 describe_profile() {
   case "$1" in
-  regular) printf 'editor, shell tools, git/tmux extras and the .NET SDK' ;;
-  vm) printf 'the editor and shell tools only, no .NET SDK' ;;
-  pi) printf 'the same as vm plus the git tooling, no .NET SDK' ;;
+  regular) printf 'editor, shell tools, git tooling, tmux, WezTerm and the .NET SDK' ;;
+  vm) printf 'editor, shell tools and git tooling; no .NET SDK, no tmux' ;;
+  pi) printf 'the same block list as vm, on a Raspberry Pi' ;;
   *) printf 'a block selection from manifest.sh' ;;
   esac
 }
@@ -59,8 +59,12 @@ describe_profile() {
 # Which profile to install. Detecting the OS is reliable; how much to install is a
 # preference, so that is the one thing worth asking. A piped or unattended run gets
 # the default instead of blocking on a read.
+# choose_profile <default> <allowed profile...> — the allowed list comes from
+# manifest.sh, so the prompt cannot offer a profile this platform has no installer for.
 choose_profile() {
   local default="$1"
+  shift
+  local -a allowed=("$@")
   local name choice raw i
 
   if [[ ! -t 0 ]]; then
@@ -70,7 +74,7 @@ choose_profile() {
 
   printf '\nWhich setup for this machine?\n' >&2
   i=1
-  for name in "${PROFILE_NAMES[@]}"; do
+  for name in "${allowed[@]}"; do
     if [[ "$name" == "$default" ]]; then
       printf '  %d) %-8s %s (default)\n' "$i" "$name" "$(describe_profile "$name")" >&2
     else
@@ -86,10 +90,10 @@ choose_profile() {
 
   # A number picks by position; anything else must be a profile name.
   if [[ "$choice" =~ ^[0-9]+$ ]]; then
-    choice="${PROFILE_NAMES[$((choice - 1))]:-}"
+    choice="${allowed[$((choice - 1))]:-}"
   fi
 
-  if [[ -z "$choice" || " ${PROFILE_NAMES[*]} " != *" $choice "* ]]; then
+  if [[ -z "$choice" || " ${allowed[*]} " != *" $choice "* ]]; then
     printf 'Error: unknown choice: %s\n' "$raw" >&2
     return 1
   fi
@@ -110,7 +114,7 @@ run_debian_family() {
     fi
   done
 
-  profile="$(choose_profile "$default")" || exit 1
+  profile="$(choose_profile "$default" "${DEBIAN_PROFILES[@]}")" || exit 1
   exec "$SCRIPT_DIR/install-debian.sh" "${args[@]}" --profile "$profile"
 }
 

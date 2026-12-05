@@ -39,7 +39,9 @@ the installer prepares those two first, then hands over to the same
   dotfile's job. The prelude also puts Homebrew's prefix on `PATH` for the rest of
   the run: a shell started before Homebrew existed reaches `brew` through its
   absolute path while `gh`, `bat` and `nvim` stay invisible, so every step that
-  shells out to a formula would fail to find it.
+  shells out to a formula would fail to find it. `python@3.14` is keg-only, so its
+  interpreter is reachable only through `opt/python@3.14/libexec/bin`, which the
+  same prelude adds to `PATH`.
 
 ## What the `macos` profile installs
 
@@ -62,23 +64,16 @@ its Homebrew names beside its apt names, and the platform decides which set runs
 The Brewfile is **generated** at install time from those lists and handed to
 `brew bundle`, so there is one source of truth: the blocks.
 
-## What changed from the old installer
-
-- Powerlevel10k is gone; the prompt is Starship, the same as Linux.
-- Neovim comes from Homebrew instead of the pinned release, so a Mac tracks
-  upstream.
-- `brew update && brew upgrade` is gone.
-- First launch no longer installs anything: the bootstrap runs at install time.
-- Dropped from the machine's footprint, deliberately: `wget` and `nvm` — nothing
-  in the blocks calls them. Python stays, at the versioned keg `python@3.14`,
-  because Homebrew has no unversioned `python` formula.
-
 ## Status
 
-The profile resolves and its package lists are proven, but **nothing here has run
-on a Mac**: it was developed on Linux, where the macOS branch is exercised with a
-stubbed `uname` and a stubbed `brew` — the generated Brewfile is checked, `brew
-bundle` is not. Treat the first real run as the test.
+It runs on Apple Silicon: the first real run completed the package phase, the links
+and the editor bootstrap, and the three defects it exposed — Neovim resolved only
+through the managed install root, Homebrew's prefix missing from `PATH`, and the
+bash re-exec not naming the script — are fixed.
+
+What has not been exercised: a casks-only install that prompts for a password
+(1Password, Logi Options+, UTM), and a from-scratch machine with no Homebrew at all
+(the bootstrap path). Treat those as the next thing to watch rather than as proven.
 
 ## After install
 

@@ -1,9 +1,10 @@
 # Usage
 
 Steps and options that apply to most setups after the OS installer has run.
-Per-OS installer behavior and machine-specific notes live in the individual
-OS guides ([Ubuntu](ubuntu-setup.md), [Pi](pi-setup.md),
-[macOS](macos-setup.md)) — this page covers what is shared.
+Installer flags (`--profile`, `--check`, `--no-bootstrap`) and the profile lists are
+in the [README](../README.md); per-OS behavior lives in the individual OS guides
+([Ubuntu](ubuntu-setup.md), [Pi](pi-setup.md), [macOS](macos-setup.md)). This page
+covers what is shared.
 
 ## Shell requirement
 
@@ -21,10 +22,9 @@ These run once, on every new machine:
    Mason installs the LSPs, linters and formatters from the profile's tool list.
    Starting `nvim` afterwards should therefore be silent. If the run used
    `--no-bootstrap`, the first launch does that work instead.
-   - `luacheck` is **not** installed by Mason (its Mason build is
-     incompatible with Lua 5.5); it is installed by the per-OS installer
-     (Homebrew on macOS, LuaRocks on Linux) and the nvim config puts its
-     binary dir on PATH.
+   - `luacheck` is not installed by Mason: macOS gets it from Homebrew (it is in
+     the block's brew list), and the Debian family builds it with LuaRocks against
+     the pinned Lua. The nvim config puts its binary directory on `PATH`.
 2. **tmux / TPM** — reload the config (`prefix + q` does this via the
    `reload` binding) and press `prefix + I` (capital I) once to install the
    TPM plugins configured in `.config/tmux/tmux.conf`.
@@ -45,10 +45,10 @@ the tracked config includes it. Typical contents:
 
 ```ini
 [user]
-	name = Your Name
-	email = you@example.com
+  name = Your Name
+  email = you@example.com
 [credential "https://github.com"]
-	helper = !gh auth git-credential
+  helper = !gh auth git-credential
 ```
 
 That file is intentionally **not** tracked. `git-delta` (the `delta` pager
@@ -86,18 +86,22 @@ export NEOVIM_INSTALL_ROOT="$HOME/.local/opt"
 
 Supported overrides (defaults live in `lib.sh`):
 
-| Variable                 | Default                         | Used for                                        |
-| ------------------------ | ------------------------------- | ----------------------------------------------- |
-| `DOTNET_DIR`             | `~/.dotnet`                     | .NET SDK installation directory                 |
-| `DOTNET_VERSION`         | `10.0.404`                      | .NET SDK version (macOS, Ubuntu, Pi)            |
-| `LUA_VERSION`            | `5.4`                           | Lua for `luacheck` (Linux)                      |
-| `LUA_ROCKS_BIN`          | `~/.luarocks/bin`               | luacheck install dir (Linux)                    |
-| `NEOVIM_VERSION`         | `latest`                        | Neovim release to install; `0.12.5` pins one (Debian family) |
-| `NEOVIM_INSTALL_ROOT`    | `~/.local/opt`                  | Neovim install dir, per user (Ubuntu, Pi)       |
-| `NERD_FONT_URL`          | Official Meslo LG archive       | Nerd Font download URL                          |
-| `DOTNET_INSTALLER_URL`   | Microsoft installer script      | .NET install script URL                         |
-| `HOMEBREW_INSTALLER_URL` | Homebrew install script         | Homebrew installer URL (macOS)                  |
-| `TPM_REPOSITORY`         | Official TPM repo               | TPM Git repository                              |
+| Variable                 | Default                    | Used for                                                     |
+| ------------------------ | -------------------------- | ------------------------------------------------------------ |
+| `DOTNET_DIR`             | `~/.dotnet`                | .NET SDK installation directory                              |
+| `DOTNET_VERSION`         | `10.0.404`                 | .NET SDK version (profiles with the .NET block)              |
+| `LUA_VERSION`            | `5.4`                      | Lua for `luacheck` (Linux)                                   |
+| `LUA_ROCKS_BIN`          | `~/.luarocks/bin`          | luacheck install dir (Linux)                                 |
+| `NEOVIM_VERSION`         | `latest`                   | Neovim release to install; `0.12.5` pins one (Debian family) |
+| `NEOVIM_INSTALL_ROOT`    | `~/.local/opt`             | Neovim install dir, per user (Debian family)                 |
+| `SQLS_VERSION`           | `0.2.48`                   | `sqls` SQL language server (x86_64 assets only)              |
+| `CSHARPIER_VERSION`      | `1.2.6`                    | csharpier, the C# formatter                                  |
+| `BOOTSTRAP_TIMEOUT_MS`   | `600000`                   | hard cap on the install-time editor bootstrap                |
+| `BOOTSTRAP_STALL_MS`     | `180000`                   | give up when the bootstrap stops making progress             |
+| `NERD_FONT_URL`          | Official Meslo LG archive  | Nerd Font download URL                                       |
+| `DOTNET_INSTALLER_URL`   | Microsoft installer script | .NET install script URL                                      |
+| `HOMEBREW_INSTALLER_URL` | Homebrew install script    | Homebrew installer URL (macOS)                               |
+| `TPM_REPOSITORY`         | Official TPM repo          | TPM Git repository                                           |
 
 Only override download URLs when you trust the source. If you change
 `DOTNET_DIR`, also update Neovim's `DOTNET_ROOT` configuration

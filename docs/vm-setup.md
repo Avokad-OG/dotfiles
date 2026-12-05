@@ -17,43 +17,41 @@ git clone <repo-url> ~/dotfiles
 ~/dotfiles/install-debian.sh --profile vm
 ```
 
-Options:
-
-- `--check` — validate the manifest and print the resolved footprint. Touches
-  nothing, needs no `sudo`.
-- `--no-bootstrap` — install everything except the editor's plugins, parsers and
-  Mason tools. The first interactive `nvim` launch then does that work itself.
-
-The run is **idempotent**: re-running reports what is already in place and never
+Flags — `--check`, `--no-bootstrap`, `--profile` — are documented in the
+[README](../README.md). The run is **idempotent**: re-running reports what is already in place and never
 overwrites a path it did not create. It writes nothing to `/etc`, and asks for
 `sudo` only when an apt package is actually missing.
 
 ## What the profile installs
 
-Nine blocks, in execution order: `neovim`, `eza`, `zoxide`, `fd-find`, `fzf`,
-`tree`, `bat`, `font`, `starship`.
+Ten blocks, in execution order: `neovim`, `eza`, `zoxide`, `fd-find`, `fzf`,
+`tree`, `bat`, `font`, `starship`, `git`. `--check` prints the resolved list with
+counts; the paragraphs below say what each kind of entry is for, not how many there
+are, because the numbers move whenever a block changes.
 
-**apt** (19 packages) — `git` for lazy.nvim's partial clones, `gcc` to compile
-parsers, `curl` and `unzip` for Mason downloads, `ripgrep` for live grep, the
-Node and Lua runtimes the editor's tooling is built with (`nodejs`, `npm`,
-`luarocks`, `lua5.4`, `liblua5.4-dev`), `python3-venv` for Mason's Python tools,
-the six shell tools, `fontconfig` and `xz-utils` for the font.
+**apt** — `git` for lazy.nvim's partial clones, `gcc` to compile parsers, `curl`
+and `unzip` for Mason downloads, `ripgrep` for live grep, the Node and Lua runtimes
+the editor's tooling is built with (`nodejs`, `npm`, `luarocks`, `lua5.4`,
+`liblua5.4-dev`), `python3-venv` for Mason's Python tools, the six shell tools,
+`fontconfig` and `xz-utils` for the font, and the git tooling (`gh`, `lazygit`,
+`git-delta`).
 
-**Mason** (17 tools) and **tree-sitter** (25 parsers) — installed by one headless
-session after every other step, so the first interactive launch has nothing to
-download.
+**Mason tools and tree-sitter parsers** — installed by one headless session after
+every other step, so the first interactive launch has nothing to download.
 
-**Links** (5) — `~/.config/nvim`, `~/.config/starship.toml`,
-`~/.config/eza/theme.yml`, `~/.markdownlint-cli2.jsonc`, `~/.prettierrc.json`.
+**Links** — `~/.config/nvim`, `~/.config/starship.toml`,
+`~/.config/eza/theme.yml`, `~/.config/git/config`, `~/.markdownlint-cli2.jsonc`,
+`~/.prettierrc.json`.
 
 **Files outside the repo** — the latest Neovim release from the official tarball in
 `~/.local/opt/nvim-linux-<arch>`, symlinked to `~/.local/bin/nvim`; the Meslo LGM
-Nerd Font; Starship 1.27.0 from its release tarball in `~/.local/bin`; the four
-Catppuccin bat themes in bat's own config directory.
+Nerd Font; Starship from its release tarball in `~/.local/bin`; the four Catppuccin
+bat themes in bat's own config directory.
 
 **Shell rc** — one marked region per block in `~/.bashrc`: the LuaRocks PATH, the
-Starship init, and the aliases each shell tool owns. Every alias group is guarded
-with `command -v`, so a tool that is missing simply does not alias anything.
+Starship init, the aliases each shell tool owns, and the `gh()` wrapper that keeps
+credentials out of the tracked git config. Every alias group is guarded with
+`command -v`, so a tool that is missing simply does not alias anything.
 
 ## Why this is not "minimal"
 
@@ -79,12 +77,15 @@ parser file exists.
 ## Verify
 
 ```bash
-~/.local/bin/nvim --version                      # NVIM v0.12.x (upstream latest)
-ls ~/.local/share/nvim/site/parser/*.so | wc -l  # 25 or more
-ls ~/.local/share/nvim/mason/bin | wc -l         # 18
-~/.local/bin/starship --version                  # starship 1.27.0
+~/.local/bin/nvim --version                      # the release NEOVIM_VERSION resolved to
+ls ~/.local/share/nvim/site/parser/*.so | wc -l  # the parsers count --check printed
+ls ~/.local/share/nvim/mason/bin | wc -l         # the mason count --check printed
+~/.local/bin/starship --version                  # prints its own version
 ~/.local/bin/nvim --headless +qa                 # silent
 ```
+
+Compare the two `wc -l` lines against the `totals:` line `--check` printed for this
+profile, not against this document.
 
 Inside Neovim: `:checkhealth`, `:Mason`, `:TSInstall`. A second run of the
 installer should print `… already …` for every step and download nothing.
@@ -105,9 +106,9 @@ packages are shared with the rest of the system and are left alone.
 There is one Debian-family entry point, `install-debian.sh`, and the profile is a
 flag rather than a second script:
 
-- `--profile regular` (default) → `PROFILE_REGULAR`: adds `.NET`, C# tooling, tmux
-  with TPM, git tooling and the WezTerm config.
-- `--profile vm` → `PROFILE_VM`: the same editor and shell tooling, no `.NET`.
+- `--profile regular` (default) → adds the .NET SDK with C# tooling, tmux with TPM,
+  and the WezTerm config.
+- `--profile vm` → the same editor, shell and git tooling without those three.
 
 Adding or removing a tool means editing `manifest.sh` — never these scripts. The
 contract for a block is in [`features/BLUEPRINT.md`](../features/BLUEPRINT.md).
