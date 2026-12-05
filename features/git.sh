@@ -16,6 +16,7 @@ feature_git_brew=(
 
 feature_git_links=(
   ".config/git/config|$HOME/.config/git/config"
+  ".config/lazygit|$HOME/.config/lazygit"
 )
 
 # Offer to log into GitHub now. When confirmed, run `gh auth login` with
@@ -59,7 +60,7 @@ alias gr='git reflog'
 alias gsw='git switch'
 
 if command -v lazygit >/dev/null 2>&1; then
-  alias gg='lazygit'
+  alias gg='lazygit --use-config-file="$HOME/.config/lazygit/config.yml"'
 fi
 EOF
 }
