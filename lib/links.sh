@@ -48,11 +48,6 @@ link() {
   log_ok "linked: $dst -> $src$suffix"
 }
 
-# The escalating form under the name the Arch installer still calls it by.
-link_system() {
-  link "$1" "$2" system
-}
-
 # Link every declared repo path into place. Destinations are absolute: they are
 # expanded when the block is sourced.
 feature_apply_links() {

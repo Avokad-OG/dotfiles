@@ -1,77 +1,137 @@
 # dotfiles
 
-Personal dotfiles and installer scripts for Neovim (LazyVim), tmux, kitty,
-Hyprland, Starship, git, and keyd, designed to be installed side-by-side on my
-machines: macOS, Ubuntu/Debian, Raspberry Pi OS (Trixie/aarch64), and
-Arch/Omarchy.
+Configs and installers for my machines: the editor, the shell environment and the git
+setup, symlinked into place on macOS and the Debian family (Ubuntu, Debian, Raspberry
+Pi OS). There is no Arch support.
 
-## What this repo is
+This page covers what the repo can do and the commands to run. What a given install
+actually contains is not listed here: it changes, and `--check` prints the current
+answer for the machine you are on.
 
-- **Configs** under `.config/` and `etc/` are the live configs, installed by
-  symlink onto the target machine rather than copied.
-- **Installers** in the repo root (`install*.sh`, `lib.sh`) set up a supported
-  OS: install the right tools and create the symlinks.
+## What it does
 
-> Configs and installers must stay valid on every supported OS and be safe to
-> re-run. These are the rules AGENTS.md enforces for any edit.
+- **Symlinks the tracked configs into place.** Editing a file here edits the live
+  config; nothing is copied.
+- **Installs what is missing** through the platform's own package manager, and only
+  what is missing.
+- **Boots the editor once** at the end, so the first real launch is silent instead of
+  downloading plugins and tooling.
+- **Never overwrites what it did not create.** A path that already exists is reported
+  and left alone — that is what makes re-running safe.
+- **Shows its plan first.** `--check` resolves everything a run would do and prints it
+  without touching the machine.
 
 ## Install
 
 ```bash
 git clone <repo-url> ~/dotfiles
-~/dotfiles/install.sh     # detects the OS and runs the matching installer
+~/dotfiles/install.sh --check     # what this machine would get; installs nothing
+~/dotfiles/install.sh             # detects the OS and runs the matching installer
 ```
 
-`install.sh` dispatches to one of `install-omarchy.sh`, `install-debian.sh`, or
-`install-macos.sh`. One script covers the whole Debian family — Ubuntu, Debian and
-Raspberry Pi OS — and the profile decides what it installs. Every installer is
-**idempotent**: it never overwrites an existing path, so re-running is safe.
+`install.sh` only dispatches: macOS goes to `install-macos.sh`, the Debian family to
+`install-debian.sh`. On the Debian family it asks which profile to install when a
+terminal is attached; `--profile` answers the same question and keeps the run
+unattended.
 
-On the Debian family, `install.sh` asks which profile to install; the answer is
-passed as `--profile`. A Raspberry Pi takes `--profile pi` and a virtual machine
-`--profile vm`: the same editor and shell
-tooling as the regular profile, per user, without the .NET SDK. See
-**[Virtual machine setup](docs/vm-setup.md)**.
+| Flag               | Effect                                                                  |
+| ------------------ | ----------------------------------------------------------------------- |
+| `--profile <name>` | which profile to install; also answers the prompt                       |
+| `--check`          | resolve the profile and print the plan, install nothing                 |
+| `--no-bootstrap`   | skip the editor bootstrap; the first `nvim` launch then does it instead |
+| `-h`, `--help`     | usage and the profile names                                             |
+
+`--check` prints the resolved plan: the profile, which package manager this platform
+uses, one line per block, and the totals for packages, editor tools, parsers, links
+and steps. Two runs of it are the quickest way to see what a change did.
+
+## What gets installed
+
+[`manifest.sh`](manifest.sh) is the answer. It holds one list per profile, each naming
+the blocks that profile contains, and each block in `features/` declares its own
+packages, links and steps. Nothing on this page restates those lists — read the file,
+or run `--check` to see a profile resolved for the machine you are on.
+
+## Profiles
+
+A profile is a named list of blocks in `manifest.sh`. Each block owns one topic — a
+tool, a config, a runtime — and declares its own packages, links and steps, so adding
+or removing something is one line there and no change to any script.
+
+| Profile   | What it is for                                                                    |
+| --------- | --------------------------------------------------------------------------------- |
+| `regular` | this repo's full set, for a workstation (the Debian-family default)               |
+| `vm`      | a headless VM: the editor and shell environment, without the C# toolchain or tmux |
+| `pi`      | the same selection as `vm`, chosen automatically on 64-bit Raspberry Pi OS        |
+| `macos`   | the desktop selection, including the macOS-only extras                            |
+
+`--check --profile <name>` prints what any of them contains right now.
+
+## What an install runs
+
+`apply_profile` runs the same phases for every profile:
+
+1. **validate** — blocks exist, arrays are accounted for, steps are real functions, links and requirements are sane.
+2. **resolve** — one ordered, de-duplicated package/tool/link/step list per profile.
+3. **packages** — one call, provided by the platform's installer: `apt-get install` on the Debian family, one generated `brew bundle` on macOS.
+4. **links** — every declared repo path symlinked into place; an existing path is never overwritten.
+5. **steps** — each block's own work, in profile order.
+6. **bootstrap and report** — one headless editor session that finishes the tooling the config expects, then the report of what was done.
+
+The code is in the repo root and `lib/`; the contract for writing a block is in
+[`features/BLUEPRINT.md`](features/BLUEPRINT.md).
+
+## After the first run
+
+The editor has already been booted, so the first launch should be silent. tmux still
+needs one `prefix + I` for its plugins. Shared post-install steps, reloads, the git
+config and the override variables live in **[Usage](docs/usage.md)**.
+
+## Updating
 
 ```bash
-~/dotfiles/install.sh --profile vm
+cd ~/dotfiles && git pull
+./install.sh --check      # see what changed
+./install.sh              # apply; whatever is already in place is skipped
 ```
 
-## Common post-install steps
+Re-running is safe: links already pointing at the repo are reported and left alone,
+and the only writes outside `$HOME` are packages, through the platform's package
+manager. When an installer has to replace something it created earlier, it moves the
+old copy to `<path>.bak.repo-<epoch>` first.
 
-After the first run, most tools need a one-time bootstrap (first Neovim launch
-installs plugins and Mason tools; tmux needs `prefix + I` for TPM). See
-**[Usage](docs/usage.md)** for the shared steps and what each app installs.
+## What a fresh clone does not include
 
-## Supported systems
-
-- [Arch / Omarchy](docs/arch-setup.md)
-- [Ubuntu / Debian](docs/ubuntu-setup.md)
-- [Raspberry Pi OS](docs/pi-setup.md)
-- [macOS](docs/macos-setup.md)
-
-Each OS guide documents its installer and machine-specific behavior.
+- `~/.config/git/config.local` — your identity and credential helper. The tracked git
+  config includes it; create it by hand (see [Usage](docs/usage.md)).
+- Overrides exported in your shell — the defaults live in `lib.sh`, and `--check` shows
+  the versions a run would use.
+- There is no uninstaller, and removing a block from a profile does not remove what an
+  earlier run already installed.
 
 ## Layout
 
 ```text
-.config/
-├── nvim/          -> ~/.config/nvim           (LazyVim)
-├── tmux/          -> ~/.config/tmux           (tmux.conf)
-├── git/config     -> ~/.config/git/config     (git; includes untracked config.local)
-├── hypr/          -> ~/.config/hypr           (Hyprland; tracked, not auto-linked)
-├── kitty/         -> ~/.config/kitty          (kitty, macOS)
-└── starship.toml  -> ~/.config/starship.toml  (Starship prompt)
-.markdownlint-cli2.jsonc -> ~/.markdownlint-cli2.jsonc  (Markdown lint config)
-.prettierrc.json        -> ~/.prettierrc.json           (Prettier Markdown config)
-etc/keyd/default.conf   -> /etc/keyd/default.conf       (keyd remap, root-owned, Arch)
-install*.sh  lib.sh     installer scripts (repo root)
-docs/        usage.md + per-OS setup guides (see links above)
+install.sh        OS dispatcher
+install-*.sh      one per platform family: flags, package phase, profile
+manifest.sh       profiles -> blocks (data only)
+lib.sh, lib/      version pins, then the library — one concern per file
+features/         one file per block, plus BLUEPRINT.md for writing one
+.config/, etc/    the live configs the installers link into place
+docs/             usage, one guide per supported system, editor keymaps
 ```
 
-Each file points at its live destination; edits here are live on the machine
-once the symlink exists (and reloaded — see the relevant doc).
+`.config/hypr` and `etc/keyd/default.conf` are tracked as live configs for machines
+that already run Hyprland and keyd; no installer here places them.
 
-Machine-specific git values (`user.name`, `user.email`, credential helpers) go
-in `~/.config/git/config.local`, which the tracked git config includes and
-which is intentionally not committed. See [Usage](docs/usage.md).
+## Troubleshooting
+
+- **`unknown profile` / `unknown option`** — `-h` prints the names the installers accept.
+- **`unknown choice`** at the prompt — the menu lists the profiles that apply to the
+  platform it detected; `macos` is not one of them on Linux.
+- **`bad substitution` on macOS** — bash 3.2. The installer detects it, installs a
+  current bash through Homebrew and re-runs itself; nothing is installed before that.
+- **Unsupported OS** — the dispatcher prints the distro it found and what it supports;
+  it never guesses.
+- **A later step reports something missing** — run `--check` and compare: the gap
+  between the plan and the machine is the answer.

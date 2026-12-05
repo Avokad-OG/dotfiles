@@ -1,119 +1,112 @@
 # AGENTS.md
 
-Editing rules for this dotfiles repo. Configs in `.config/` and `etc/` are
-symlinked onto the user's machines, so edits there are live — and edits here
-must stay valid on every supported OS (macOS, Ubuntu/Debian, Raspberry Pi OS
-Trixie, Arch/Omarchy). No test suite or CI exists: run the checks under
-"Verify before finishing".
+Rules for changing this repo, so an addition stays in the model: one declarative
+source, one block per topic, one place per fact, nothing installed twice. There is no
+test suite or CI — the checks under **Verify** are the gate.
 
-## Working rules
+## Hard limits
 
-- Only edit files tracked in git. Never add or edit inside ignored ranges
-  (`.config/nvim/lazy-lock.json`, `.config/tmux/plugins/`, `tt.*`/`foo.*`,
-  `.DS_Store`) — they are per-machine state.
-- NEVER add sensitive or user-identifying content: credentials, keys,
-  tokens, auth state, personal account/host names, IPs, or absolute home
-  paths. Use `~`/placeholders; keep real secrets in gitignored env or
-  credential stores.
-- Comments must concern only the file they are in (that code's what/why) —
-  never what other files do or repo layout. State real cross-file
-  dependencies inline only.
-- Keep this file rules-only; do not add repo description here.
+- **Never commit secrets or identifying data**: credentials, keys, tokens, auth state,
+  personal account or host names, IP addresses, or absolute home paths. Use `~` and
+  placeholders; real values live in gitignored files or credential stores.
+- **Only tracked files.** Never edit ignored per-machine state: `.config/nvim/lazy-lock.json`,
+  `.config/tmux/plugins/`, `.config/git/config.local`, `.config/obsidian-nvim/`, `tt.*`, `foo.*`.
+- **Configs here are live.** An edit is an edit on every machine, and everything must stay
+  valid on macOS, the Debian family and Raspberry Pi OS. Guard what is not portable.
+- **Comments describe the file they are in** — that code's what and why — never another
+  file's job or the repo layout.
+- `.config/hypr` and `etc/keyd/default.conf` are tracked for machines that already run
+  them; nothing here installs or links them, so a change to either is still live on those
+  machines.
+- This file stays rules-only.
 
-## Verify before finishing
+## Where things belong
 
-- Every changed or added `*.sh` must pass `bash -n`:
-  ```sh
-  for f in $(git ls-files '*.sh'); do bash -n "$f" || exit 1; done
-  ```
-- Lint each changed file with the tool that config uses, when installed:
-  `shellcheck` on `*.sh`; `luacheck` + `stylua` (2-space, 120 —
-  `.config/nvim/stylua.toml`) on `.config/nvim` Lua; `markdownlint-cli2
-  --config ~/.markdownlint-cli2.jsonc` + Prettier (`.prettierrc.json`) on
-  Markdown.
-- For config edits, tell the user the reload step
-  (`sudo keyd reload`; `hyprctl reload` + `configerrors`).
-- A new or changed feature block must satisfy `features/BLUEPRINT.md`:
-  `bash -n` and `shellcheck -x` on the file, and `<installer> --check` showing
-  the counts you expect.
-- After every change, audit the documentation for anything the change makes
-  stale or should mention: check `README.md` and every file under `docs/`
-  against the change just made. If the change adds, removes, or modifies
-  behavior, tooling, files, or paths that any doc describes — or that any doc
-  should newly describe — propose concrete doc edits to the user (do not
-  apply them silently). Update the docs only after the user approves the
-  proposed changes.
+- `install.sh` — OS detection and dispatch. Nothing else.
+- `install-*.sh` — one per platform family, each declaring a default profile, its
+  `install_packages` hook, and an `installer_prelude` only when its package manager
+  cannot install itself. Flags, profile validation, architecture probe and the phase
+  order all come from `installer_main` in `lib/runner.sh`; never copy that loop.
+- `manifest.sh` — data only, no code. One array per profile, ordered, with `_requires`
+  satisfied by an earlier block. A new profile also joins `PROFILE_NAMES` and the family
+  list that may offer it (`DEBIAN_PROFILES` / `MACOS_PROFILES`).
+- `features/<name>.sh` — one block, one topic, filename equal to its manifest token. It
+  declares its own package names per platform side by side (`_apt`, `_brew`, `_cask`) and
+  any of `_mason`, `_parsers`, `_links`, `_requires`, `_steps`. Key names and validation
+  rules: [`features/BLUEPRINT.md`](features/BLUEPRINT.md).
+- `lib/` — shared mechanics only, one concern per file (`log`, `shell`, `links`,
+  `packages`, `manifest`, `validate`, `rc`, `runner`). A new shared function goes in the
+  file whose concern it is. `lib.sh` holds the version pins and the source list, nothing
+  else. No block logic, and no `if is_macos` branch — that is what `install_packages` is for.
+- Never add a package name, an install path or a shell-rc edit to an `install-*.sh` or to
+  `lib/`: those belong to the block that owns the tool.
+- `.config/nvim/` — `lua/config/` is base setup, `lua/plugins/` one file per plugin or
+  concern, loaded through LazyVim's `import = "plugins"`.
+- No script may carry a site or machine value as a built-in default. Read it from the
+  environment or from system state, or stop and say what is missing.
 
-## Installers and the library
+## How a change must behave
 
-- Put per-OS logic in `install-*.sh`; keep `install.sh` a thin OS dispatcher.
-- Shared logic lives under `lib/`, one concern per file — `log`, `shell`, `links`,
-  `packages`, `manifest`, `validate`, `rc`, `runner`. `lib.sh` holds only the
-  version pins and the source list and defines nothing: a new shared function goes
-  in the file whose concern it is, never appended to `lib.sh`, and block logic
-  never lands in `lib/` at all.
-- An installer entry point names its default profile and, only when its package
-  manager cannot install itself, defines `installer_prelude`; the flag loop,
-  profile validation, architecture probe and phases all live in `installer_main`
-  in `lib.sh`. Never copy that loop into a second entry point.
-- The package phase is a hook too: `apply_profile` calls `install_packages`, which
-  each installer defines next to its package manager. `lib.sh` must never branch on
-  the platform to choose one — a second manager is then a second installer, not an
-  edit to the runner.
-- Feature-specific logic belongs to its block: one file per tool or feature in
-  `features/`, listed in `manifest.sh`, using the keys documented in
-  `features/BLUEPRINT.md`. Never add a package list, an install path or a
-  shell-rc edit to an `install-*.sh` or to `lib/`.
-- Scripts must be robust and fail safe — they run on the user's machine with
-  possible `sudo`, so a bug in one must not break the machine or leave it
-  half-configured. Follow the established per-role shape (each `install-*.sh`
-  sources `lib.sh` after computing `DOTFILES_DIR`; files that don't source it
-  are meant to be standalone or invoked as libraries). Always fail loudly on
-  trouble rather than continuing silently past an error.
-- Idempotency is mandatory: reuse the `*_present()`/`*_installed()` guards,
-  symlink via `link()` — passing `system` as the third argument for a destination
-  outside `$HOME`, which routes every probe and write through `sudo` — and adopt a
-  stock Omarchy file only via the `link_stock_config()`/`link_nvim()` helpers
-  (which back it up first); never overwrite a locally edited file. Report every
-  step through the shared loggers (`log_info`/`log_ok`/`log_skip`/`log_warn`/
-  `log_error`), never a bare `echo`; errors to stderr, exit non-zero, clean up
-  temp files.
-- Keep version pins and download URLs overridable rather than inline
-  literals, and in one obvious place per script (the pins in `lib.sh` for the
-  installers; top-of-file defaults for standalone `setup-*.sh`).
-- Shell-rc edits belong to the block that owns the tool: a step that pipes its
-  content into `append_rc_text` (marked region, `bash -n` checked, updated in
-  place), defaulting its destination to `rc_default()` so the snippet follows the
-  platform's shell. An installer never edits an rc file itself.
-- Blocks carry every platform's package name side by side (`_apt`, `_brew`,
-  `_cask`) and the platform picks the set; never translate names through a
-  shared table and never keep a second package list (a Brewfile) beside them. A
-  step that only applies to one platform starts with an `is_macos` guard, logs
-  the skip, and returns 0.
-- The package manager itself is a prelude in `install-*.sh`, never a block: a
-  block's packages depend on it, and steps run after the package phase.
+- **Idempotent.** Guard every step (`*_present` / `*_installed` helpers belong to the
+  block that needs them), link through `link()` with `system` as the third argument for a
+  destination outside `$HOME`, and report `already` instead of acting twice. A second run
+  must change nothing.
+- **Fail loudly.** Every step reports through `log_info`, `log_ok`, `log_skip`, `log_warn`
+  or `log_error` — never a bare `echo`; errors to stderr, non-zero exit, temp files
+  cleaned. Never overwrite a path the repo did not create.
+- **Shell-rc edits belong to the owning block**: `append_rc_text` with a marked region,
+  `bash -n`-gated, updated in place, destination `rc_default()`. An installer never edits
+  an rc file itself.
+- **Blocks are sourced exactly once**, when the library loads. Never re-source one inside
+  a function; a block that fails to load is recorded in `LOADED_BLOCK_ERRORS` and reported
+  by `manifest_validate`, never turned into a `set -e` abort.
+- Pins and download URLs are `${VAR:-default}` in `lib.sh`, never inline literals. A block
+  carries every platform's name side by side rather than a second list (no Brewfile).
+- A step that applies to one platform starts with an `is_macos` guard, logs the skip and
+  returns 0. The package manager itself stays a prelude, not a block.
+- **Mason tools live in two places on purpose**: the block's `_mason` (installed at
+  install time) and `.config/nvim/lua/plugins/mason.lua` (what the editor keeps). Add to
+  both, or the tool appears only after the first launch. `luacheck` is the exception —
+  never in Mason, built by Homebrew or LuaRocks and wired in `linting.lua`.
+- Formatters go in `formatting.lua`, linters in `linting.lua`, C# through `roslyn_ls`
+  (never `csharp-ls`). Configs reference each other by path, so do not move a link
+  destination without updating what reads it.
 
-## Neovim config (`.config/nvim/`)
+## Docs
 
-- `lua/config/` = base setup; `lua/plugins/` = one file per plugin/concern,
-  registered via LazyVim `import = "plugins"`.
-- Fresh-machine tools go in `ensure_installed` of `lua/plugins/mason.lua` —
-  except `luacheck` (Mason-incompatible with Lua 5.5; install via
-  Homebrew/LuaRocks, wire as the `lua` linter in `linting.lua`).
-- Formatters in `formatting.lua`, linters in `linting.lua`.
-- C# uses `roslyn_ls` (LazyVim installs/runs it via Mason); never
-  `csharp-ls`.
-- Invoke `markdownlint-cli2` with an explicit `--config
-  ~/.markdownlint-cli2.jsonc`.
+- README = what the repo does and the commands. `docs/<os>.md` = that platform's
+  behaviour, requirements, verification and removal. `features/BLUEPRINT.md` = the block
+  contract. One fact, one home; link instead of repeating.
+- **Never list what gets installed in prose.** `manifest.sh` and `--check` are the answer.
+  A doc says what a profile is *for*, what is specific to a platform, and how to verify or
+  remove it — not what software is in it.
+- Keep a costly trap as a symptom ("`git diff` errors: the pager the config names is
+  missing"), not as a package list. How something used to work belongs in git history.
+- After a change that alters behaviour, paths or commands, audit `README.md` and every
+  file under `docs/`, and **propose** the edits — do not apply documentation changes
+  silently.
 
-## App configs
+## Verify
 
-- keyd: edit `etc/keyd/default.conf`, then `sudo keyd reload`. Caps Lock is a
-  pure Fn layer (`layer(fn)`) that never emits the Caps Lock keycode, so
-  Hyprland's `compose:caps` default is unaffected.
-- Hyprland `.config/hypr/*.lua` auto-reloads on save; validate with
-  `hyprctl configerrors`.
-- `.config/tmux/tmux.conf` expects untracked TPM at
-  `~/.config/tmux/plugins/tpm` (created by `install_tpm`).
-- Keep the symlink targets of `.config/kitty`, `.config/starship.toml`, and
-  `.config/nvim` stable — prompts, PATH, and lint configs reference them.
+```sh
+for f in $(git ls-files '*.sh'); do bash -n "$f" || exit 1; done
+shellcheck -x -S warning <changed scripts>
+./install-debian.sh --check --profile <each>   # footprints unchanged unless intended;
+./install-macos.sh --check                     # a broken block exits 1 with [ERROR]
+npx markdownlint-cli2 "**/*.md"                # 0 issues
+```
+
+- Also: the `runbook-docs` skill's `check-docs.sh` for relative links, `stylua` (2-space,
+  120, `.config/nvim/stylua.toml`) and `luacheck` on Lua, and `--config
+  ~/.markdownlint-cli2.jsonc` when the markdown config is not picked up implicitly.
+- Prove behaviour, not prose: `--check` resolves a profile without touching the machine,
+  so a change to a block or the runner is verified by diffing its output for every profile.
+
+## Reloading a config
+
+- **Neovim** — restart the app; **kitty** the same.
+- **tmux** — `prefix + q`. Its plugins live in untracked `.config/tmux/plugins/`, installed
+  by the tmux block.
+- **keyd** — `sudo keyd reload`. Caps Lock is a pure Fn layer (`layer(fn)`) that never
+  emits the Caps Lock keycode, so Hyprland's `compose:caps` default is unaffected.
+- **Hyprland** — `*.lua` reloads on save; validate with `hyprctl configerrors`.

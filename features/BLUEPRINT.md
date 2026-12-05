@@ -13,16 +13,16 @@ the block's only identifier — it is what `manifest.sh` lists, and it determine
 
 A block declares up to eight arrays, **all of them optional**:
 
-| Array | Holds | Example |
-|---|---|---|
-| `feature_<name>_apt` | Debian/Ubuntu package names | `ripgrep` |
-| `feature_<name>_brew` | Homebrew formula names | `ripgrep` |
-| `feature_<name>_cask` | Homebrew cask names | `font-meslo-lg-nerd-font` |
-| `feature_<name>_mason` | Mason tools, `tool` or `tool=bin` | `tree-sitter-cli=tree-sitter` |
-| `feature_<name>_parsers` | tree-sitter parsers | `lua` |
-| `feature_<name>_links` | `repo-relative-path\|absolute-destination` | `.config/x\|$HOME/.config/x` |
-| `feature_<name>_requires` | blocks that must run before this one | `neovim` |
-| `feature_<name>_steps` | functions defined in this file, run in order | `install_x` |
+| Array                     | Holds                                        | Example                       |             |                  |
+| ------------------------- | -------------------------------------------- | ----------------------------- | ----------- | ---------------- |
+| `feature_<name>_apt`      | Debian/Ubuntu package names                  | `ripgrep`                     |             |                  |
+| `feature_<name>_brew`     | Homebrew formula names                       | `ripgrep`                     |             |                  |
+| `feature_<name>_cask`     | Homebrew cask names                          | `font-meslo-lg-nerd-font`     |             |                  |
+| `feature_<name>_mason`    | Mason tools, `tool` or `tool=bin`            | `tree-sitter-cli=tree-sitter` |             |                  |
+| `feature_<name>_parsers`  | tree-sitter parsers                          | `lua`                         |             |                  |
+| `feature_<name>_links`    | `repo-relative-path\                         | absolute-destination`         | `.config/x\ | $HOME/.config/x` |
+| `feature_<name>_requires` | blocks that must run before this one         | `neovim`                      |             |                  |
+| `feature_<name>_steps`    | functions defined in this file, run in order | `install_x`                   |             |                  |
 
 Declare only what you use. A block that installs one package is five lines.
 

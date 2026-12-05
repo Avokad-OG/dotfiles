@@ -38,47 +38,40 @@ the installer prepares those two first, then hands over to the same
   what this repo installs, and upgrading the rest of the machine is not a
   dotfile's job. The prelude also puts Homebrew's prefix on `PATH` for the rest of
   the run: a shell started before Homebrew existed reaches `brew` through its
-  absolute path while `gh`, `bat` and `nvim` stay invisible, so every step that
-  shells out to a formula would fail to find it.
+  absolute path while a formula's own binaries stay invisible, so every step that
+  shells out to one would fail to find it. The versioned Python keg Homebrew provides
+  is keg-only, so its interpreter is reachable only through its
+  `opt/<formula>/libexec/bin` directory, which the same prelude adds to `PATH`.
 
-## What the `macos` profile installs
+## What is different here
 
-The blocks are listed under `PROFILE_MACOS` in `manifest.sh`. Each block declares
-its Homebrew names beside its apt names, and the platform decides which set runs:
+The contents of the profile are not listed on this page — `--check` prints them. What
+differs from the Linux side is behaviour:
 
-- **Editor** — `neovim` from Homebrew (latest, not pinned), the shared config, and
-  the install-time bootstrap of plugins, parsers and Mason tools.
-- **Shell** — eza, zoxide, fd, fzf, tree, bat with its themes, the Meslo Nerd Font
-  cask, and **Starship** as the prompt in `~/.zshrc`.
-- **zsh plugins** — autosuggestions and syntax highlighting, sourced from the
-  Homebrew prefix in upstream's order.
-- **Workstation** — tmux with TPM, and the git tooling (gh, git-delta, lazygit).
-- **Applications** — kitty, VS Code, 1Password, Logi Options+, Element, UTM,
-  ChatGPT and the Tailscale daemon, in the `macos-apps` block. kitty's tracked
-  config is linked with them.
-- **.NET** — the SDK into `~/.dotnet`, with `DOTNET_ROOT` and `PATH` written to
-  `~/.zshrc` (Mason installs the Roslyn language server itself on first nvim use).
-
-The Brewfile is **generated** at install time from those lists and handed to
-`brew bundle`, so there is one source of truth: the blocks.
-
-## What changed from the old installer
-
-- Powerlevel10k is gone; the prompt is Starship, the same as Linux.
-- Neovim comes from Homebrew instead of the pinned release, so a Mac tracks
-  upstream.
-- `brew update && brew upgrade` is gone.
-- First launch no longer installs anything: the bootstrap runs at install time.
-- Dropped from the machine's footprint, deliberately: `wget` and `nvm` — nothing
-  in the blocks calls them. Python stays, at the versioned keg `python@3.14`,
-  because Homebrew has no unversioned `python` formula.
+- **Package phase** — one `Brewfile` is **generated** from the profile's blocks at
+  install time and handed to `brew bundle`, so the blocks stay the only source of
+  truth. Casks in that file can prompt for a password, so the run is not fully
+  unattended the first time.
+- **Editor** — installed by Homebrew rather than from a pinned release, so a Mac
+  tracks upstream.
+- **Prompt and plugins** — the shell is zsh, so the prompt init and the plugin
+  sourcing go into `~/.zshrc`, with the plugin scripts read from the Homebrew prefix
+  in the order upstream requires.
+- **.NET** — the SDK goes into `~/.dotnet`, with `DOTNET_ROOT` and `PATH` written to
+  `~/.zshrc`; the language server for C# is installed by the editor on first use.
+- **Graphical applications** — installed as casks, so they land in `/Applications`
+  rather than in `$HOME`, and a linked config for one of them is all the repo does.
 
 ## Status
 
-The profile resolves and its package lists are proven, but **nothing here has run
-on a Mac**: it was developed on Linux, where the macOS branch is exercised with a
-stubbed `uname` and a stubbed `brew` — the generated Brewfile is checked, `brew
-bundle` is not. Treat the first real run as the test.
+It runs on Apple Silicon: the first real run completed the package phase, the links
+and the editor bootstrap, and the three defects it exposed — Neovim resolved only
+through the managed install root, Homebrew's prefix missing from `PATH`, and the
+bash re-exec not naming the script — are fixed.
+
+What has not been exercised: an install in which a cask asks for a password, and a
+from-scratch machine with no Homebrew at all (the bootstrap path). Treat those as the
+next thing to watch rather than as proven.
 
 ## After install
 
