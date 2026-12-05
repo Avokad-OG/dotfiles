@@ -24,5 +24,5 @@ if vim.fn.filereadable(staged) == 1 then
 end
 
 return {
-  { "LazyVim/LazyVim", opts = { colorscheme = "tokyonight" } },
+  { "LazyVim/LazyVim", opts = { colorscheme = "catppuccin-macchiato" } },
 }
