@@ -17,9 +17,6 @@ feature_macos_apps_cask=(
   kitty
   visual-studio-code
   1password
-  logi-options+
-  element
-  utm
   chatgpt
 )
 

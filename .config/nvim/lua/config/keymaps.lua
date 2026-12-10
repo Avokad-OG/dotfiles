@@ -5,6 +5,11 @@
 -- Press `jk` (in insert mode) to exit back to normal mode
 vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit insert mode with jk" })
 
+-- Yank with an explicit "+", like Neovim's right-click PopUp.Copy; works even
+-- when 'clipboard' is empty (LazyVim clears it in SSH sessions)
+vim.keymap.set({ "n", "x" }, "y", '"+y', { desc = "Yank to system clipboard" })
+vim.keymap.set({ "n", "x" }, "Y", '"+Y', { desc = "Yank to system clipboard" })
+
 -- C-h/j/k/l: move between nvim windows, and into tmux panes at the edge
 -- (commands provided by the vim-tmux-navigator plugin).
 vim.keymap.set("n", "<C-h>", "<cmd>TmuxNavigateLeft<CR>", { desc = "Window/Tmux Left" })
