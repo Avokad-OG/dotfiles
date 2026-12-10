@@ -1,6 +1,12 @@
 -- Options are automatically loaded before lazy.nvim startup.
 require("config.remote_clipboard").setup()
 
+-- LazyVim clears 'clipboard' in SSH sessions; opt back in so yanks reach the
+-- OSC 52 provider above (LazyVim restores this at VeryLazy).
+if vim.env.SSH_CONNECTION then
+  vim.opt.clipboard = "unnamedplus"
+end
+
 vim.opt.relativenumber = false
 vim.g.autoformat = true
 
