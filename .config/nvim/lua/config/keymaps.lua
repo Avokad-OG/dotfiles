@@ -5,10 +5,13 @@
 -- Press `jk` (in insert mode) to exit back to normal mode
 vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit insert mode with jk" })
 
--- Yank with an explicit "+", like Neovim's right-click PopUp.Copy; works even
--- when 'clipboard' is empty (LazyVim clears it in SSH sessions)
-vim.keymap.set({ "n", "x" }, "y", '"+y', { desc = "Yank to system clipboard" })
-vim.keymap.set({ "n", "x" }, "Y", '"+Y', { desc = "Yank to system clipboard" })
+-- The system clipboard is opt-in: y/yy/p stay on Neovim's own registers, so
+-- editing never waits on a terminal that cannot answer an OSC 52 read. These
+-- four are the only yanks and puts that go through "+".
+vim.keymap.set({ "n", "x" }, "<leader>y", '"+y', { desc = "Yank to system clipboard" })
+vim.keymap.set({ "n", "x" }, "<leader>Y", '"+Y', { desc = "Yank line to system clipboard" })
+vim.keymap.set({ "n", "x" }, "<leader>p", '"+p', { desc = "Paste from system clipboard" })
+vim.keymap.set({ "n", "x" }, "<leader>P", '"+P', { desc = "Paste before from system clipboard" })
 
 -- C-h/j/k/l: move between nvim windows, and into tmux panes at the edge
 -- (commands provided by the vim-tmux-navigator plugin).

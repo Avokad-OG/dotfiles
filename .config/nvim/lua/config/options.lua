@@ -1,11 +1,11 @@
 -- Options are automatically loaded before lazy.nvim startup.
 require("config.remote_clipboard").setup()
 
--- LazyVim clears 'clipboard' in SSH sessions; opt back in so yanks reach the
--- OSC 52 provider above (LazyVim restores this at VeryLazy).
-if vim.env.SSH_CONNECTION then
-  vim.opt.clipboard = "unnamedplus"
-end
+-- Keep Neovim's own registers as the default for y/p on every machine: the
+-- system clipboard is reached only through the <leader>y / <leader>p keymaps,
+-- so no edit waits on a terminal that cannot answer an OSC 52 read. LazyVim
+-- restores this value at VeryLazy.
+vim.opt.clipboard = ""
 
 vim.opt.relativenumber = false
 vim.g.autoformat = true
