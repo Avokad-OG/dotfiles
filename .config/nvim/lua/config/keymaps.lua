@@ -87,3 +87,11 @@ end, { desc = "Search and replace selection (no confirm)" })
 vim.keymap.set("x", "<leader>rc", function()
   search_replace_visual(true)
 end, { desc = "Search and replace selection (confirm)" })
+
+-- Markdown callouts: normal mode inserts an empty callout and enters insert
+-- mode; visual mode wraps the selected lines and preserves line breaks.
+local markdown_callout = require("config.markdown_callout")
+markdown_callout.setup()
+
+vim.keymap.set("n", "<leader>mc", markdown_callout.insert, { desc = "Insert Markdown callout" })
+vim.keymap.set("x", "<leader>mc", markdown_callout.wrap_selection, { desc = "Wrap selection in Markdown callout" })
