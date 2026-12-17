@@ -190,7 +190,7 @@ No keymaps (UI component dependency for Noice).
 
 ### noice.nvim
 
-No keymaps (prettier top-aligned command-line popup; messages stay with Snacks.notifier).
+No keymaps (prettier top-aligned command-line popup; all messages are shown as vim.notify notifications).
 
 ### which-key.nvim
 
