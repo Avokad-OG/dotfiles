@@ -249,9 +249,14 @@ v2 under development); lockfile is gitignored.
   require("blink.cmp").get_lsp_capabilities() })` when blink lands (Step 4) if
   completion from LSP needs it per blink docs.
 - `roslyn.lua`: when `vim.fn.executable("roslyn-language-server") == 1`, call
-  `require("roslyn").setup({})`; otherwise set `vim.g.loaded_roslyn_plugin = true`
-  during init so the plugin's unconditional `vim.lsp.enable("roslyn")` is
-  skipped on profiles without .NET.
+  `require("roslyn").setup({ filewatching = "roslyn" })`; otherwise set
+  `vim.g.loaded_roslyn_plugin = true` during init so the plugin's unconditional
+  `vim.lsp.enable("roslyn")` is skipped on profiles without .NET.
+  `filewatching = "roslyn"` sets `workspace.didChangeWatchedFiles.dynamicRegistration
+  = false`, so Roslyn uses its own in-process watcher; that watcher checks
+  `Directory.Exists` and skips nonexistent pack directories instead of Neovim's
+  watcher logging an INFO `ENOENT` for the missing default macOS path
+  `/usr/local/share/dotnet/packs` while the SDK lives in `~/.dotnet`.
 - `conform.lua`: `require("conform").setup({ formatters_by_ft = { javascript =
   { "prettierd" }, javascriptreact = { "prettierd" }, typescript = {
   "prettierd" }, typescriptreact = { "prettierd" }, json = { "prettierd" },
@@ -395,3 +400,11 @@ Post-rewrite changes kept so the plan stays a trace of the intended config:
   `neovim-dotnet.sh` now installs `roslyn-language-server` via the shared
   `install_dotnet_tool` helper with `ROSLYN_LS_VERSION`; the same helper makes
   csharpier version-aware and removes `install_csharp_ls`/`CSHARP_LS_VERSION`.
+- Roslyn file watching: `plugins/roslyn.lua` now calls
+  `require("roslyn").setup({ filewatching = "roslyn" })`. Roslyn registers the
+  platform default `/usr/local/share/dotnet/packs` even when
+  `DOTNET_ROOT=~/.dotnet`; when that path is absent Neovim logs an INFO
+  `file watcher failed: ENOENT` notice. With `"roslyn"`, Roslyn disables
+  Neovim's dynamic watcher registration and uses its own in-process watcher
+  (which skips missing directories via `Directory.Exists`), keeping file
+  watching active and avoiding the notice.

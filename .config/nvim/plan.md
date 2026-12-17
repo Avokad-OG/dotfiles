@@ -130,14 +130,15 @@ snacks.nvim version exists, let me know.
 - Mason.nvim + mason-tool-installer (`run_on_start = true`,
   `auto_update = false`)
 - nvim-lspconfig
-- roslyn.nvim (C# client and solution/project discovery)
+- roslyn.nvim (C# client and solution/project discovery; `filewatching =
+  "roslyn"` uses Roslyn's built-in watcher instead of Neovim's)
 - conform.nvim
 - nvim-lint
 
 Server enablement: `vim.lsp.enable()` for all listed servers. Create
 `after/lsp/<server>.lua` for every listed server (empty allowed; `roslyn.lua`
-uses roslyn.nvim defaults). Use Neovim 0.13 built-in LSP keymaps plus the
-buffer-local `gd`/`gI` maps below.
+is empty and Roslyn's client options live in `plugins/roslyn.lua`). Use Neovim
+0.13 built-in LSP keymaps plus the buffer-local `gd`/`gI` maps below.
 
 Formatting / linting wiring (these plugins have no defaults):
 
