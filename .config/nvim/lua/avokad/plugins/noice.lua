@@ -1,7 +1,7 @@
 -- Noice.nvim: prettier floating command line, top-aligned with Snacks input
--- and picker select. All Neovim messages are routed to the notify view, which
--- displays them through Snacks.notifier (vim.notify). The completion popup
--- remains with blink.cmp.
+-- and picker select. Messages are routed to the notify view (Snacks.notifier /
+-- vim.notify), except search count which stays inline as virtual text so n/N
+-- do not flood notifications. The completion popup remains with blink.cmp.
 
 require("noice").setup({
   -- Render the command line in a floating popup (default view).
@@ -9,15 +9,15 @@ require("noice").setup({
     enabled = true,
     view = "cmdline_popup",
   },
-  -- Display all messages (echo, print, errors, warnings, search count, LSP
-  -- messages) as notifications in the Snacks notifier.
+  -- Display messages (echo, print, errors, warnings, LSP messages) as
+  -- notifications in the Snacks notifier; search count stays inline.
   messages = {
     enabled = true,
     view = "notify",
     view_error = "notify",
     view_warn = "notify",
     view_history = "messages",
-    view_search = "notify",
+    view_search = "virtualtext",
   },
   -- Keep vim.notify as Snacks.notifier; Noice only renders notification messages.
   notify = { enabled = false },
