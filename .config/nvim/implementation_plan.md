@@ -13,6 +13,10 @@ checklist of manual tests for them to run. Leave the changes unstaged for their
 review; do not commit until they confirm the changes are OK to go, and wait for
 their confirmation before starting the next step.
 
+Every config change must also be recorded in this plan (target layout, relevant
+step recipe, and the Change log at the bottom) so the plan remains a complete
+trace of the intended configuration and can be rebuilt from scratch.
+
 ## Target layout
 
 ```
@@ -32,6 +36,7 @@ their confirmation before starting the next step.
     config/commands.lua
     utils/search_replace.lua
     utils/markdown_callout.lua
+    utils/search_count.lua   <- floating search-count badge next to focused match
     utils/theme.lua          <- persist/restore picked colorscheme
     plugins/init.lua         <- single vim.pack.add() + requires
     plugins/<name>.lua       <- one per plugin, dot-free filenames
@@ -53,7 +58,8 @@ must degrade gracefully (LSP simply not start; no startup error).
 
 ## Plugin sources (vim.pack.add list)
 
-- UI/editing: `folke/snacks.nvim`, `folke/which-key.nvim`,
+- UI/editing: `folke/snacks.nvim`, `MunifTanjim/nui.nvim`,
+  `folke/noice.nvim`, `folke/which-key.nvim`,
   `nvim-lualine/lualine.nvim`, `folke/flash.nvim`,
   `nvim-mini/mini.ai`, `nvim-mini/mini.surround`, `nvim-mini/mini.pairs`,
   `nvim-mini/mini.diff`, `nvim-mini/mini.move`, `nvim-mini/mini.splitjoin`,
@@ -139,22 +145,38 @@ v2 under development); lockfile is gitignored.
 - `lua/avokad/plugins/init.lua`: one `vim.pack.add()` listing all plugin
   sources above; require each per-plugin config file (dot-free names).
 - Per-plugin files (minimal config, plugin defaults unless stated):
-  - `snacks.lua`: `require("snacks").setup({ picker = { sources = {
-    files = { hidden = true }, grep = { hidden = true } } }, explorer = {
-    enabled = true }, notifier = { enabled = true }, statuscolumn = {
-    enabled = true }, indent = { enabled = true }, words = { enabled = true },
-    input = { enabled = true }, lazygit = { enabled = true }, scroll = {
-    enabled = false } })`. `lazygit` keeps default `configure = true` (theme +
-    nvim-remote). Bind `<leader>gg` to `Snacks.lazygit({ cwd =
-    Snacks.git.get_root() })` (git root, falling back to cwd outside a repo)
-    and `<leader>gG` to `Snacks.lazygit()` (cwd); record both in cheatsheet.
+  - `snacks.lua`: `require("snacks").setup({ dashboard = {
+    enabled = true, sections = { header, keys, recent_files (cwd = true,
+    limit = 8), projects (limit = 5) }, preset = { keys = f/g/n/c/q
+    (Find File, Find Text, New File, Config, Quit) } }, picker = { sources
+    = { files = { hidden = true }, grep = { hidden = true }, explorer = {
+    hidden = true }, select = { layout = { preset = "select", layout = {
+    row = 2, width = 62, min_width = 62 } } } } }, explorer = { enabled
+    = true }, notifier = { enabled = true }, statuscolumn = { enabled =
+    true }, indent = { enabled = true }, words = { enabled = true }, input
+    = { enabled = true, win = { width = 62 } }, lazygit = { enabled =
+    true }, scroll = { enabled = false } })`. Dashboard omits the default
+    `startup` section (requires lazy.nvim) and session actions; dashboard
+    auto-opens only on empty startup with no file arguments. `lazygit` keeps
+    default `configure = true` (theme + nvim-remote). Bind `<leader>gg` to
+    `Snacks.lazygit({ cwd = Snacks.git.get_root() })` (git root, falling back
+    to cwd outside a repo) and `<leader>gG` to `Snacks.lazygit()` (cwd);
+    record both in cheatsheet.
   - `which-key.lua`: floating window with rounded border anchored to the bottom-
     left corner of the active window; wrap the view renderer to constrain and
     position it per active window (`win.width`/`win.height` constrained, then
     `nvim_win_set_config` after render).
-  - `lualine.lua`: minimal `require("lualine").setup({})`; if it complains
-    about missing `nvim-web-devicons`, set `options = { icons_enabled = false }`
-    instead of adding a plugin.
+  - `lualine.lua`: `require("lualine").setup({ options = { disabled_filetypes
+    = { statusline = { "snacks_dashboard" } } } })`; hides statusline on the
+    dashboard (same as LazyVim). If it complains about missing
+    `nvim-web-devicons`, set `options = { icons_enabled = false }` instead of
+    adding a plugin.
+  - `nui.lua` (Noice dependency) and `noice.lua`: floating command line at
+    row 3, 60 columns (`cmdline_popup` view); messages routed to Snacks
+    notifier (view `notify`, errors/warnings `notify`, history `messages`,
+    `view_search = false`); Noice notify/popupmenu disabled; LSP progress,
+    hover and signature disabled (built-ins handle them), LSP messages via
+    notify.
   - `flash.lua`: keymaps `s` jump (n/x/o), `S` Treesitter (n/o/x), `r` remote
     (o), `R` Treesitter search (o/x), `<C-s>` toggle search (c), using
     `require("flash")`.
@@ -269,3 +291,43 @@ v2 under development); lockfile is gitignored.
   duplicate lhs conflicts across modes (especially `s` flash vs `gs*`
   surround).
 - Leave installers untouched; report results and stop for user sign-off.
+
+## Change log
+
+Post-rewrite changes kept so the plan stays a trace of the intended config:
+
+- Themes grouped into `plugins/themes.lua` (exception to one-file-per-plugin);
+  persistence via `utils/theme.lua` (`ColorScheme` autocmd saves picked theme,
+  restored at startup with `catppuccin-macchiato` fallback).
+- Added `nui.nvim` + `noice.nvim`: top-aligned command-line popup (row 3,
+  60 columns); all messages routed through Snacks notifier (`view = notify`),
+  history `:messages`; Noice notify/popupmenu disabled; LSP progress/hover/
+  signature disabled, LSP messages notify.
+- Added `utils/search_count.lua` (booted in `config/autocmds.lua`): floating
+  `[x/y]` badge next to focused search match via `vim.ui_attach` ext_messages;
+  Noice `messages.view_search = false`; hides on cursor leave/context changes
+  and `<Esc>`; `<Esc>` clears active highlights and hides badge.
+- `which-key.lua`: rounded-border floating popup capped at 60 columns, anchored
+  bottom-left of the active window by wrapping the view renderer; footer moved
+  with view and redrawn.
+- Snacks custom behavior: picker sources include hidden files; explorer hidden
+  files; `select` layout row 2 width 62; `input` width 62; notification style
+  `winblend = 0`; dashboard (see below). Custom keys: `;b` buffers (list
+  focus), `;f` files (input focus), `;g` grep, `;k` keymaps, `;n`
+  notifications, `<leader>e` explorer, `<leader>gg` Lazygit at git root,
+  `<leader>gG` Lazygit cwd, `<leader>uC` colorscheme picker.
+- Window navigation `<C-h/j/k/l>` normal mode only (maps to `<C-w>h/j/k/l`);
+  diagnostics `<leader>cd` → `vim.diagnostic.open_float`.
+- LSP: 0.13 built-in defaults documented (including `gra` n/x, tagfunc jumps
+  `<C-]>`/`<C-w>]`/`<C-w>}`, `gx` document links); added buffer-local
+  `LspAttach` maps `gd` (definition) and `gI` (implementation); built-in `gri`
+  remains.
+- blink.cmp: `enter` preset, pure-Lua fuzzy matcher, default preselect;
+  documentation `auto_show = true` with 500 ms delay (snippet source resolves
+  snippet body into `detail`, giving snippet previews). friendly-snippets
+  auto-loads; render-markdown latex off with `<leader>um` →
+  `:RenderMarkdown toggle<CR>`.
+- Snacks dashboard enabled: sections header + keys + recent_files (cwd = true,
+  limit 8) + projects (limit 5); custom preset keys f/g/n/c/q (no lazy.nvim or
+  session actions); lualine statusline hidden for `snacks_dashboard`. Auto-opens
+  only on empty startup with no file arguments.

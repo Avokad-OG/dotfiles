@@ -1,5 +1,6 @@
 -- Snacks.nvim: picker, explorer, notifications, statuscolumn, indent guides,
--- word references, input prompt and lazygit integration (smooth scroll off).
+-- word references, input prompt, lazygit integration and the start dashboard
+-- (smooth scroll off).
 
 local snacks = require("snacks")
 
@@ -9,6 +10,29 @@ local snacks = require("snacks")
 snacks.config.style("notification", { wo = { winblend = 0 } })
 
 snacks.setup({
+  -- Start dashboard when Neovim opens with no file arguments. Custom sections
+  -- avoid the default startup section (needs lazy.nvim) and sessions (none
+  -- installed); recent files are scoped to the launch directory.
+  dashboard = {
+    enabled = true,
+    sections = {
+      { section = "header" },
+      { icon = " ", title = "Keymaps", section = "keys", padding = 1, indent = 2 },
+      { icon = " ", title = "Recent Files", section = "recent_files", cwd = true, limit = 8, padding = 1, indent = 2 },
+      { icon = " ", title = "Projects", section = "projects", limit = 5, padding = 1, indent = 2 },
+    },
+    preset = {
+      -- Only actions that exist in this config; the default preset includes
+      -- lazy.nvim and session actions we do not use.
+      keys = {
+        { icon = " ", key = "f", desc = "Find File", action = ":lua Snacks.dashboard.pick('files')" },
+        { icon = " ", key = "g", desc = "Find Text", action = ":lua Snacks.dashboard.pick('live_grep')" },
+        { icon = " ", key = "n", desc = "New File", action = ":ene | startinsert" },
+        { icon = " ", key = "c", desc = "Config", action = ":lua Snacks.dashboard.pick('files', {cwd = vim.fn.stdpath('config')})" },
+        { icon = " ", key = "q", desc = "Quit", action = ":qa" },
+      },
+    },
+  },
   -- File/grep/explorer sources include hidden files.
   picker = {
     enabled = true,

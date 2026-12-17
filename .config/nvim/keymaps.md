@@ -132,6 +132,17 @@ Keymaps picker defaults:
 | `<a-g>` | n/i | Toggle global keymaps | |
 | `<a-b>` | n/i | Toggle buffer-local keymaps | |
 
+Dashboard defaults (start screen, buffer-local; opens when Neovim starts with no file arguments):
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `<CR>` | n | Run focused dashboard action | |
+| `c` | n | Config | Opens picker in the Neovim config directory |
+| `f` | n | Find File | Uses Snacks picker |
+| `g` | n | Find Text | Uses Snacks picker live grep |
+| `n` | n | New File | `:ene | startinsert` |
+| `q` | n | Quit Neovim | `:qa` |
+
 ### Flash.nvim
 
 | Keymap | Mode | Action | Notes |
