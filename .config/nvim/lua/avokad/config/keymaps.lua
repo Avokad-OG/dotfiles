@@ -82,6 +82,16 @@ vim.keymap.set("n", "<leader>e", function()
   require("snacks").explorer()
 end, { desc = "File explorer" })
 
+-- Lazygit: <leader>gg at the git root (falls back to cwd outside a repo),
+-- <leader>gG in the current working directory.
+vim.keymap.set("n", "<leader>gg", function()
+  require("snacks").lazygit({ cwd = require("snacks").git.get_root() })
+end, { desc = "Lazygit (root dir)" })
+
+vim.keymap.set("n", "<leader>gG", function()
+  require("snacks").lazygit()
+end, { desc = "Lazygit (cwd)" })
+
 vim.keymap.set("n", "<leader>uC", function()
   require("snacks").picker.colorschemes()
 end, { desc = "Colorscheme picker" })

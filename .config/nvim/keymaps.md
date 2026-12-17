@@ -58,6 +58,8 @@ Global keymaps:
 | `;k` | n | Keymap picker | Search mappings; `<CR>` runs the selected mapping |
 | `;n` | n | Notification picker | Snacks notifier history (all vim.notify messages) |
 | `<leader>e` | n | File explorer | Hidden files shown |
+| `<leader>gG` | n | Lazygit (cwd) | Opens in the current working directory |
+| `<leader>gg` | n | Lazygit (root dir) | Opens at the git root; falls back to cwd outside a repo |
 | `<leader>uC` | n | Colorscheme picker | Live preview; selection persists across sessions |
 
 Picker defaults (contextual; input/list unless noted):
@@ -331,5 +333,4 @@ No keymaps (commands: `:RenderMarkdown toggle` / `:RenderMarkdown buf_toggle`; t
 | Go to definition | nvim-lspconfig | | `gd` is not a 0.13 default |
 | Go to declaration | nvim-lspconfig | | |
 | Go to type definition | nvim-lspconfig | | |
-| Open Lazygit | Snacks.nvim | | `Snacks.lazygit()` |
 | Next/previous word reference | Snacks.nvim | | `Snacks.words.jump(1, true)` |

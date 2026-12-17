@@ -144,8 +144,9 @@ v2 under development); lockfile is gitignored.
     enabled = true }, indent = { enabled = true }, words = { enabled = true },
     input = { enabled = true }, lazygit = { enabled = true }, scroll = {
     enabled = false } })`. `lazygit` keeps default `configure = true` (theme +
-    nvim-remote). No Lazygit keymap yet — record blank mapping in cheatsheet
-    and notify user.
+    nvim-remote). Bind `<leader>gg` to `Snacks.lazygit({ cwd =
+    Snacks.git.get_root() })` (git root, falling back to cwd outside a repo)
+    and `<leader>gG` to `Snacks.lazygit()` (cwd); record both in cheatsheet.
   - `which-key.lua`: minimal `require("which-key").setup({})`.
   - `lualine.lua`: minimal `require("lualine").setup({})`; if it complains
     about missing `nvim-web-devicons`, set `options = { icons_enabled = false }`
@@ -172,7 +173,7 @@ v2 under development); lockfile is gitignored.
   restored; deleting the state file falls back to `catppuccin-macchiato`; TUI
   smoke.
 - Update `keymaps.md`: all plugin default keymaps + built-ins relied on +
-  blank actions (lazygit open, picker sources, render toggle later etc.).
+  blank actions (render toggle later etc.).
 - Commit: `nvim: add ui, editing, theme plugins`.
 
 ## Step 3 — LSP stack and tooling
