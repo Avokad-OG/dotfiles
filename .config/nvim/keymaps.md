@@ -281,7 +281,11 @@ Keymaps from the `enter` preset (insert mode):
 | `<C-p>` / `<C-n>` | i | Select previous / next item | |
 | `<Tab>` / `<S-Tab>` | i | Next / previous snippet placeholder | |
 | `<C-b>` / `<C-f>` | i | Scroll documentation up / down | |
-| `<C-k>` | i | Show / hide signature help | |
+
+> [!NOTE]
+> blink's `enter` preset also defines `<C-k>` for signature help, but blink's
+> experimental signature module is disabled in `plugins/blink.lua`. Use the
+> built-in LSP `<C-s>` signature help below instead.
 
 Cmdline preset (command-line mode):
 
@@ -329,7 +333,7 @@ No keymaps (snippets are auto-loaded by blink.cmp; use blink's `<Tab>`/`<S-Tab>`
 | `grt` | n | Type definition | Global default |
 | `grx` | n | Run codelens | Global default |
 | `gO` | n | Document symbol | Global default |
-| `<C-s>` | i | Signature help | Global default |
+| `<C-s>` | i | Signature help | Global default; opens inside a method call. With multiple overloads, the popup shows `(1/N)` and `<C-s>` cycles through them. |
 
 LSP also sets buffer-local `'tagfunc'`, so the built-in tag jumps `<C-]>`, `<C-w>]` and `<C-w>}` resolve definitions through LSP on attached buffers. `gx` handles LSP document links, and `an`/`in` fall back to LSP selection range when no Treesitter parser is active.
 
