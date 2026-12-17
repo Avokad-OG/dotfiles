@@ -9,6 +9,9 @@ end
 vim.pack.add({
   -- UI, statusline and which-key help
   { src = gh("folke/snacks.nvim") },
+  -- Command-line popup UI; nui.nvim is Noice's required dependency.
+  { src = gh("MunifTanjim/nui.nvim") },
+  { src = gh("folke/noice.nvim") },
   { src = gh("folke/which-key.nvim") },
   { src = gh("nvim-lualine/lualine.nvim") },
 
@@ -51,6 +54,8 @@ theme.setup()
 
 -- Per-plugin configuration files (one file per plugin, same order as above).
 require("avokad.plugins.snacks")
+require("avokad.plugins.nui")
+require("avokad.plugins.noice")
 require("avokad.plugins.which-key")
 require("avokad.plugins.lualine")
 require("avokad.plugins.flash")

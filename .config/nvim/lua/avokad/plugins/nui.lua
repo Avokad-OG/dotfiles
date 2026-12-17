@@ -1,0 +1,1 @@
+-- nui.nvim: UI component library required by Noice; no setup needed.

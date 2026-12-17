@@ -184,6 +184,14 @@ Keymaps picker defaults:
 
 No keymaps.
 
+### nui.nvim
+
+No keymaps (UI component dependency for Noice).
+
+### noice.nvim
+
+No keymaps (prettier top-aligned command-line popup; messages stay with Snacks.notifier).
+
 ### which-key.nvim
 
 No keymaps (prefix popup is automatic; it reads the same mapping `desc` labels as the Snacks keymap picker).
