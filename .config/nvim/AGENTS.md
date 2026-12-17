@@ -12,6 +12,8 @@
   `avokad.config.{options,keymaps,autocmds,commands}` → `avokad.plugins.init`.
 - Plugins: one `vim.pack.add()` in `lua/avokad/plugins/init.lua`; one config
   file per plugin at `lua/avokad/plugins/<name>.lua` (no dots in filenames).
+- Every Lua file must start with a comment stating its purpose; add section
+  and inline comments for non-obvious logic so intent is clear at first glance.
 - Plugin configs stay minimal (load without errors) and use plugin defaults;
   customize only when asked.
 - For new features check snacks.nvim first, then standalone mini.nvim modules;
