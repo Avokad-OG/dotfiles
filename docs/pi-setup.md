@@ -19,8 +19,8 @@ the machine it detected. Machines that need the rest take `--profile regular`.
 
 ## Arm64 differences to expect
 
-- `sqls` (the SQL language server) publishes x86_64 releases only. The step warns
-  and the editor keeps SQL highlighting without a language server.
+- `sqls` (the SQL language server) publishes x86_64 Linux releases only. The step
+  warns and the editor keeps SQL highlighting without a language server.
 - The Mason tools are downloaded per architecture; anything without an arm64
   build is compiled on the spot, so the install-time bootstrap takes longer than on
   x86_64.

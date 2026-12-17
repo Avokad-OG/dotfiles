@@ -157,8 +157,12 @@ A step is a function in the block file, named in `_steps`, run in manifest order
 
 A block may define `editor_bootstrap`, and the runner calls it **once, after every
 block's steps** — never as a step, because it needs every other block's packages
-in place first. `features/neovim.sh` provides it: one headless session that syncs
-plugins, installs the profile's Mason tools and parsers, then verifies them.
+in place first. `features/neovim.sh` provides it: one headless session that lets
+`vim.pack.add` install the configured plugins, starts `mason-tool-installer` for the
+profile's Mason tools and triggers `nvim-treesitter` for the parsers, then verifies
+them. Because the session runs from `+luafile` before `VimEnter`, it starts
+`mason-tool-installer` explicitly instead of waiting for that plugin's own startup
+hook.
 
 If you write one, follow the same shape: fail the run when the thing you promised
 is missing, warn when the thing may legitimately be absent, and take the lists

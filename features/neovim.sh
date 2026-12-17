@@ -8,8 +8,8 @@
 # outside Neovim uses them, and because everything they build must be installed
 # before the first launch rather than on it.
 #
-# `tree-sitter-cli=tree-sitter` records that the package and its binary differ in
-# name; the runner keeps the two lists in step from this one entry.
+# `tree-sitter-cli` is a Mason tool (its binary is `tree-sitter`), the same as
+# on the Debian family; `go` builds sqls natively on macOS.
 
 feature_neovim_apt=(
   git
@@ -29,7 +29,7 @@ feature_neovim_brew=(
   neovim
   luacheck
   node
-  tree-sitter-cli
+  go
   ripgrep
   python@3.14
 )
@@ -62,8 +62,15 @@ feature_neovim_parsers=(
   bash
   c
   c_sharp
+  cmake
+  cpp
+  css
   diff
+  gitignore
+  graphql
   html
+  http
+  java
   javascript
   jsdoc
   json
@@ -72,10 +79,13 @@ feature_neovim_parsers=(
   luap
   markdown
   markdown_inline
+  php
   printf
   python
   query
   regex
+  rust
+  scss
   sql
   toml
   tsx
@@ -111,17 +121,18 @@ EOF
 # launch has nothing to download; the lists are the manifest's, aggregated for
 # the active profile, so both profiles run this code with different content.
 #
-# `Lazy! sync` installs plugins and runs their build hooks, which is what
-# compiles the parsers. `Lazy load mason.nvim` is required before :MasonInstall
-# exists. Mason installs asynchronously, so the wait keeps nvim alive until every
-# binary and parser file is on disk.
+# `vim.pack.add` installs missing plugins synchronously during init;
+# `mason-tool-installer` starts installing missing tools on startup and
+# `nvim-treesitter` builds parsers after the tree-sitter CLI is present. Mason
+# installs asynchronously, so the wait keeps nvim alive until every binary and
+# parser file is on disk.
 editor_bootstrap() {
   local nvim_bin lua_file log_file line reported=0
 
   # PATH first, then the editor: the blocks write these directories into the shell
-  # rc for future shells, but this session is the one that has to find them. Without
-  # the .NET SDK Mason cannot install a NuGet tool, LuaRocks backs luacheck, and on
-  # macOS nvim itself is only on PATH through Homebrew's prefix.
+  # rc for future shells, but this session is the one that has to find them. The
+  # .NET directories hold DOTNET_ROOT for the C# tools, LuaRocks backs luacheck,
+  # and on macOS nvim itself is only on PATH through Homebrew's prefix.
   local dir
   for dir in "$HOME/.local/bin" "$DOTNET_DIR" "$DOTNET_DIR/tools" "$LUA_ROCKS_BIN"; do
     [[ -d $dir ]] && PATH="$dir:$PATH"
@@ -136,18 +147,20 @@ editor_bootstrap() {
     return 1
   fi
 
+  if ! nvim_version_ok "$nvim_bin"; then
+    log_error "Neovim ${NEOVIM_MIN_VERSION}+ is required; found $("$nvim_bin" --version 2>/dev/null | head -n 1)"
+    return 1
+  fi
+
   lua_file="$(mktemp "${TMPDIR:-/tmp}/bootstrap.XXXXXX")" || return 1
   log_file="$(mktemp "${TMPDIR:-/tmp}/bootstrap-log.XXXXXX")" || return 1
   write_bootstrap_script "$lua_file"
 
   log_info "bootstrap: plugins, ${#PROFILE_PARSERS[@]} parsers and ${#PROFILE_MASON[@]} Mason tools"
-  log_info "bootstrap: the first run downloads everything; it gives up after $((BOOTSTRAP_TIMEOUT_MS / 60000))m, or $((BOOTSTRAP_STALL_MS / 1000))s without progress"
+  log_info "bootstrap: missing items are installed; gives up after $((BOOTSTRAP_TIMEOUT_MS / 60000))m, or $((BOOTSTRAP_STALL_MS / 1000))s without progress"
 
   local session_status=0
   "$nvim_bin" --headless \
-    "+Lazy! sync" \
-    "+Lazy load mason.nvim" \
-    "+MasonInstall ${PROFILE_MASON[*]}" \
     "+luafile $lua_file" \
     +qa >"$log_file" 2>&1 || session_status=$?
 
@@ -165,7 +178,7 @@ editor_bootstrap() {
       fi
     done <"$log_file"
     ((reported)) || log_error "bootstrap: the wait never reached a verdict"
-    log_error "bootstrap: open nvim and check :Lazy and :Mason, or re-run with --no-bootstrap to skip this step"
+    log_error "bootstrap: open nvim and check :checkhealth vim.pack and :Mason, or re-run with --no-bootstrap to skip this step"
     log_error "bootstrap: full session output kept in $log_file"
     rm -f "$lua_file"
     return 1
@@ -216,9 +229,9 @@ local function log_bytes()
   for _, f in ipairs(vim.fn.glob(vim.fn.stdpath('data') .. '/mason/logs/*/*.log', false, true)) do
     total = total + vim.fn.getfsize(f)
   end
-  -- Plugins arrive before any parser or binary does, so cloning them has to count
-  -- as progress; otherwise a slow network looks like a dead install.
-  return total + vim.fn.len(vim.fn.glob(vim.fn.stdpath('data') .. '/lazy/*', false, true))
+  -- Plugins arrive during the initial vim.pack sync; count them too so a slow
+  -- network still looks alive to the stall detector.
+  return total + vim.fn.len(vim.fn.glob(vim.fn.stdpath('data') .. '/site/pack/core/opt/*', false, true))
 end
 
 -- Mason writes the binary before it finalises the package, and aborts unfinished
@@ -238,6 +251,13 @@ local uv = vim.uv or vim.loop
 local last_count, last_bytes = -1, -1
 local last_progress = uv.now()
 local stalled = false
+
+-- This script runs from +luafile before VimEnter, so the mason-tool-installer
+-- plugin's VimEnter hook has not fired yet. Start its install pass explicitly.
+local ok_mti, mti = pcall(require, 'mason-tool-installer')
+if ok_mti then
+  mti.check_install(false)
+end
 
 vim.wait(timeout_ms, function()
   local count, bytes = present(), log_bytes()
@@ -309,60 +329,113 @@ feature_neovim_steps=(
 
 # --- steps --------------------------------------------------------------------
 
-# sqls is the SQL language server: one static Go binary from the official release
-# into ~/.local/bin. Mason is not used because its sqls package compiles from
-# source and needs the Go toolchain, which nothing else here wants on disk. Only
-# x86_64 is published, so other architectures keep SQL highlighting without a
-# language server.
+# sqls is the SQL language server, installed into ~/.local/bin. Mason is not used
+# because its sqls package builds from source; upstream publishes an x86_64 Linux
+# zip, and macOS builds it natively with Go (the macOS release asset is x86_64-only).
+# The installed version is compared with the wanted one so "latest" updates on a
+# re-run instead of staying on the version installed first.
+sqls_latest_tag() {
+  local resolved
+
+  resolved="$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
+    "https://github.com/sqls-server/sqls/releases/latest" 2>/dev/null)" || return 1
+
+  case "$resolved" in
+  */tag/v*) printf '%s\n' "${resolved##*/tag/v}" ;;
+  */tag/*) printf '%s\n' "${resolved##*/tag/}" ;;
+  *) return 1 ;;
+  esac
+}
+
+sqls_installed_version() {
+  local output
+
+  [[ -x "$HOME/.local/bin/sqls" ]] || return 1
+  output="$("$HOME/.local/bin/sqls" --version 2>/dev/null)" || return 1
+  printf '%s\n' "$output" | sed -nE 's/.*Version:([^, ]+).*/\1/p' | head -n 1
+}
+
 sqls_asset() {
   case "${CPU_ARCHITECTURE:-}" in
-  x86_64) printf 'sqls-linux-%s.zip\n' "$SQLS_VERSION" ;;
+  x86_64) printf 'sqls-linux-%s.zip\n' "$1" ;;
   *) return 1 ;;
   esac
 }
 
 install_sqls() {
-  # Homebrew owns this on macOS, so the download would shadow a managed install.
+  local wanted installed asset tmp_dir got
+
+  if [[ "$SQLS_VERSION" == "latest" ]]; then
+    if ! wanted="$(sqls_latest_tag)"; then
+      if [[ -x "$HOME/.local/bin/sqls" ]]; then
+        log_warn "could not reach GitHub to check the latest sqls; keeping the installed binary"
+        return 0
+      fi
+      log_error "could not determine the latest sqls release"
+      return 1
+    fi
+  else
+    wanted="${SQLS_VERSION#v}"
+  fi
+
+  installed="$(sqls_installed_version || true)"
+  if [[ -x "$HOME/.local/bin/sqls" && -n "$installed" && "$installed" == "$wanted" ]]; then
+    log_ok "sqls already installed (v$installed at $HOME/.local/bin/sqls)"
+    return 0
+  fi
+
+  if [[ -n "$installed" ]]; then
+    log_info "sqls: updating v$installed -> v$wanted in $HOME/.local/bin"
+  elif [[ -x "$HOME/.local/bin/sqls" ]]; then
+    log_info "sqls: replacing existing binary with v$wanted in $HOME/.local/bin"
+  else
+    log_info "sqls: installing v$wanted into $HOME/.local/bin"
+  fi
+
   if is_macos; then
-    log_skip "no sqls release for macOS; SQL highlighting stays, the server is skipped"
-    return 0
-  fi
+    if ! command -v go >/dev/null 2>&1; then
+      log_error "go is required to install sqls on macOS"
+      return 1
+    fi
+    if ! run_quietly mkdir -p "$HOME/.local/bin" ||
+      ! run_quietly env GOBIN="$HOME/.local/bin" go install "github.com/sqls-server/sqls@v${wanted}"; then
+      log_error "could not build sqls v$wanted with go"
+      return 1
+    fi
+  else
+    # An unpublished architecture loses the language server, not the install.
+    if ! asset="$(sqls_asset "$wanted")"; then
+      log_warn "sqls publishes no ${CPU_ARCHITECTURE:-unknown} build; skipping the SQL language server"
+      return 0
+    fi
 
-  local asset tmp_dir
+    tmp_dir="$(mktemp -d)"
+    if ! run_quietly curl -fsSL \
+      "https://github.com/sqls-server/sqls/releases/download/v${wanted}/${asset}" \
+      -o "$tmp_dir/sqls.zip" ||
+      ! run_quietly unzip -q "$tmp_dir/sqls.zip" -d "$tmp_dir"; then
+      rm -rf "$tmp_dir"
+      log_error "could not download or unpack $asset"
+      return 1
+    fi
 
-  if [[ -x "$HOME/.local/bin/sqls" ]]; then
-    log_ok "sqls already installed ($HOME/.local/bin/sqls)"
-    return 0
-  fi
+    if ! run_quietly mkdir -p "$HOME/.local/bin" ||
+      ! run_quietly mv "$tmp_dir/sqls" "$HOME/.local/bin/sqls"; then
+      rm -rf "$tmp_dir"
+      log_error "could not install sqls into $HOME/.local/bin"
+      return 1
+    fi
 
-  # An unpublished architecture loses the language server, not the install.
-  if ! asset="$(sqls_asset)"; then
-    log_warn "sqls publishes no ${CPU_ARCHITECTURE:-unknown} build; skipping the SQL language server"
-    return 0
-  fi
-
-  log_info "sqls: downloading $SQLS_VERSION into $HOME/.local/bin"
-  tmp_dir="$(mktemp -d)"
-
-  if ! run_quietly curl -fsSL \
-    "https://github.com/sqls-server/sqls/releases/download/v${SQLS_VERSION}/${asset}" \
-    -o "$tmp_dir/sqls.zip" ||
-    ! run_quietly unzip -q "$tmp_dir/sqls.zip" -d "$tmp_dir"; then
+    chmod +x "$HOME/.local/bin/sqls"
     rm -rf "$tmp_dir"
-    log_error "could not download or unpack $asset"
+  fi
+
+  got="$(sqls_installed_version || true)"
+  if [[ -z "$got" || "$got" != "$wanted" ]]; then
+    log_error "sqls did not install version $wanted into $HOME/.local/bin (got: ${got:-none})"
     return 1
   fi
-
-  if ! run_quietly mkdir -p "$HOME/.local/bin" ||
-    ! run_quietly mv "$tmp_dir/sqls" "$HOME/.local/bin/sqls"; then
-    rm -rf "$tmp_dir"
-    log_error "could not install sqls into $HOME/.local/bin"
-    return 1
-  fi
-
-  chmod +x "$HOME/.local/bin/sqls"
-  rm -rf "$tmp_dir"
-  log_ok "sqls installed ($HOME/.local/bin/sqls)"
+  log_ok "sqls installed (v$got at $HOME/.local/bin/sqls)"
 }
 
 # The editor is installed per user under NEOVIM_INSTALL_ROOT: no root is needed
@@ -383,6 +456,23 @@ nvim_bin() {
 
 nvim_present() {
   nvim_bin >/dev/null 2>&1
+}
+
+# Whether the editor binary satisfies the configuration's built-in API floor.
+nvim_version_ok() {
+  local bin="$1" version major minor req_major req_minor
+
+  version="$("$bin" --version 2>/dev/null | head -n 1 |
+    sed -nE 's/^NVIM v?([0-9]+)\.([0-9]+).*/\1 \2/p')" || return 1
+  read -r major minor <<<"$version"
+  [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] || return 1
+
+  req_major="${NEOVIM_MIN_VERSION%%.*}"
+  req_minor="${NEOVIM_MIN_VERSION#*.}"
+  req_minor="${req_minor%%.*}"
+  [[ "$req_major" =~ ^[0-9]+$ && "$req_minor" =~ ^[0-9]+$ ]] || return 1
+
+  ((major > req_major || (major == req_major && minor >= req_minor)))
 }
 
 # The binary the bootstrap has to run. On the Debian family only the managed copy
@@ -443,9 +533,40 @@ nvim_installed_tag() {
 }
 
 install_nvim() {
-  # Homebrew owns this on macOS, so the download would shadow a managed install.
+  # Homebrew owns the binary on macOS. An existing old formula is not upgraded by
+  # `brew bundle`, so check the version floor and upgrade only this formula.
   if is_macos; then
-    log_skip "neovim comes from Homebrew on macOS"
+    local brew current
+    if ! brew="$(brew_path)"; then
+      log_error "Homebrew is required to install neovim on macOS"
+      return 1
+    fi
+    brew_export_path || true
+    current="$(command -v nvim 2>/dev/null || true)"
+    if [[ -n "$current" ]] && nvim_version_ok "$current"; then
+      log_ok "nvim already installed ($("$current" --version 2>/dev/null | head -n 1))"
+      return 0
+    fi
+    if [[ -n "$current" ]]; then
+      log_info "nvim is below $NEOVIM_MIN_VERSION; upgrading Homebrew neovim"
+      if ! "$brew" upgrade neovim; then
+        log_error "could not upgrade neovim through Homebrew; run: brew upgrade neovim"
+        return 1
+      fi
+    else
+      log_info "nvim not on PATH; installing Homebrew neovim"
+      if ! "$brew" install neovim; then
+        log_error "could not install neovim through Homebrew; run: brew install neovim"
+        return 1
+      fi
+    fi
+    brew_export_path || true
+    current="$(command -v nvim 2>/dev/null || true)"
+    if [[ -z "$current" ]] || ! nvim_version_ok "$current"; then
+      log_error "neovim on PATH is still below ${NEOVIM_MIN_VERSION}; upgrade it and re-run"
+      return 1
+    fi
+    log_ok "nvim installed ($("$current" --version 2>/dev/null | head -n 1))"
     return 0
   fi
 
@@ -519,6 +640,11 @@ install_nvim() {
 
   if ! nvim_present; then
     log_error "neovim did not install into $NEOVIM_INSTALL_ROOT"
+    return 1
+  fi
+
+  if ! nvim_version_ok "$(nvim_bin)"; then
+    log_error "installed nvim does not meet the required ${NEOVIM_MIN_VERSION}+ floor"
     return 1
   fi
 

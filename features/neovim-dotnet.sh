@@ -1,5 +1,5 @@
 # shellcheck shell=bash disable=SC2034
-# The .NET SDK, present only for Roslyn and csharpier.
+# The .NET SDK, present only for the Roslyn language server and csharpier.
 #
 # This is the one runtime kept in a block of its own: the SDK is a 229 MB
 # download, so a machine that edits no C# should not pay for it even though it
@@ -19,16 +19,16 @@ EOF
 feature_neovim_dotnet_steps=(
   install_dotnet
   install_csharpier
+  install_roslyn
   dotnet_path
 )
 
 # --- steps --------------------------------------------------------------------
 
-# csharpier is a NuGet tool, and Mason's own path for one calls `dotnet tool
-# update` and then waits for a binary that more than once never arrived: Mason
-# treats an existing package directory as installed, so a half-finished attempt
-# is never retried. The SDK is asked directly instead, and the shim lands in
-# ~/.local/bin, which is where the formatter looks for it.
+# The two tools are NuGet .NET tools installed under ~/.local/bin with the SDK
+# directly. Mason's tool path for a NuGet tool proved unreliable, and the SDK is
+# the single owner here. Each tool has its own version probe: Roslyn requires a
+# transport flag even for --version.
 
 dotnet_sdk_installed() {
   [[ -x "$DOTNET_DIR/dotnet" ]] &&
@@ -60,38 +60,69 @@ install_dotnet() {
   log_ok ".NET ${DOTNET_VERSION} SDK installed ($DOTNET_DIR)"
 }
 
-install_csharpier() {
-  local dotnet="$DOTNET_DIR/dotnet"
+# Print the version a .NET tool reports through its probe, stripping the build
+# hash Roslyn appends (5.13.0-1.26514.10+d82b...). Extra arguments are the probe.
+dotnet_tool_version() {
+  local binary="$1"
+  shift
+  [[ -x "$binary" ]] || return 1
+  DOTNET_ROOT="$DOTNET_DIR" "$binary" "$@" 2>/dev/null |
+    awk 'NF { print; exit }' |
+    sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/+.*//'
+}
 
-  if [[ -x "$HOME/.local/bin/csharpier" ]]; then
-    log_ok "csharpier already installed ($HOME/.local/bin/csharpier)"
-    return 0
-  fi
+# Ensure one pinned .NET tool is installed at the requested version. An existing
+# binary from a different pin is updated, so changing a version in lib.sh takes
+# effect on the next installer run.
+install_dotnet_tool() {
+  local package="$1" version="$2" binary="$3" label="$4"
+  shift 4
+  local dotnet="$DOTNET_DIR/dotnet"
+  local path="$HOME/.local/bin/$binary"
+  local installed
+  local -a probe=("$@")
 
   if [[ ! -x $dotnet ]]; then
-    log_error "csharpier: the .NET SDK is not at $DOTNET_DIR"
+    log_error "$label: the .NET SDK is not at $DOTNET_DIR"
     return 1
   fi
 
-  log_info "csharpier: installing $CSHARPIER_VERSION into $HOME/.local/bin"
+  installed="$(dotnet_tool_version "$path" "${probe[@]}" || true)"
+  if [[ -n "$installed" && "$installed" == "$version" ]]; then
+    log_ok "$label already installed (v$installed at $path)"
+    return 0
+  fi
+
+  if [[ -n "$installed" ]]; then
+    log_info "$label: updating v$installed -> $version in $HOME/.local/bin"
+  else
+    log_info "$label: installing $version into $HOME/.local/bin"
+  fi
+
   mkdir -p "$HOME/.local/bin"
-  if ! "$dotnet" tool update --tool-path "$HOME/.local/bin" \
-    --version "$CSHARPIER_VERSION" csharpier >/dev/null 2>&1; then
-    # A formatter is not worth failing a whole install over, and the reason is
-    # usually the machine's OpenSSL rather than this script: .NET aborts with
-    # "No usable version of libssl was found" when it cannot find 1.1 or 3.x.
-    log_warn "csharpier: not installed (C# formatting will be unavailable)"
-    log_warn "csharpier: to see why, run: $dotnet tool update --tool-path $HOME/.local/bin --version $CSHARPIER_VERSION csharpier"
+  if ! "$dotnet" tool update --allow-downgrade --tool-path "$HOME/.local/bin" \
+    --version "$version" "$package" >/dev/null 2>&1; then
+    # A formatting/LSP tool is not worth failing the whole install over; the
+    # usual cause is the host runtime or NuGet access, not this script.
+    log_warn "$label: not installed"
+    log_warn "$label: to see why, run: $dotnet tool update --allow-downgrade --tool-path $HOME/.local/bin --version $version $package"
     return 0
   fi
 
-  # The shim is an apphost: it finds the runtime through DOTNET_ROOT, which this
-  # block writes into ~/.bashrc. Verify it the way a shell will run it, and treat a
-  # tool that installs but cannot start as a warning rather than a failure.
-  if ! DOTNET_ROOT="$DOTNET_DIR" "$HOME/.local/bin/csharpier" --version >/dev/null 2>&1; then
-    log_warn "csharpier: installed but does not start; check :ConformInfo in nvim"
+  installed="$(dotnet_tool_version "$path" "${probe[@]}" || true)"
+  if [[ -z "$installed" || "$installed" != "$version" ]]; then
+    log_warn "$label: installed but did not start or report $version (got: ${installed:-none})"
     return 0
   fi
 
-  log_ok "csharpier installed ($HOME/.local/bin/csharpier)"
+  log_ok "$label installed (v$installed at $path)"
+}
+
+install_csharpier() {
+  install_dotnet_tool csharpier "$CSHARPIER_VERSION" csharpier csharpier --version
+}
+
+install_roslyn() {
+  install_dotnet_tool roslyn-language-server "$ROSLYN_LS_VERSION" \
+    roslyn-language-server roslyn-language-server --stdio --version
 }

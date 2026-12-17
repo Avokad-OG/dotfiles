@@ -30,7 +30,7 @@
   small, dependency-ordered and testable. Verify each step via startup errors,
   `:messages`, `:checkhealth`, and keymap checks; headless exit code 0 alone is
   not proof.
-- `nvim-pack-lock.json` and `lazy-lock.json` stay gitignored.
+- `nvim-pack-lock.json` stays gitignored.
 - OS installers stay untouched until told.
 - Do not commit changes until the user confirms the unstaged code changes are
   OK to go. Leave changes unstaged in the working tree for review; it is easier

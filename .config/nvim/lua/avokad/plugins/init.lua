@@ -36,6 +36,7 @@ vim.pack.add({
   { src = gh("mason-org/mason.nvim") },
   { src = gh("WhoIsSethDaniel/mason-tool-installer.nvim") },
   { src = gh("neovim/nvim-lspconfig") },
+  { src = gh("seblyng/roslyn.nvim") },
   { src = gh("stevearc/conform.nvim") },
   { src = gh("mfussenegger/nvim-lint") },
   { src = gh("nvim-treesitter/nvim-treesitter") },
@@ -48,7 +49,7 @@ vim.pack.add({
 
   -- Markdown rendering
   { src = gh("MeanderingProgrammer/render-markdown.nvim") },
-})
+}, { confirm = false })
 
 -- Record colorscheme changes before any colorscheme is applied.
 local theme = require("avokad.utils.theme")
@@ -73,6 +74,7 @@ require("avokad.plugins.mini-icons")
 require("avokad.plugins.themes")
 require("avokad.plugins.mason")
 require("avokad.plugins.lspconfig")
+require("avokad.plugins.roslyn")
 require("avokad.plugins.conform")
 require("avokad.plugins.lint")
 require("avokad.plugins.treesitter")

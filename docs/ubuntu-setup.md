@@ -76,14 +76,15 @@ export PATH="$HOME/.dotnet:$HOME/.dotnet/tools:$HOME/.luarocks/bin:$PATH"
 ```bash
 nvim --version                              # the release under ~/.local/opt, not a distro nvim
 TERM=xterm-256color nvim +qa                # no startup errors
-nvim --headless "+checkhealth lazy" +qa     # no failed plugins
-nvim --headless "+Lazy list" +qa            # plugin set matches lazy-lock.json
+nvim --headless "+checkhealth vim.pack" +qa # no failed plugins
+find ~/.local/share/nvim/site/pack/core/opt -mindepth 1 -maxdepth 1 -type d | wc -l
+                                            # plugin count installed by vim.pack
 tmux new -d                                 # tmux.conf loads cleanly (profiles with tmux)
 ```
 
 The installer boots Neovim once at the end, so a silent first launch is the expected
 result. With `--no-bootstrap` that work happens on your first interactive launch
-instead, and `:Mason` shows it finishing.
+instead, and `:Mason` / `:checkhealth vim.pack` show it finishing.
 
 ## After the first install
 

@@ -29,7 +29,14 @@ lint.linters_by_ft = {
   html = { "htmlhint" },
   json = { "jsonlint" },
   markdown = { "markdownlint-cli2" },
+  lua = { "luacheck" },
 }
+
+-- Use the installer-linked global markdownlint config when it is present.
+local markdownlint_config = vim.fn.expand("~/.markdownlint-cli2.jsonc")
+if vim.fn.filereadable(markdownlint_config) == 1 then
+  lint.linters["markdownlint-cli2"].args = { "--config", markdownlint_config, "-" }
+end
 
 -- Run linters after saving, after the filetype is set on open, and when leaving
 -- insert mode. (`FileType` runs after filetype detection, so opening a buffer lints.)

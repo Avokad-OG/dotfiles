@@ -140,7 +140,7 @@ Dashboard defaults (start screen, buffer-local; opens when Neovim starts with no
 | `c` | n | Config | Opens picker in the Neovim config directory |
 | `f` | n | Find File | Uses Snacks picker |
 | `g` | n | Find Text | Uses Snacks picker live grep |
-| `n` | n | New File | `:ene | startinsert` |
+| `n` | n | New File | `:ene \| startinsert` |
 | `q` | n | Quit Neovim | `:qa` |
 | `s` | n | Restore Session | Loads the persistence session for the current directory/branch |
 
@@ -252,6 +252,10 @@ No keymaps (commands: `:MasonToolsInstall`, `:MasonToolsUpdate`, `:MasonToolsCle
 | `gd` | n | Go to definition | Buffer-local on LSP attach; shadows built-in `gd` (local declaration) on those buffers |
 | `gI` | n | Go to implementation | Buffer-local on LSP attach; built-in `gri` also available |
 
+### roslyn.nvim
+
+No keymaps (enables the `roslyn` LSP client for C# and the `:Roslyn` command for solution targets).
+
 ### conform.nvim
 
 No keymaps (format-on-save enabled; "Format buffer" is an unmapped action).
@@ -329,7 +333,7 @@ No keymaps (snippets are auto-loaded by blink.cmp; use blink's `<Tab>`/`<S-Tab>`
 
 LSP also sets buffer-local `'tagfunc'`, so the built-in tag jumps `<C-]>`, `<C-w>]` and `<C-w>}` resolve definitions through LSP on attached buffers. `gx` handles LSP document links, and `an`/`in` fall back to LSP selection range when no Treesitter parser is active.
 
-### Diagnostics
+### Diagnostics navigation
 
 | Keymap | Mode | Action | Notes |
 | --- | --- | --- | --- |

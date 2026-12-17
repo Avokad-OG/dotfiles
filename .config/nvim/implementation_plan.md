@@ -19,15 +19,15 @@ trace of the intended configuration and can be rebuilt from scratch.
 
 ## Target layout
 
-```
+```text
 .config/nvim/
   init.lua
   AGENTS.md
   keymaps.md                 <- keymap cheatsheet (website source)
   stylua.toml
   after/lsp/
-    bashls.lua  csharp_ls.lua  cssls.lua  html.lua  jsonls.lua
-    lemminx.lua lua_ls.lua     marksman.lua sqls.lua
+    bashls.lua  cssls.lua  html.lua     jsonls.lua  lemminx.lua
+    lua_ls.lua  marksman.lua roslyn.lua sqls.lua
   lua/avokad/
     config/options.lua
     config/keymaps.lua
@@ -53,7 +53,7 @@ trace of the intended configuration and can be rebuilt from scratch.
 
 Assume present and verify with `command -v`: `git`, `curl`/`wget`, `unzip`,
 `tar`, `gzip`, `node` + `npm`, `dotnet` (optional; absence only disables
-csharp_ls/csharpier), `go` (sqls), `python3` with venv/pip, `gcc`/`cc` + `make`,
+`roslyn-language-server`/csharpier), `go` (sqls), `python3` with venv/pip, `gcc`/`cc` + `make`,
 `ripgrep`, `fd`, `lazygit`, Nerd Font. Mason will install `tree-sitter-cli`
 for nvim-treesitter; record that in the prerequisite notes. Missing runtimes
 must degrade gracefully (LSP simply not start; no startup error).
@@ -70,7 +70,7 @@ must degrade gracefully (LSP simply not start; no startup error).
   `craftzdog/solarized-osaka.nvim`
 - LSP/tooling: `mason-org/mason.nvim`,
   `WhoIsSethDaniel/mason-tool-installer.nvim`, `neovim/nvim-lspconfig`,
-  `stevearc/conform.nvim`, `mfussenegger/nvim-lint`,
+  `seblyng/roslyn.nvim`, `stevearc/conform.nvim`, `mfussenegger/nvim-lint`,
   `nvim-treesitter/nvim-treesitter` (main branch)
 - completion: `saghen/blink.cmp`, `rafamadriz/friendly-snippets`
 - markdown: `MeanderingProgrammer/render-markdown.nvim`
@@ -147,8 +147,9 @@ v2 under development); lockfile is gitignored.
 
 ## Step 2 — Plugin manager + UI/editing/themes batch
 
-- `lua/avokad/plugins/init.lua`: one `vim.pack.add()` listing all plugin
-  sources above; require each per-plugin config file (dot-free names).
+- `lua/avokad/plugins/init.lua`: one `vim.pack.add({ ... }, { confirm = false })` listing all plugin
+  sources above, so missing plugins install silently on headless bootstrap and interactive first runs;
+  require each per-plugin config file (dot-free names).
 - Per-plugin files (minimal config, plugin defaults unless stated):
   - `snacks.lua`: `require("snacks").setup({ dashboard = {
     enabled = true, sections = { header, keys, recent_files (cwd = true,
@@ -222,22 +223,35 @@ v2 under development); lockfile is gitignored.
 - `mason.lua`: `require("mason").setup()`; `require("mason-tool-installer").setup({
   ensure_installed = { servers, linters, formatters, "tree-sitter-cli" },
   run_on_start = true, auto_update = false })`.
-  - Servers (Mason package names): `bash-language-server`,
-    `csharp-language-server`, `css-lsp`, `html-lsp`, `json-lsp`, `lemminx`,
-    `lua-language-server`, `marksman`, `sqls`.
+  - Servers (Mason package names): `bash-language-server`, `css-lsp`,
+    `html-lsp`, `json-lsp`, `lemminx`, `lua-language-server`, `marksman`.
+    C# and SQL servers are installer-owned, not Mason-owned:
+    `roslyn-language-server` comes from the `neovim-dotnet.sh` dotnet-tool
+    step and `sqls` from the `neovim.sh` step (Go build on macOS, official
+    release zip on Linux). The `roslyn.nvim` plugin provides the Roslyn LSP
+    client and solution/project discovery.
   - Linters: `eslint_d`, `htmlhint`, `jsonlint`, `markdownlint-cli2`,
     `shellcheck`.
-  - Formatters: `csharpier`, `prettierd`, `shfmt`, `stylua`, `xmlformatter`.
-- `after/lsp/<server>.lua` for all 9 servers: `bashls`, `csharp_ls`, `cssls`,
-  `html`, `jsonls`, `lemminx`, `lua_ls`, `marksman`, `sqls` (empty files
-  allowed).
-- `lspconfig.lua`: `vim.lsp.enable({ "bashls", "csharp_ls", "cssls", "html",
-  "jsonls", "lemminx", "lua_ls", "marksman", "sqls" })`. Rely on 0.13 built-in
+  - Formatters: `prettierd`, `shfmt`, `stylua`, `xmlformatter`. `csharpier`
+    is installed by the `neovim-dotnet.sh` step, not Mason.
+  - No runtime condition helper is needed in `mason.lua`; the list is fixed.
+- `after/lsp/<server>.lua` for all 9 servers: `bashls`, `cssls`, `html`,
+  `jsonls`, `lemminx`, `lua_ls`, `marksman`, `roslyn`, `sqls` (empty files
+  allowed; `roslyn.lua` overrides roslyn.nvim's client config if needed).
+- `lspconfig.lua`: `vim.lsp.enable` for `bashls`, `cssls`, `html`, `jsonls`,
+  `lemminx`, `lua_ls`, `marksman`, plus `sqls` only when
+  `vim.fn.executable("sqls") == 1` (missing binary skips the server instead of
+  logging an invalid-config error). C# is enabled by roslyn.nvim's plugin file.
+  Rely on 0.13 built-in
   LSP keymaps (`gra`, `gri`, `grn`, `grr`, `grt`, `grx`, `gO`, `K`, insert
   `<C-s>`), plus buffer-local `LspAttach` maps `gd` (definition) and `gI`
   (implementation) in keymaps.lua. Add `vim.lsp.config("*", { capabilities =
   require("blink.cmp").get_lsp_capabilities() })` when blink lands (Step 4) if
   completion from LSP needs it per blink docs.
+- `roslyn.lua`: when `vim.fn.executable("roslyn-language-server") == 1`, call
+  `require("roslyn").setup({})`; otherwise set `vim.g.loaded_roslyn_plugin = true`
+  during init so the plugin's unconditional `vim.lsp.enable("roslyn")` is
+  skipped on profiles without .NET.
 - `conform.lua`: `require("conform").setup({ formatters_by_ft = { javascript =
   { "prettierd" }, javascriptreact = { "prettierd" }, typescript = {
   "prettierd" }, typescriptreact = { "prettierd" }, json = { "prettierd" },
@@ -251,8 +265,11 @@ v2 under development); lockfile is gitignored.
   { "shellcheck" }, javascript = { "eslint_d" }, javascriptreact = {
   "eslint_d" }, typescript = { "eslint_d" }, typescriptreact = { "eslint_d" },
   html = { "htmlhint" }, json = { "jsonlint" }, markdown = {
-  "markdownlint-cli2" } }`; autocmd on `BufWritePost`, `FileType`,
-  `InsertLeave` → `require("lint").try_lint()`. No lint keymap.
+  "markdownlint-cli2" }, lua = { "luacheck" } }`; pass
+  `--config ~/.markdownlint-cli2.jsonc -` to the markdownlint-cli2 linter when
+  that linked file exists; autocmd on `BufWritePost`, `FileType`, `InsertLeave` →
+  `require("lint").try_lint()`. No lint keymap. `luacheck` is installer-owned
+  (Homebrew on macOS, LuaRocks on Linux).
 - `treesitter.lua`: `require("nvim-treesitter").install({ ...all parsers from
   plan.md... })`; FileType autocmd starts highlighting/indent when
   `vim.treesitter.language.add(lang)`; `PackChanged` hook runs `TSUpdate` when
@@ -360,3 +377,21 @@ Post-rewrite changes kept so the plan stays a trace of the intended config:
   there; deleted nested `.config/nvim/.gitignore` and dropped its unused
   template patterns (`.tests`, `doc/tags`, `debug`, `.repro`, `*.log`, `data`,
   duplicate `tt.*`/`foo.*`).
+- Plugin bootstrap: `vim.pack.add(..., { confirm = false })` for silent plugin
+  installation in headless bootstrap and interactive first runs.
+- Tool ownership: `mason.lua` no longer installs `csharp-language-server`,
+  `csharpier`, or `sqls`; `neovim-dotnet.sh` installs `csharp-ls` and `csharpier`
+  via dotnet-tool steps, and `neovim.sh` installs `sqls` (Go build on macOS,
+  release zip on Linux). `lspconfig.lua` gates `csharp_ls` and `sqls` on
+  `vim.fn.executable(...) == 1`.
+- Lua linting restored: `lint.lua` includes `lua = { "luacheck" }`; the
+  Homebrew `luacheck` / Linux LuaRocks stack stays in the installer. The
+  markdownlint-cli2 linter receives the installer-linked
+  `~/.markdownlint-cli2.jsonc` via `--config` when that file exists.
+- C# language server switched to Roslyn: added `seblyng/roslyn.nvim` to
+  `vim.pack.add` and `plugins/roslyn.lua` (guarded on
+  `roslyn-language-server` executable); replaced `after/lsp/csharp_ls.lua` with
+  `after/lsp/roslyn.lua`. `lspconfig.lua` no longer enables `csharp_ls`.
+  `neovim-dotnet.sh` now installs `roslyn-language-server` via the shared
+  `install_dotnet_tool` helper with `ROSLYN_LS_VERSION`; the same helper makes
+  csharpier version-aware and removes `install_csharp_ls`/`CSHARP_LS_VERSION`.

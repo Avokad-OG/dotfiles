@@ -9,7 +9,7 @@ test suite or CI — the checks under **Verify** are the gate.
 - **Never commit secrets or identifying data**: credentials, keys, tokens, auth state,
   personal account or host names, IP addresses, or absolute home paths. Use `~` and
   placeholders; real values live in gitignored files or credential stores.
-- **Only tracked files.** Never edit ignored per-machine state: `.config/nvim/lazy-lock.json`,
+- **Only tracked files.** Never edit ignored per-machine state: `.config/nvim/nvim-pack-lock.json`,
   `.config/tmux/plugins/`, `.config/git/config.local`, `.config/obsidian-nvim/`, `tt.*`, `foo.*`.
 - **Configs here are live.** An edit is an edit on every machine, and everything must stay
   valid on macOS, the Debian family and Raspberry Pi OS. Guard what is not portable.
@@ -40,8 +40,9 @@ test suite or CI — the checks under **Verify** are the gate.
   else. No block logic, and no `if is_macos` branch — that is what `install_packages` is for.
 - Never add a package name, an install path or a shell-rc edit to an `install-*.sh` or to
   `lib/`: those belong to the block that owns the tool.
-- `.config/nvim/` — `lua/config/` is base setup, `lua/plugins/` one file per plugin or
-  concern, loaded through LazyVim's `import = "plugins"`.
+- `.config/nvim/` — `lua/avokad/config/` is base setup, `lua/avokad/plugins/` one
+  file per plugin or concern, `lua/avokad/utils/` custom modules; `init.lua` loads
+  `avokad.plugins.init`, which holds the single `vim.pack.add` plugin list.
 - No script may carry a site or machine value as a built-in default. Read it from the
   environment or from system state, or stop and say what is missing.
 
@@ -65,12 +66,17 @@ test suite or CI — the checks under **Verify** are the gate.
 - A step that applies to one platform starts with an `is_macos` guard, logs the skip and
   returns 0. The package manager itself stays a prelude, not a block.
 - **Mason tools live in two places on purpose**: the block's `_mason` (installed at
-  install time) and `.config/nvim/lua/plugins/mason.lua` (what the editor keeps). Add to
-  both, or the tool appears only after the first launch. `luacheck` is the exception —
-  never in Mason, built by Homebrew or LuaRocks and wired in `linting.lua`.
-- Formatters go in `formatting.lua`, linters in `linting.lua`, C# through `roslyn_ls`
-  (never `csharp-ls`). Configs reference each other by path, so do not move a link
-  destination without updating what reads it.
+  install time) and `.config/nvim/lua/avokad/plugins/mason.lua` (what the editor keeps).
+  Add to both, or the tool appears only after the first launch. `luacheck` is the
+  exception — never in Mason, built by Homebrew or LuaRocks and wired in
+  `plugins/lint.lua`. `csharpier`, `roslyn-language-server` and `sqls` are also
+  not Mason-owned: `neovim-dotnet.sh` installs the C# tools and `neovim.sh`
+  installs `sqls`.
+- Formatters go in `plugins/conform.lua`, linters in `plugins/lint.lua`; the C#
+  language server is Roslyn via the `roslyn.nvim` plugin (`plugins/roslyn.lua`,
+  loaded only when `roslyn-language-server` is executable). Configs reference
+  each other by path, so do not move a link destination without updating what
+  reads it.
 
 ## Docs
 
