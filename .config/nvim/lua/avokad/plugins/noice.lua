@@ -1,7 +1,8 @@
 -- Noice.nvim: prettier floating command line, top-aligned with Snacks input
 -- and picker select. Messages are routed to the notify view (Snacks.notifier /
--- vim.notify), except search count which stays inline as virtual text so n/N
--- do not flood notifications. The completion popup remains with blink.cmp.
+-- vim.notify); search count is shown by avokad.utils.search_count as a
+-- floating badge next to the focused match. The completion popup remains with
+-- blink.cmp.
 
 require("noice").setup({
   -- Render the command line in a floating popup (default view).
@@ -10,14 +11,14 @@ require("noice").setup({
     view = "cmdline_popup",
   },
   -- Display messages (echo, print, errors, warnings, LSP messages) as
-  -- notifications in the Snacks notifier; search count stays inline.
+  -- notifications in the Snacks notifier; search count is handled separately.
   messages = {
     enabled = true,
     view = "notify",
     view_error = "notify",
     view_warn = "notify",
     view_history = "messages",
-    view_search = "virtualtext",
+    view_search = false,
   },
   -- Keep vim.notify as Snacks.notifier; Noice only renders notification messages.
   notify = { enabled = false },

@@ -3,6 +3,7 @@
 
 local search_replace = require("avokad.utils.search_replace")
 local markdown_callout = require("avokad.utils.markdown_callout")
+local search_count = require("avokad.utils.search_count")
 
 -- Core keymaps
 
@@ -11,6 +12,7 @@ local markdown_callout = require("avokad.utils.markdown_callout")
 vim.keymap.set("n", "<Esc>", function()
   if vim.v.hlsearch == 1 then
     vim.cmd.nohlsearch()
+    search_count.hide()
   end
 end, { desc = "Clear search highlights" })
 
