@@ -31,9 +31,10 @@ lint.linters_by_ft = {
   markdown = { "markdownlint-cli2" },
 }
 
--- Run linters after saving/opening a buffer and when leaving insert mode.
+-- Run linters after saving, after the filetype is set on open, and when leaving
+-- insert mode. (`FileType` runs after filetype detection, so opening a buffer lints.)
 local group = vim.api.nvim_create_augroup("AvokadLint", { clear = true })
-vim.api.nvim_create_autocmd({ "BufWritePost", "BufReadPost", "InsertLeave" }, {
+vim.api.nvim_create_autocmd({ "BufWritePost", "FileType", "InsertLeave" }, {
   group = group,
   callback = function()
     configure_eslint_d()

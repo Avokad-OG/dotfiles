@@ -208,7 +208,7 @@ v2 under development); lockfile is gitignored.
   { "shellcheck" }, javascript = { "eslint_d" }, javascriptreact = {
   "eslint_d" }, typescript = { "eslint_d" }, typescriptreact = { "eslint_d" },
   html = { "htmlhint" }, json = { "jsonlint" }, markdown = {
-  "markdownlint-cli2" } }`; autocmd on `BufWritePost`, `BufReadPost`,
+  "markdownlint-cli2" } }`; autocmd on `BufWritePost`, `FileType`,
   `InsertLeave` → `require("lint").try_lint()`. No lint keymap.
 - `treesitter.lua`: `require("nvim-treesitter").install({ ...all parsers from
   plan.md... })`; FileType autocmd starts highlighting/indent when

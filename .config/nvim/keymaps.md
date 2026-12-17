@@ -32,6 +32,10 @@
 
 ## Plugin keymaps
 
+> [!NOTE]
+> These are plugin defaults unless noted otherwise. The only intentional remap
+> is mini.surround's `gs*` prefix, because flash.nvim uses the `s` prefix.
+
 ### Snacks.nvim
 
 Global keymaps:
@@ -40,21 +44,34 @@ Global keymaps:
 | --- | --- | --- | --- |
 | `<leader>uC` | n | Colorscheme picker | Live preview; selection persists across sessions |
 
-Picker defaults (contextual, main keys):
+Picker defaults (contextual; input/list unless noted):
 
 | Keymap | Mode | Action | Notes |
 | --- | --- | --- | --- |
 | `<CR>` | n/i | Confirm selection | |
-| `<Esc>` / `q` | n/i | Cancel/close | |
-| `j` / `k`, `<Down>` / `<Up>` | n/i | Move selection | |
-| `<c-j>` / `<c-k>`, `<c-n>` / `<c-p>` | n/i | Move selection | |
-| `<Tab>` / `<S-Tab>` | n/i | Select and move next/prev | |
-| `<c-s>` / `<c-v>` | n/i | Open in split / vsplit | |
-| `<c-t>` | n/i | Open in tab | |
-| `<a-h>` / `<a-i>` / `<a-f>` | n/i | Toggle hidden / ignored / follow | |
-| `<a-p>` / `<a-m>` | n/i | Toggle preview / maximize | |
+| `<S-CR>` | n/i | Pick window and jump | |
+| `<Esc>` / `q` | n/i | Cancel / close | |
+| `/` | n/i | Toggle focus input/list | |
+| `i` | n | Focus input | List and preview windows |
+| `j` / `k`, `<Down>` / `<Up>`, `<c-j>` / `<c-k>`, `<c-n>` / `<c-p>` | n/i | Move selection | |
+| `<Tab>` / `<S-Tab>` | n/i | Select and move next/previous | |
+| `<c-d>` / `<c-u>` | n/i | Scroll list down / up | |
+| `<c-b>` / `<c-f>` | n/i | Scroll preview up / down | |
+| `<c-s>` / `<c-v>` / `<c-t>` | n/i | Open in split / vsplit / tab | |
+| `<c-q>` | n/i | Send selection to quickfix list | |
+| `<c-g>` | i | Toggle live filtering | List window: print path |
+| `<c-a>` | n/i | Select all | |
+| `<a-d>` | n/i | Inspect item | |
+| `<a-f>` / `<a-h>` / `<a-i>` / `<a-r>` | n/i | Toggle follow / hidden / ignored / regex | |
+| `<a-m>` / `<a-p>` / `<a-w>` | n/i | Toggle maximize / preview / cycle window | |
+| `<c-w>H` / `<c-w>J` / `<c-w>K` / `<c-w>L` | n/i | Move layout left / bottom / top / right | |
 | `gg` / `G` | n | Jump to top / bottom | |
-| `?` | n | Toggle help | |
+| `zt` / `zz` / `zb` | n | Scroll list top / center / bottom | |
+| `?` | n/i | Toggle help | |
+| `<C-Up>` / `<C-Down>` | i/n | Input history back / forward | Input window |
+| `<C-c>` | i | Cancel | Input window |
+| `<C-w>` | i | Delete word in input | Input window |
+| `<C-r>#`, `<C-r>%`, `<C-r><C-a>`, `<C-r><C-f>`, `<C-r><C-l>`, `<C-r><C-p>`, `<C-r><C-w>` | i | Insert alt / filename / CWORD / file / line / full filename / cword | Input window |
 
 ### Flash.nvim
 
@@ -143,7 +160,11 @@ No keymaps (colorschemes: `solarized-osaka`, `solarized-osaka-light`, `solarized
 
 ### mason.nvim
 
-No keymaps (commands: `:Mason`, `:MasonToolsInstall`, `:MasonToolsUpdate`).
+No keymaps (command: `:Mason`).
+
+### mason-tool-installer.nvim
+
+No keymaps (commands: `:MasonToolsInstall`, `:MasonToolsUpdate`, `:MasonToolsClean`, `:MasonToolsInstallSync`, `:MasonToolsUpdateSync`).
 
 ### nvim-lspconfig
 
@@ -155,7 +176,7 @@ No keymaps (format-on-save enabled; "Format buffer" is an unmapped action).
 
 ### nvim-lint
 
-No keymaps (linting triggers on `BufWritePost`, `BufReadPost`, `InsertLeave`).
+No keymaps (linting triggers on `BufWritePost`, `FileType`, `InsertLeave`).
 
 ### nvim-treesitter
 
@@ -169,12 +190,25 @@ Keymaps from the `enter` preset (insert mode):
 | --- | --- | --- | --- |
 | `<CR>` | i | Accept selected item | Falls back to newline when menu is closed |
 | `<C-space>` | i | Show menu / toggle documentation | |
-| `<C-e>` | i | Hide menu | Falls back to default mapping |
+| `<C-e>` | i | Cancel / hide menu | Falls back to default mapping |
 | `<Up>` / `<Down>` | i | Select previous / next item | |
 | `<C-p>` / `<C-n>` | i | Select previous / next item | |
 | `<Tab>` / `<S-Tab>` | i | Next / previous snippet placeholder | |
 | `<C-b>` / `<C-f>` | i | Scroll documentation up / down | |
 | `<C-k>` | i | Show / hide signature help | |
+
+Cmdline preset (command-line mode):
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `<Tab>` | c | Show/insert or accept single item, then next | |
+| `<S-Tab>` | c | Show/insert or accept single item, then previous | |
+| `<C-space>` | c | Show menu | |
+| `<C-n>` / `<Right>` | c | Select next item | |
+| `<C-p>` / `<Left>` | c | Select previous item | |
+| `<C-y>` | c | Accept selected item | |
+| `<C-e>` | c | Cancel completion | |
+| `<End>` | c | Hide menu | |
 
 ### friendly-snippets
 
@@ -209,12 +243,26 @@ No keymaps (commands: `:RenderMarkdown toggle` / `:RenderMarkdown buf_toggle`; t
 | `[D` | n | First diagnostic | |
 | `]D` | n | Last diagnostic | |
 
+### Commenting
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `gc` | n/x/o | Toggle comment for motion/selection | Neovim built-in comment mappings |
+| `gcc` | n | Toggle comment on current line | |
+
+### Files and URLs
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `gx` | n | Open filepath/URI under cursor with the system handler | Built-in |
+
 ## Unmapped actions
 
 | Action | Plugin | Keymap | Notes |
 | --- | --- | --- | --- |
 | Toggle Markdown rendering | render-markdown.nvim | | `:RenderMarkdown toggle` |
 | Format buffer | conform.nvim | | Format-on-save is enabled |
+| Lint buffer | nvim-lint | | Lints on write/read/insert-leave |
 | Go to definition | nvim-lspconfig | | `gd` is not a 0.13 default |
 | Go to declaration | nvim-lspconfig | | |
 | Go to type definition | nvim-lspconfig | | |
@@ -222,3 +270,5 @@ No keymaps (commands: `:RenderMarkdown toggle` / `:RenderMarkdown buf_toggle`; t
 | Live grep | Snacks.nvim | | `Snacks.picker.grep()` |
 | File explorer | Snacks.nvim | | `Snacks.explorer()` |
 | Open Lazygit | Snacks.nvim | | `Snacks.lazygit()` |
+| Show notification history | Snacks.nvim | | `Snacks.notifier.show_history()` |
+| Next/previous word reference | Snacks.nvim | | `Snacks.words.jump(1, true)` |
