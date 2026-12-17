@@ -161,6 +161,29 @@ No keymaps (linting triggers on `BufWritePost`, `BufReadPost`, `InsertLeave`).
 
 No keymaps (commands: `:TSInstall`, `:TSUpdate`, `:TSUninstall`).
 
+### blink.cmp
+
+Keymaps from the `enter` preset (insert mode):
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `<CR>` | i | Accept selected item | Falls back to newline when menu is closed |
+| `<C-space>` | i | Show menu / toggle documentation | |
+| `<C-e>` | i | Hide menu | Falls back to default mapping |
+| `<Up>` / `<Down>` | i | Select previous / next item | |
+| `<C-p>` / `<C-n>` | i | Select previous / next item | |
+| `<Tab>` / `<S-Tab>` | i | Next / previous snippet placeholder | |
+| `<C-b>` / `<C-f>` | i | Scroll documentation up / down | |
+| `<C-k>` | i | Show / hide signature help | |
+
+### friendly-snippets
+
+No keymaps (snippets are auto-loaded by blink.cmp; use blink's `<Tab>`/`<S-Tab>` to jump in snippets).
+
+### render-markdown.nvim
+
+No keymaps (commands: `:RenderMarkdown toggle` / `:RenderMarkdown buf_toggle`; toggle action unmapped).
+
 ## Neovim built-in keymaps
 
 ### LSP defaults
@@ -190,6 +213,7 @@ No keymaps (commands: `:TSInstall`, `:TSUpdate`, `:TSUninstall`).
 
 | Action | Plugin | Keymap | Notes |
 | --- | --- | --- | --- |
+| Toggle Markdown rendering | render-markdown.nvim | | `:RenderMarkdown toggle` |
 | Format buffer | conform.nvim | | Format-on-save is enabled |
 | Go to definition | nvim-lspconfig | | `gd` is not a 0.13 default |
 | Go to declaration | nvim-lspconfig | | |

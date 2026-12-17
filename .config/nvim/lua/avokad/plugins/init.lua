@@ -34,6 +34,15 @@ vim.pack.add({
   { src = gh("stevearc/conform.nvim") },
   { src = gh("mfussenegger/nvim-lint") },
   { src = gh("nvim-treesitter/nvim-treesitter") },
+
+  -- Completion and snippets
+  -- blink.cmp: main is the breaking v2 under development; stay on stable v1
+  -- branch until v2 is stable (per its README warning).
+  { src = gh("saghen/blink.cmp"), version = "v1" },
+  { src = gh("rafamadriz/friendly-snippets") },
+
+  -- Markdown rendering
+  { src = gh("MeanderingProgrammer/render-markdown.nvim") },
 })
 
 -- Record colorscheme changes before any colorscheme is applied.
@@ -60,6 +69,9 @@ require("avokad.plugins.lspconfig")
 require("avokad.plugins.conform")
 require("avokad.plugins.lint")
 require("avokad.plugins.treesitter")
+require("avokad.plugins.friendly-snippets")
+require("avokad.plugins.blink")
+require("avokad.plugins.render-markdown")
 
 -- Restore the last picked colorscheme; fall back to Catppuccin Macchiato.
 if not theme.apply() then

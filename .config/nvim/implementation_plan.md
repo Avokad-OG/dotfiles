@@ -65,7 +65,8 @@ must degrade gracefully (LSP simply not start; no startup error).
 - completion: `saghen/blink.cmp`, `rafamadriz/friendly-snippets`
 - markdown: `MeanderingProgrammer/render-markdown.nvim`
 
-No version pins (rolling latest; lockfile is gitignored).
+No version pins except `blink.cmp` on branch `v1` (its `main` is the breaking
+v2 under development); lockfile is gitignored.
 
 ## Step 0 — Rules, ignore, cheatsheet skeleton
 
@@ -225,11 +226,15 @@ No version pins (rolling latest; lockfile is gitignored).
 
 ## Step 4 — Completion and Markdown
 
-- Add to `vim.pack.add`: blink.cmp, friendly-snippets, render-markdown.nvim
-  (if not already listed from start; plugin list lives in one call).
+- Add to `vim.pack.add`: blink.cmp (branch `v1`), friendly-snippets,
+  render-markdown.nvim (if not already listed from start; plugin list lives in
+  one call).
 - `blink.lua`: `require("blink.cmp").setup({ keymap = { preset = "enter" },
-  ... })`; do **not** set `completion.list.selection.preselect` (leave
-  default true). Ensure LSP capabilities are wired per blink installation docs.
+  fuzzy = { implementation = "lua" } })`; do **not** set
+  `completion.list.selection.preselect` (leave default true). Pure-Lua fuzzy
+  avoids downloading the native prebuilt binary. blink's own plugin file
+  registers LSP capabilities via `vim.lsp.config("*")` on 0.11+, so no manual
+  capability wiring is needed.
 - Auto-load friendly-snippets defaults; no custom mappings.
 - `render-markdown.lua`: `require("render-markdown").setup({ latex = {
   enabled = false } })`; no keymap; record toggle action blank in cheatsheet

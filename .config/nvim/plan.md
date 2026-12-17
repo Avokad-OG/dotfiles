@@ -164,7 +164,8 @@ Install on start:
 
 - blink.cmp + friendly snippets; `keymap.preset = "enter"`, leave
   `completion.list.selection.preselect` default (true). Add blink keymaps to
-  cheatsheet.
+  cheatsheet. Use branch `v1` (main is the breaking v2) and the pure-Lua fuzzy
+  matcher (`fuzzy.implementation = "lua"`) to avoid runtime binary downloads.
 
 ### Syntax
 
