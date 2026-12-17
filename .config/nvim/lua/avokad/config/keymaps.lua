@@ -96,6 +96,18 @@ vim.keymap.set("n", "<leader>uC", function()
   require("snacks").picker.colorschemes()
 end, { desc = "Colorscheme picker" })
 
+-- nvim-lspconfig
+-- Go-to keymaps are buffer-local on LSP buffers so non-LSP buffers keep
+-- Vim's built-in gd/gI behavior. Neovim's built-in gri (implementation)
+-- remains available as well.
+vim.api.nvim_create_autocmd("LspAttach", {
+  group = vim.api.nvim_create_augroup("AvokadLspKeymaps", { clear = true }),
+  callback = function(ev)
+    vim.keymap.set("n", "gd", vim.lsp.buf.definition, { buffer = ev.buf, desc = "Go to definition" })
+    vim.keymap.set("n", "gI", vim.lsp.buf.implementation, { buffer = ev.buf, desc = "Go to implementation" })
+  end,
+})
+
 -- render-markdown.nvim
 -- Toggle rendered Markdown globally; uses LazyVim's usual toggle group mapping.
 vim.keymap.set("n", "<leader>um", "<cmd>RenderMarkdown toggle<CR>", {

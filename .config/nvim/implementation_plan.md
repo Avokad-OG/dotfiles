@@ -197,9 +197,10 @@ v2 under development); lockfile is gitignored.
   `html`, `jsonls`, `lemminx`, `lua_ls`, `marksman`, `sqls` (empty files
   allowed).
 - `lspconfig.lua`: `vim.lsp.enable({ "bashls", "csharp_ls", "cssls", "html",
-  "jsonls", "lemminx", "lua_ls", "marksman", "sqls" })`. No custom LSP keymaps
-  (0.13 built-ins only: `gra`, `gri`, `grn`, `grr`, `grt`, `grx`, `gO`, `K`,
-  insert `<C-s>`). Add `vim.lsp.config("*", { capabilities =
+  "jsonls", "lemminx", "lua_ls", "marksman", "sqls" })`. Rely on 0.13 built-in
+  LSP keymaps (`gra`, `gri`, `grn`, `grr`, `grt`, `grx`, `gO`, `K`, insert
+  `<C-s>`), plus buffer-local `LspAttach` maps `gd` (definition) and `gI`
+  (implementation) in keymaps.lua. Add `vim.lsp.config("*", { capabilities =
   require("blink.cmp").get_lsp_capabilities() })` when blink lands (Step 4) if
   completion from LSP needs it per blink docs.
 - `conform.lua`: `require("conform").setup({ formatters_by_ft = { javascript =
@@ -228,7 +229,7 @@ v2 under development); lockfile is gitignored.
   nvim-lint reports shellcheck on a bad sh file; treesitter parsers present;
   TUI smoke.
 - Update `keymaps.md`: built-in LSP map section (+ blank entries for
-  `gd`/`gD`/`gy`, `]d`/`[d`, format buffer).
+  `gD`/`gy`, `]d`/`[d`, format buffer) and custom `gd`/`gI` notes.
 - Commit: `nvim: add lsp, mason, conform, lint, treesitter`.
 
 ## Step 4 — Completion and Markdown

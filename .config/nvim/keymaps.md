@@ -235,7 +235,10 @@ No keymaps (commands: `:MasonToolsInstall`, `:MasonToolsUpdate`, `:MasonToolsCle
 
 ### nvim-lspconfig
 
-No custom keymaps; LSP built-in defaults are listed under Neovim built-in keymaps.
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `gd` | n | Go to definition | Buffer-local on LSP attach; shadows built-in `gd` (local declaration) on those buffers |
+| `gI` | n | Go to implementation | Buffer-local on LSP attach; built-in `gri` also available |
 
 ### conform.nvim
 
@@ -294,14 +297,16 @@ No keymaps (snippets are auto-loaded by blink.cmp; use blink's `<Tab>`/`<S-Tab>`
 | Keymap | Mode | Action | Notes |
 | --- | --- | --- | --- |
 | `K` | n | Hover | Buffer-local on attached LSP buffers |
-| `gra` | n | Code action | |
-| `gri` | n | Implementation | |
-| `grn` | n | Rename | |
-| `grr` | n | References | |
-| `grt` | n | Type definition | |
-| `grx` | n | Run codelens | |
-| `gO` | n | Document symbol | |
-| `<C-s>` | i | Signature help | |
+| `gra` | n/x | Code action | Global default |
+| `gri` | n | Implementation | Global default; alternative `gI` above |
+| `grn` | n | Rename | Global default |
+| `grr` | n | References | Global default |
+| `grt` | n | Type definition | Global default |
+| `grx` | n | Run codelens | Global default |
+| `gO` | n | Document symbol | Global default |
+| `<C-s>` | i | Signature help | Global default |
+
+LSP also sets buffer-local `'tagfunc'`, so the built-in tag jumps `<C-]>`, `<C-w>]` and `<C-w>}` resolve definitions through LSP on attached buffers. `gx` handles LSP document links, and `an`/`in` fall back to LSP selection range when no Treesitter parser is active.
 
 ### Diagnostics
 
@@ -323,7 +328,7 @@ No keymaps (snippets are auto-loaded by blink.cmp; use blink's `<Tab>`/`<S-Tab>`
 
 | Keymap | Mode | Action | Notes |
 | --- | --- | --- | --- |
-| `gx` | n | Open filepath/URI under cursor with the system handler | Built-in |
+| `gx` | n | Open filepath/URI under cursor with the system handler | Built-in; also handles LSP `textDocument/documentLink` |
 
 ## Unmapped actions
 
@@ -331,7 +336,6 @@ No keymaps (snippets are auto-loaded by blink.cmp; use blink's `<Tab>`/`<S-Tab>`
 | --- | --- | --- | --- |
 | Format buffer | conform.nvim | | Format-on-save is enabled |
 | Lint buffer | nvim-lint | | Lints on write/read/insert-leave |
-| Go to definition | nvim-lspconfig | | `gd` is not a 0.13 default |
 | Go to declaration | nvim-lspconfig | | |
 | Go to type definition | nvim-lspconfig | | |
 | Next/previous word reference | Snacks.nvim | | `Snacks.words.jump(1, true)` |
