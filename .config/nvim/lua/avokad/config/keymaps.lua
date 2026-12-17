@@ -95,3 +95,9 @@ end, { desc = "Lazygit (cwd)" })
 vim.keymap.set("n", "<leader>uC", function()
   require("snacks").picker.colorschemes()
 end, { desc = "Colorscheme picker" })
+
+-- render-markdown.nvim
+-- Toggle rendered Markdown globally; uses LazyVim's usual toggle group mapping.
+vim.keymap.set("n", "<leader>um", "<cmd>RenderMarkdown toggle<CR>", {
+  desc = "Toggle Markdown rendering",
+})

@@ -244,8 +244,8 @@ v2 under development); lockfile is gitignored.
   capability wiring is needed.
 - Auto-load friendly-snippets defaults; no custom mappings.
 - `render-markdown.lua`: `require("render-markdown").setup({ latex = {
-  enabled = false } })`; no keymap; record toggle action blank in cheatsheet
-  and notify user.
+  enabled = false } })`; bind `<leader>um` to `:RenderMarkdown toggle<CR>`
+  (same toggle mapping as LazyVim) and record it in cheatsheet.
 - Verify: completion menu opens with `<CR>` accept, arrows/`<C-n>`/`<C-p>`
   select; markdown file renders; `:messages` clean; cheatsheet updated.
 - Commit: `nvim: add completion and markdown rendering`.

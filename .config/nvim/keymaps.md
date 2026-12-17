@@ -283,7 +283,9 @@ No keymaps (snippets are auto-loaded by blink.cmp; use blink's `<Tab>`/`<S-Tab>`
 
 ### render-markdown.nvim
 
-No keymaps (commands: `:RenderMarkdown toggle` / `:RenderMarkdown buf_toggle`; toggle action unmapped).
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `<leader>um` | n | Toggle Markdown rendering | Global toggle (`:RenderMarkdown toggle`); use `:RenderMarkdown buf_toggle` for current buffer only |
 
 ## Neovim built-in keymaps
 
@@ -327,7 +329,6 @@ No keymaps (commands: `:RenderMarkdown toggle` / `:RenderMarkdown buf_toggle`; t
 
 | Action | Plugin | Keymap | Notes |
 | --- | --- | --- | --- |
-| Toggle Markdown rendering | render-markdown.nvim | | `:RenderMarkdown toggle` |
 | Format buffer | conform.nvim | | Format-on-save is enabled |
 | Lint buffer | nvim-lint | | Lints on write/read/insert-leave |
 | Go to definition | nvim-lspconfig | | `gd` is not a 0.13 default |
