@@ -1,5 +1,7 @@
--- bootstrap lazy.nvim, LazyVim and your plugins
-require("config.lazy")
-vim.opt.wrap = true
-vim.opt.linebreak = true
-vim.opt.breakindent = true
+vim.loader.enable()
+
+require("avokad.config.options")
+require("avokad.config.keymaps")
+require("avokad.config.autocmds")
+require("avokad.config.commands")
+require("avokad.plugins.init")
