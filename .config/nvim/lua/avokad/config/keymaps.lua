@@ -6,6 +6,9 @@ local markdown_callout = require("avokad.utils.markdown_callout")
 -- General
 vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit insert mode (<Esc>)" })
 
+-- Diagnostics
+vim.keymap.set("n", "<leader>cd", vim.diagnostic.open_float, { desc = "Open diagnostic details" })
+
 -- Search and replace
 vim.keymap.set("n", "<leader>rc", function()
   search_replace.normal(true)

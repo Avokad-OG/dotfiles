@@ -11,6 +11,12 @@
 | `<Space>` | n/x/o | Leader | Map leader |
 | `jk` | i | Exit insert mode (`<Esc>`) | |
 
+### Diagnostics
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `<leader>cd` | n | Open diagnostic details | Floating window; `vim.diagnostic.open_float()` |
+
 ### Search and replace
 
 | Keymap | Mode | Action | Notes |
