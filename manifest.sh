@@ -88,7 +88,6 @@ PROFILE_MACOS=(
   bat
   font
   starship
-  #tmux
   rex
   git
   zsh
