@@ -8,6 +8,7 @@
 
 | Keymap | Mode | Action | Notes |
 | --- | --- | --- | --- |
+| `<Esc>` | n | Clear search highlights | Only clears when highlights are active |
 | `<Space>` | n/x/o | Leader | Map leader |
 | `jk` | i | Exit insert mode (`<Esc>`) | |
 

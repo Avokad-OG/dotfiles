@@ -7,6 +7,13 @@ local markdown_callout = require("avokad.utils.markdown_callout")
 -- Core keymaps
 
 -- General
+-- Clear active search highlights on Esc in normal mode; no-op otherwise.
+vim.keymap.set("n", "<Esc>", function()
+  if vim.v.hlsearch == 1 then
+    vim.cmd.nohlsearch()
+  end
+end, { desc = "Clear search highlights" })
+
 vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit insert mode (<Esc>)" })
 
 -- Windows
