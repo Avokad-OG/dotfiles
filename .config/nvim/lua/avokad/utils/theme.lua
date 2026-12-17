@@ -20,9 +20,7 @@ function M.setup()
 end
 
 function M.apply()
-  local content = vim.fn.filereadable(state_file) == 1
-      and vim.fn.readfile(state_file)
-    or {}
+  local content = vim.fn.filereadable(state_file) == 1 and vim.fn.readfile(state_file) or {}
   local name = vim.trim(content[1] or "")
   if name ~= "" then
     pcall(vim.cmd.colorscheme, name)
