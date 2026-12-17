@@ -11,6 +11,15 @@
 | `<Space>` | n/x/o | Leader | Map leader |
 | `jk` | i | Exit insert mode (`<Esc>`) | |
 
+### Windows
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `<C-h>` | n | Go to left window | Normal mode only |
+| `<C-j>` | n | Go to lower window | Normal mode only |
+| `<C-k>` | n | Go to upper window | Normal mode only |
+| `<C-l>` | n | Go to right window | Normal mode only; replaces 0.13 `CTRL-L-default` clear-search/redraw |
+
 ### Diagnostics
 
 | Keymap | Mode | Action | Notes |

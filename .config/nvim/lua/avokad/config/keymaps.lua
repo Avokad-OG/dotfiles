@@ -9,6 +9,15 @@ local markdown_callout = require("avokad.utils.markdown_callout")
 -- General
 vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit insert mode (<Esc>)" })
 
+-- Windows
+-- Normal mode only: Ctrl-H/J/K/L keep their editing/terminal meanings in
+-- insert and terminal modes. <C-l> replaces Neovim 0.13's default CTRL-L
+-- (clear search, remove multicursors, diffupdate, redraw).
+vim.keymap.set("n", "<C-h>", "<C-w>h", { desc = "Go to left window" })
+vim.keymap.set("n", "<C-j>", "<C-w>j", { desc = "Go to lower window" })
+vim.keymap.set("n", "<C-k>", "<C-w>k", { desc = "Go to upper window" })
+vim.keymap.set("n", "<C-l>", "<C-w>l", { desc = "Go to right window" })
+
 -- Diagnostics
 vim.keymap.set("n", "<leader>cd", vim.diagnostic.open_float, { desc = "Open diagnostic details" })
 
