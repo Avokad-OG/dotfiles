@@ -1,7 +1,13 @@
+-- nvim-lint: run Mason-installed linters and report results as diagnostics.
 local lint = require("lint")
 
+-- Path to the user-owned ESLint bundled inside Mason's eslint_d package.
+-- Used to avoid Debian's root-owned /usr/share/nodejs/eslint (v6.4.0), which
+-- eslint_d otherwise resolves and then fails to use ("Timed out waiting for config").
 local bundled_eslint = vim.fn.stdpath("data") .. "/mason/packages/eslint_d/node_modules/eslint_d"
 
+-- Point eslint_d at a user-owned ESLint: prefer the project's local copy when
+-- present, otherwise use the bundled one.
 local function configure_eslint_d()
   local dir = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":p:h")
   local has_local = dir ~= "" and vim.fs.find("node_modules/eslint/package.json", { upward = true, path = dir })[1] ~= nil
@@ -12,6 +18,7 @@ local function configure_eslint_d()
   end
 end
 
+-- Linter(s) per filetype.
 lint.linters_by_ft = {
   sh = { "shellcheck" },
   zsh = { "shellcheck" },
@@ -24,6 +31,7 @@ lint.linters_by_ft = {
   markdown = { "markdownlint-cli2" },
 }
 
+-- Run linters after saving/opening a buffer and when leaving insert mode.
 local group = vim.api.nvim_create_augroup("AvokadLint", { clear = true })
 vim.api.nvim_create_autocmd({ "BufWritePost", "BufReadPost", "InsertLeave" }, {
   group = group,

@@ -1,13 +1,17 @@
 -- Insert Markdown callouts (Obsidian/GitHub alert syntax) with a native
 -- vim.ui.select picker, so any select provider (including snacks.nvim) works.
+
+-- Markdown callout types supported by Obsidian/GitHub alert syntax.
 local CALLOUTS = { "NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION", "ERROR" }
 
 local M = {}
 
+-- True when the buffer's filetype is Markdown (markdown, markdown_inline, ...).
 local function is_markdown_buffer(buf)
   return vim.bo[buf].filetype:match("^markdown") ~= nil
 end
 
+-- Like is_markdown_buffer, but warns the user and returns false outside Markdown.
 local function require_markdown(buf)
   if is_markdown_buffer(buf) then
     return true
@@ -16,6 +20,7 @@ local function require_markdown(buf)
   return false
 end
 
+-- Ask for callout kind, then optional header title, then call callback(kind, title).
 local function pick_callout(callback)
   vim.ui.select(CALLOUTS, {
     prompt = "Callout type:",
@@ -35,6 +40,7 @@ local function pick_callout(callback)
   end)
 end
 
+-- Format the `> [!KIND] title` header line.
 local function header_line(kind, title)
   local line = "> [!" .. kind .. "]"
   if title ~= "" then
@@ -43,6 +49,7 @@ local function header_line(kind, title)
   return line
 end
 
+-- Prefix one content line with `> `; blank lines become a bare `>`.
 local function quoted(line)
   if line == "" then
     return ">"
@@ -50,6 +57,7 @@ local function quoted(line)
   return "> " .. line
 end
 
+-- Build a complete quoted callout block from a kind, title and body lines.
 local function build_callout(kind, title, lines)
   local out = { header_line(kind, title), ">" }
   for _, line in ipairs(lines) do
@@ -58,6 +66,7 @@ local function build_callout(kind, title, lines)
   return out
 end
 
+-- Return the window showing buf (current window or another split).
 local function target_window(buf)
   local win = vim.api.nvim_get_current_win()
   if vim.api.nvim_win_get_buf(win) == buf then
@@ -132,6 +141,7 @@ function M.insert()
   end)
 end
 
+-- Register the :MarkdownCallout [range] Ex command.
 function M.setup()
   vim.api.nvim_create_user_command("MarkdownCallout", function(opts)
     if opts.range and opts.range > 0 then

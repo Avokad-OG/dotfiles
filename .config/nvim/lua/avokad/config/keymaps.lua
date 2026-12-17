@@ -1,3 +1,6 @@
+-- Custom keymaps, grouped in the same order as keymaps.md.
+-- Core keymaps come first, then keymaps owned by a plugin.
+
 local search_replace = require("avokad.utils.search_replace")
 local markdown_callout = require("avokad.utils.markdown_callout")
 

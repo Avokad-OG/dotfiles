@@ -1,11 +1,18 @@
+-- Plugin declarations and setup order.
+-- vim.pack.add installs/clones any missing plugin on first start, so a fresh
+-- machine only needs this config plus git and network.
+
 local gh = function(repo)
   return "https://github.com/" .. repo
 end
 
 vim.pack.add({
+  -- UI, statusline and which-key help
   { src = gh("folke/snacks.nvim") },
   { src = gh("folke/which-key.nvim") },
   { src = gh("nvim-lualine/lualine.nvim") },
+
+  -- Motions and editing helpers
   { src = gh("folke/flash.nvim") },
   { src = gh("nvim-mini/mini.ai") },
   { src = gh("nvim-mini/mini.surround") },
@@ -14,9 +21,13 @@ vim.pack.add({
   { src = gh("nvim-mini/mini.move") },
   { src = gh("nvim-mini/mini.splitjoin") },
   { src = gh("nvim-mini/mini.icons") },
+
+  -- Colorschemes (all flavors selectable via <leader>uC)
   { src = gh("catppuccin/nvim"), name = "catppuccin" },
   { src = gh("folke/tokyonight.nvim") },
   { src = gh("craftzdog/solarized-osaka.nvim") },
+
+  -- LSP, tool installer, formatting, linting and treesitter
   { src = gh("mason-org/mason.nvim") },
   { src = gh("WhoIsSethDaniel/mason-tool-installer.nvim") },
   { src = gh("neovim/nvim-lspconfig") },
@@ -25,9 +36,11 @@ vim.pack.add({
   { src = gh("nvim-treesitter/nvim-treesitter") },
 })
 
+-- Record colorscheme changes before any colorscheme is applied.
 local theme = require("avokad.utils.theme")
 theme.setup()
 
+-- Per-plugin configuration files (one file per plugin, same order as above).
 require("avokad.plugins.snacks")
 require("avokad.plugins.which-key")
 require("avokad.plugins.lualine")
@@ -48,6 +61,7 @@ require("avokad.plugins.conform")
 require("avokad.plugins.lint")
 require("avokad.plugins.treesitter")
 
+-- Restore the last picked colorscheme; fall back to Catppuccin Macchiato.
 if not theme.apply() then
   vim.cmd.colorscheme("catppuccin-macchiato")
 end

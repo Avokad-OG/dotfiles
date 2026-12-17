@@ -1,1 +1,1 @@
--- Autocommands live here.
+-- Global autocommands. Plugin-specific autocmds live in their plugin config files.
