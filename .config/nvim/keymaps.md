@@ -42,6 +42,10 @@ Global keymaps:
 
 | Keymap | Mode | Action | Notes |
 | --- | --- | --- | --- |
+| `;b` | n | Buffer picker | Opens focused on the list in normal mode; `dd` closes buffer |
+| `;f` | n | File picker | Opens focused in the input in insert mode |
+| `;g` | n | Grep picker | Live search in file contents |
+| `;k` | n | Keymap picker | Search mappings; `<CR>` runs the selected mapping |
 | `<leader>e` | n | File explorer | Hidden files shown |
 | `<leader>uC` | n | Colorscheme picker | Live preview; selection persists across sessions |
 
@@ -100,6 +104,20 @@ Explorer defaults (file tree list):
 | `]d` / `[d` | n | Next / previous diagnostic | |
 | `]e` / `[e` | n | Next / previous error | |
 | `]w` / `[w` | n | Next / previous warning | |
+
+Buffers picker defaults:
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `<c-x>` | n/i | Delete buffer | Input window |
+| `dd` | n | Delete buffer | List window; used by `;b` |
+
+Keymaps picker defaults:
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `<a-g>` | n/i | Toggle global keymaps | |
+| `<a-b>` | n/i | Toggle buffer-local keymaps | |
 
 ### Flash.nvim
 
@@ -168,7 +186,7 @@ No keymaps.
 
 ### which-key.nvim
 
-No keymaps (leader popup is automatic).
+No keymaps (prefix popup is automatic; it reads the same mapping `desc` labels as the Snacks keymap picker).
 
 ### lualine.nvim
 
@@ -294,8 +312,6 @@ No keymaps (commands: `:RenderMarkdown toggle` / `:RenderMarkdown buf_toggle`; t
 | Go to definition | nvim-lspconfig | | `gd` is not a 0.13 default |
 | Go to declaration | nvim-lspconfig | | |
 | Go to type definition | nvim-lspconfig | | |
-| Open file picker | Snacks.nvim | | `Snacks.picker.files()` |
-| Live grep | Snacks.nvim | | `Snacks.picker.grep()` |
 | Open Lazygit | Snacks.nvim | | `Snacks.lazygit()` |
 | Show notification history | Snacks.nvim | | `Snacks.notifier.show_history()` |
 | Next/previous word reference | Snacks.nvim | | `Snacks.words.jump(1, true)` |
