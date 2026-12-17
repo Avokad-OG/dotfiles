@@ -52,7 +52,8 @@ vim.pack.add({
 local theme = require("avokad.utils.theme")
 theme.setup()
 
--- Per-plugin configuration files (one file per plugin, same order as above).
+-- Per-plugin configuration files (same order as above); colorscheme plugins
+-- are grouped together in themes.lua.
 require("avokad.plugins.snacks")
 require("avokad.plugins.nui")
 require("avokad.plugins.noice")
@@ -66,9 +67,7 @@ require("avokad.plugins.mini-diff")
 require("avokad.plugins.mini-move")
 require("avokad.plugins.mini-splitjoin")
 require("avokad.plugins.mini-icons")
-require("avokad.plugins.catppuccin")
-require("avokad.plugins.tokyonight")
-require("avokad.plugins.solarized-osaka")
+require("avokad.plugins.themes")
 require("avokad.plugins.mason")
 require("avokad.plugins.lspconfig")
 require("avokad.plugins.conform")

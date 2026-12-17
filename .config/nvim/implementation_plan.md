@@ -34,6 +34,7 @@ before starting the next step.
     utils/theme.lua          <- persist/restore picked colorscheme
     plugins/init.lua         <- single vim.pack.add() + requires
     plugins/<name>.lua       <- one per plugin, dot-free filenames
+    plugins/themes.lua       <- all colorscheme configs grouped (exception)
 ```
 
 `init.lua` loads: `vim.loader` → `avokad.config.options` →
@@ -159,10 +160,11 @@ v2 under development); lockfile is gitignored.
     avoid the flash `s` prefix conflict.
   - `mini-pairs.lua`, `mini-diff.lua`, `mini-move.lua`, `mini-splitjoin.lua`,
     `mini-icons.lua`: default `setup({})`.
-  - `catppuccin.lua` / `tokyonight.lua` / `solarized-osaka.lua`: minimal
-    setup; set default colorscheme `catppuccin-macchiato` via
-    `vim.cmd.colorscheme(...)` in the catppuccin file or options; keep all
-    flavors selectable.
+  - `themes.lua`: minimal setup for all three colorscheme plugins
+    (`catppuccin`, `tokyonight`, `solarized-osaka`); themes intentionally share
+    one file to keep `plugins/` uncluttered. Set default colorscheme
+    `catppuccin-macchiato` via `vim.cmd.colorscheme(...)` in options or init;
+    keep all flavors selectable.
 - Verify: `:restart` clean startup; every plugin loads (no unloaded/errors);
   `:checkhealth`; flash `s` has no delay (mini.surround `gs*` mappings present,
   no `s*` surround maps); `<leader>uC` opens colorscheme picker; snacks picker

@@ -37,7 +37,8 @@ Rules to encode:
   → `avokad.plugins.init`.
 - Plugin install layout: one `vim.pack.add()` in `lua/avokad/plugins/init.lua`;
   one config file per plugin at `lua/avokad/plugins/<name>.lua` (no dots in
-  filenames).
+  filenames). Exception: all colorscheme plugins are configured together in
+  `lua/avokad/plugins/themes.lua`.
 - Keep plugin configs minimal (load without errors) and use plugin defaults;
   customize only when asked.
 - For new features check snacks.nvim first, then standalone mini.nvim modules;
@@ -94,7 +95,8 @@ Plugin file layout:
   requires each per-plugin config file.
 - Per-plugin file: `lua/avokad/plugins/<name>.lua`; no dots in filenames (e.g.
   `blink.lua`, `mini-icons.lua`). Minimum config so the plugin loads without
-  errors.
+  errors. Exception: all colorscheme plugins are grouped in
+  `lua/avokad/plugins/themes.lua`.
 - Custom features (search/replace, markdown callout) live in
   `lua/avokad/utils/`.
 - `init.lua`: `vim.loader` → `lua/avokad/config/{options,keymaps,autocmds,commands}`
