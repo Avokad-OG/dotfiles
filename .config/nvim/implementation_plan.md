@@ -25,7 +25,6 @@ trace of the intended configuration and can be rebuilt from scratch.
   AGENTS.md
   keymaps.md                 <- keymap cheatsheet (website source)
   stylua.toml
-  .gitignore                 <- includes nvim-pack-lock.json, lazy-lock.json
   after/lsp/
     bashls.lua  csharp_ls.lua  cssls.lua  html.lua  jsonls.lua
     lemminx.lua lua_ls.lua     marksman.lua sqls.lua
@@ -43,7 +42,10 @@ trace of the intended configuration and can be rebuilt from scratch.
     plugins/themes.lua       <- all colorscheme configs grouped (exception)
 ```
 
-`init.lua` loads: `vim.loader` → `avokad.config.options` →
+- Ignore rules live in the single repository-root `.gitignore` (grouped by
+  app): `.config/nvim/nvim-pack-lock.json` and `.config/nvim/lazy-lock.json`;
+  no nested `.config/nvim/.gitignore`.
+- `init.lua` loads: `vim.loader` → `avokad.config.options` →
 `avokad.config.keymaps` → `avokad.config.autocmds` →
 `avokad.config.commands` → `avokad.plugins.init`.
 
@@ -60,7 +62,7 @@ must degrade gracefully (LSP simply not start; no startup error).
 
 - UI/editing: `folke/snacks.nvim`, `MunifTanjim/nui.nvim`,
   `folke/noice.nvim`, `folke/which-key.nvim`,
-  `nvim-lualine/lualine.nvim`, `folke/flash.nvim`,
+  `nvim-lualine/lualine.nvim`, `folke/persistence.nvim`, `folke/flash.nvim`,
   `nvim-mini/mini.ai`, `nvim-mini/mini.surround`, `nvim-mini/mini.pairs`,
   `nvim-mini/mini.diff`, `nvim-mini/mini.move`, `nvim-mini/mini.splitjoin`,
   `nvim-mini/mini.icons`
@@ -79,7 +81,9 @@ v2 under development); lockfile is gitignored.
 ## Step 0 — Rules, ignore, cheatsheet skeleton
 
 - Create `AGENTS.md` with the config working rules (terse bullets).
-- Add `nvim-pack-lock.json` and `lazy-lock.json` to `.gitignore`.
+- Add `.config/nvim/nvim-pack-lock.json` and `.config/nvim/lazy-lock.json` to
+  the single repository-root `.gitignore` (grouped under Neovim); do not add a
+  nested config `.gitignore`.
 - Create `keymaps.md` skeleton: title, legend, sections `Basic keymaps`,
   `Plugin keymaps`, `Neovim built-in keymaps`, `Unmapped actions`; website-ready
   Markdown (heading + list/table rows usable by a site generator).
@@ -87,8 +91,9 @@ v2 under development); lockfile is gitignored.
 
 ## Step 1 — Base config and utils (no plugins yet)
 
-- Start from an empty config directory (only `.gitignore`, `stylua.toml`,
-  `AGENTS.md`, `keymaps.md` present); create everything below.
+- Start from an empty config directory (only `stylua.toml`, `AGENTS.md`,
+  `keymaps.md` present; ignore rules live in the repository-root `.gitignore`);
+  create everything below.
 - Create `lua/avokad/config/options.lua`:
   - `vim.g.mapleader = " "`
   - `vim.o.clipboard = "unnamedplus"`
@@ -147,8 +152,9 @@ v2 under development); lockfile is gitignored.
 - Per-plugin files (minimal config, plugin defaults unless stated):
   - `snacks.lua`: `require("snacks").setup({ dashboard = {
     enabled = true, sections = { header, keys, recent_files (cwd = true,
-    limit = 8), projects (limit = 5) }, preset = { keys = f/g/n/c/q
-    (Find File, Find Text, New File, Config, Quit) } }, picker = { sources
+    limit = 8), projects (limit = 5) }, preset = { keys = f/g/n/c/s/q
+    (Find File, Find Text, New File, Config, Restore Session, Quit) } },
+    picker = { sources
     = { files = { hidden = true }, grep = { hidden = true }, explorer = {
     hidden = true }, select = { layout = { preset = "select", layout = {
     row = 2, width = 62, min_width = 62 } } } } }, explorer = { enabled
@@ -156,8 +162,9 @@ v2 under development); lockfile is gitignored.
     true }, indent = { enabled = true }, words = { enabled = true }, input
     = { enabled = true, win = { width = 62 } }, lazygit = { enabled =
     true }, scroll = { enabled = false } })`. Dashboard omits the default
-    `startup` section (requires lazy.nvim) and session actions; dashboard
-    auto-opens only on empty startup with no file arguments. `lazygit` keeps
+    `startup` section (requires lazy.nvim) and lazy-only session detection;
+    dashboard auto-opens only on empty startup with no file arguments; the
+    `s` key calls persistence directly. `lazygit` keeps
     default `configure = true` (theme + nvim-remote). Bind `<leader>gg` to
     `Snacks.lazygit({ cwd = Snacks.git.get_root() })` (git root, falling back
     to cwd outside a repo) and `<leader>gG` to `Snacks.lazygit()` (cwd);
@@ -177,6 +184,12 @@ v2 under development); lockfile is gitignored.
     `view_search = false`); Noice notify/popupmenu disabled; LSP progress,
     hover and signature disabled (built-ins handle them), LSP messages via
     notify.
+  - `persistence.lua`: `require("persistence").setup({})`; auto-saves session
+    on exit in `stdpath("state")/sessions` per cwd and git branch (need >= 1
+    named file buffer); manual restore via keymaps `<leader>qs`/`qS`/`ql`/`qd`
+    and dashboard `s` (`persistence.load()`), no auto-restore. On
+    `PersistenceSavePre`, close open Snacks picker layouts synchronously so
+    explorer/transient panes are not saved as empty buffers.
   - `flash.lua`: keymaps `s` jump (n/x/o), `S` Treesitter (n/o/x), `r` remote
     (o), `R` Treesitter search (o/x), `<C-s>` toggle search (c), using
     `require("flash")`.
@@ -331,3 +344,19 @@ Post-rewrite changes kept so the plan stays a trace of the intended config:
   limit 8) + projects (limit 5); custom preset keys f/g/n/c/q (no lazy.nvim or
   session actions); lualine statusline hidden for `snacks_dashboard`. Auto-opens
   only on empty startup with no file arguments.
+- Sessions: added `folke/persistence.nvim` with `require("persistence").setup({})`
+  (auto-save on exit to `stdpath("state")/sessions` per cwd/git branch, need >= 1
+  named file buffer; no auto-restore). Keymaps `<leader>qd` (stop saving),
+  `<leader>ql` (last session), `<leader>qs` (current directory/branch),
+  `<leader>qS` (select session via `vim.ui.select`). Dashboard preset key `s`
+  Restore Session calls `require("persistence").load()` directly because Snacks'
+  session plugin detection is lazy.nvim-only and cannot see vim.pack plugins.
+- Session fix: `PersistenceSavePre` autocmd in `plugins/persistence.lua` closes
+  open Snacks picker layouts before `mksession`; explorer splits are transient
+  and previously restored as empty buffers. Sessions now save only file
+  windows; restore layout without the explorer pane.
+- Git ignores consolidated into the single repository-root `.gitignore`, grouped
+  by app: Neovim lockfiles (`nvim-pack-lock.json`, `lazy-lock.json`) now live
+  there; deleted nested `.config/nvim/.gitignore` and dropped its unused
+  template patterns (`.tests`, `doc/tags`, `debug`, `.repro`, `*.log`, `data`,
+  duplicate `tt.*`/`foo.*`).

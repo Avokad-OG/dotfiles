@@ -142,6 +142,7 @@ Dashboard defaults (start screen, buffer-local; opens when Neovim starts with no
 | `g` | n | Find Text | Uses Snacks picker live grep |
 | `n` | n | New File | `:ene | startinsert` |
 | `q` | n | Quit Neovim | `:qa` |
+| `s` | n | Restore Session | Loads the persistence session for the current directory/branch |
 
 ### Flash.nvim
 
@@ -294,6 +295,15 @@ Cmdline preset (command-line mode):
 ### friendly-snippets
 
 No keymaps (snippets are auto-loaded by blink.cmp; use blink's `<Tab>`/`<S-Tab>` to jump in snippets).
+
+### persistence.nvim
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `<leader>qd` | n | Don't save session on exit | Stops persistence for this Neovim session |
+| `<leader>ql` | n | Restore last session | Most recently saved session (any directory) |
+| `<leader>qs` | n | Restore session | Session for current directory and git branch |
+| `<leader>qS` | n | Select session | Choose a saved session via `vim.ui.select` |
 
 ### render-markdown.nvim
 

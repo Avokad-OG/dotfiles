@@ -14,6 +14,8 @@ vim.pack.add({
   { src = gh("folke/noice.nvim") },
   { src = gh("folke/which-key.nvim") },
   { src = gh("nvim-lualine/lualine.nvim") },
+  -- Auto-save editing sessions per directory/branch on exit.
+  { src = gh("folke/persistence.nvim") },
 
   -- Motions and editing helpers
   { src = gh("folke/flash.nvim") },
@@ -59,6 +61,7 @@ require("avokad.plugins.nui")
 require("avokad.plugins.noice")
 require("avokad.plugins.which-key")
 require("avokad.plugins.lualine")
+require("avokad.plugins.persistence")
 require("avokad.plugins.flash")
 require("avokad.plugins.mini-ai")
 require("avokad.plugins.mini-surround")

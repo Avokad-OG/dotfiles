@@ -108,6 +108,25 @@ vim.api.nvim_create_autocmd("LspAttach", {
   end,
 })
 
+-- persistence.nvim
+-- Manual session management: auto-save happens on exit; these restore or pick
+-- sessions, or stop saving the current exit.
+vim.keymap.set("n", "<leader>qd", function()
+  require("persistence").stop()
+end, { desc = "Don't save session on exit" })
+
+vim.keymap.set("n", "<leader>ql", function()
+  require("persistence").load({ last = true })
+end, { desc = "Restore last session" })
+
+vim.keymap.set("n", "<leader>qs", function()
+  require("persistence").load()
+end, { desc = "Restore session" })
+
+vim.keymap.set("n", "<leader>qS", function()
+  require("persistence").select()
+end, { desc = "Select session" })
+
 -- render-markdown.nvim
 -- Toggle rendered Markdown globally; uses LazyVim's usual toggle group mapping.
 vim.keymap.set("n", "<leader>um", "<cmd>RenderMarkdown toggle<CR>", {

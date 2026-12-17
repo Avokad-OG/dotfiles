@@ -5,22 +5,22 @@
 *.swo
 .fuse_hidden*
 
+# Neovim (per-machine locks; plugin versions are not pinned in the repo)
+.config/nvim/nvim-pack-lock.json
+.config/nvim/lazy-lock.json
+
 # tmux plugins installed by TPM (per-machine, not tracked)
 .config/tmux/plugins/
 
-# lazy.nvim plugin lock (kept per-machine so each host updates independently)
-.config/nvim/lazy-lock.json
-
-# Per-machine git values (user.name, user.email, credential helpers). The
-# tracked git config includes this path; it must never be committed.
+# Git (per-machine user.name, user.email, credential helpers)
 .config/git/config.local
 
-# Obsidian vault spec (per-machine; referenced by nvim's obsidian.lua)
+# Obsidian vault spec (per-machine)
 .config/obsidian-nvim/
+
+# Reasonix
+reasonix.toml
 
 # Local test artifacts
 tt.*
 foo.*
-
-# Reasonix config
-reasonix.toml

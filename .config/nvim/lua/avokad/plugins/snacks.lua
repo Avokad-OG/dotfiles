@@ -11,8 +11,8 @@ snacks.config.style("notification", { wo = { winblend = 0 } })
 
 snacks.setup({
   -- Start dashboard when Neovim opens with no file arguments. Custom sections
-  -- avoid the default startup section (needs lazy.nvim) and sessions (none
-  -- installed); recent files are scoped to the launch directory.
+  -- avoid the default startup section (needs lazy.nvim) and the lazy-only
+  -- session detection; recent files are scoped to the launch directory.
   dashboard = {
     enabled = true,
     sections = {
@@ -23,12 +23,15 @@ snacks.setup({
     },
     preset = {
       -- Only actions that exist in this config; the default preset includes
-      -- lazy.nvim and session actions we do not use.
+      -- lazy.nvim and session actions we do not use. Restore Session calls
+      -- persistence directly because Snacks' session plugin detection requires
+      -- lazy.nvim and cannot see vim.pack plugins.
       keys = {
         { icon = " ", key = "f", desc = "Find File", action = ":lua Snacks.dashboard.pick('files')" },
         { icon = " ", key = "g", desc = "Find Text", action = ":lua Snacks.dashboard.pick('live_grep')" },
         { icon = " ", key = "n", desc = "New File", action = ":ene | startinsert" },
         { icon = " ", key = "c", desc = "Config", action = ":lua Snacks.dashboard.pick('files', {cwd = vim.fn.stdpath('config')})" },
+        { icon = " ", key = "s", desc = "Restore Session", action = ":lua require('persistence').load()" },
         { icon = " ", key = "q", desc = "Quit", action = ":qa" },
       },
     },
