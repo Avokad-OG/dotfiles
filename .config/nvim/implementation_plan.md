@@ -147,7 +147,10 @@ v2 under development); lockfile is gitignored.
     nvim-remote). Bind `<leader>gg` to `Snacks.lazygit({ cwd =
     Snacks.git.get_root() })` (git root, falling back to cwd outside a repo)
     and `<leader>gG` to `Snacks.lazygit()` (cwd); record both in cheatsheet.
-  - `which-key.lua`: minimal `require("which-key").setup({})`.
+  - `which-key.lua`: floating window with rounded border anchored to the bottom-
+    left corner of the active window; wrap the view renderer to constrain and
+    position it per active window (`win.width`/`win.height` constrained, then
+    `nvim_win_set_config` after render).
   - `lualine.lua`: minimal `require("lualine").setup({})`; if it complains
     about missing `nvim-web-devicons`, set `options = { icons_enabled = false }`
     instead of adding a plugin.

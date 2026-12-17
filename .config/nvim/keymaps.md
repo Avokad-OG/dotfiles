@@ -207,7 +207,7 @@ No keymaps (prettier top-aligned command-line popup; messages are shown as vim.n
 
 ### which-key.nvim
 
-No keymaps (prefix popup is automatic; it reads the same mapping `desc` labels as the Snacks keymap picker).
+No keymaps (prefix popup is automatic; reads the same mapping `desc` labels as the Snacks keymap picker; floats at the bottom-left of the active window).
 
 ### lualine.nvim
 
