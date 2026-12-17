@@ -1,0 +1,258 @@
+# Neovim Config — Implementation Plan
+
+Decision record: `plan.md`. Working rules: `AGENTS.md`.
+Starts from a **clean slate**: an empty `.config/nvim` directory. No previous
+config or runtime is assumed. If the directory already contains files, save or
+remove them before starting this plan.
+
+Scope: `~/dotfiles/.config/nvim` only. Installers stay untouched. Edit live,
+reload with `:restart`.
+
+After every step commit, report to the user: what changed, which files, and a
+short checklist of manual tests for them to run; wait for their confirmation
+before starting the next step.
+
+## Target layout
+
+```
+.config/nvim/
+  init.lua
+  AGENTS.md
+  keymaps.md                 <- keymap cheatsheet (website source)
+  stylua.toml
+  .gitignore                 <- includes nvim-pack-lock.json, lazy-lock.json
+  after/lsp/
+    bashls.lua  csharp_ls.lua  cssls.lua  html.lua  jsonls.lua
+    lemminx.lua lua_ls.lua     marksman.lua sqls.lua
+  lua/avokad/
+    config/options.lua
+    config/keymaps.lua
+    config/autocmds.lua
+    config/commands.lua
+    utils/search_replace.lua
+    utils/markdown_callout.lua
+    utils/theme.lua          <- persist/restore picked colorscheme
+    plugins/init.lua         <- single vim.pack.add() + requires
+    plugins/<name>.lua       <- one per plugin, dot-free filenames
+```
+
+`init.lua` loads: `vim.loader` → `avokad.config.options` →
+`avokad.config.keymaps` → `avokad.config.autocmds` →
+`avokad.config.commands` → `avokad.plugins.init`.
+
+## Prerequisite check (installer-owned; do not install here)
+
+Assume present and verify with `command -v`: `git`, `curl`/`wget`, `unzip`,
+`tar`, `gzip`, `node` + `npm`, `dotnet` (optional; absence only disables
+csharp_ls/csharpier), `go` (sqls), `python3` with venv/pip, `gcc`/`cc` + `make`,
+`ripgrep`, `fd`, `lazygit`, Nerd Font. Mason will install `tree-sitter-cli`
+for nvim-treesitter; record that in the prerequisite notes. Missing runtimes
+must degrade gracefully (LSP simply not start; no startup error).
+
+## Plugin sources (vim.pack.add list)
+
+- UI/editing: `folke/snacks.nvim`, `folke/which-key.nvim`,
+  `nvim-lualine/lualine.nvim`, `folke/flash.nvim`,
+  `nvim-mini/mini.ai`, `nvim-mini/mini.surround`, `nvim-mini/mini.pairs`,
+  `nvim-mini/mini.diff`, `nvim-mini/mini.move`, `nvim-mini/mini.splitjoin`,
+  `nvim-mini/mini.icons`
+- themes: `catppuccin/nvim` (name `catppuccin`), `folke/tokyonight.nvim`,
+  `craftzdog/solarized-osaka.nvim`
+- LSP/tooling: `mason-org/mason.nvim`,
+  `WhoIsSethDaniel/mason-tool-installer.nvim`, `neovim/nvim-lspconfig`,
+  `stevearc/conform.nvim`, `mfussenegger/nvim-lint`,
+  `nvim-treesitter/nvim-treesitter` (main branch)
+- completion: `saghen/blink.cmp`, `rafamadriz/friendly-snippets`
+- markdown: `MeanderingProgrammer/render-markdown.nvim`
+
+No version pins (rolling latest; lockfile is gitignored).
+
+## Step 0 — Rules, ignore, cheatsheet skeleton
+
+- Create `AGENTS.md` with the config working rules (terse bullets).
+- Add `nvim-pack-lock.json` and `lazy-lock.json` to `.gitignore`.
+- Create `keymaps.md` skeleton: title, legend, sections `Basic keymaps`,
+  `Plugin keymaps`, `Neovim built-in keymaps`, `Unmapped actions`; website-ready
+  Markdown (heading + list/table rows usable by a site generator).
+- Commit: `nvim: add agents rules, lockfile ignores, keymap cheatsheet`.
+
+## Step 1 — Base config and utils (no plugins yet)
+
+- Start from an empty config directory (only `.gitignore`, `stylua.toml`,
+  `AGENTS.md`, `keymaps.md` present); create everything below.
+- Create `lua/avokad/config/options.lua`:
+  - `vim.g.mapleader = " "`
+  - `vim.o.clipboard = "unnamedplus"`
+  - `relativenumber = true`, `number = true`
+  - `wrap = true`, `linebreak = true`, `breakindent = true`
+  - `expandtab = true`, `tabstop = 2`, `shiftwidth = 2`, `softtabstop = 0`
+  - `mouse = "a"`, `swapfile = false`, `writebackup = false`
+  - `winborder = "rounded"`, `title = true`
+  - `showmatch = true`, `matchtime = 2`, `ttimeoutlen = 0`
+  - `scrolloff = 10`
+  - `wildignore = "*/node_modules/*,*.o,*.obj,*.pyc,*.class,*.jar"`
+  - `path:append("**")`, `iskeyword:append("-")`
+  - `undofile = true` (default `undodir`)
+  - `cmdheight = 0`, `laststatus = 3`
+  - `pumheight = 10`, `pumblend = 10`
+  - `ignorecase = true`, `smartcase = true`
+  - `splitbelow = true`, `splitright = true`, `signcolumn = "yes"`
+  - optional .NET helper: if `~/.dotnet/dotnet` is executable, set
+    `DOTNET_ROOT=~/.dotnet` and prepend it to PATH; do nothing when absent.
+- Create `lua/avokad/utils/search_replace.lua`: normal/visual
+  `<leader>rr`/`<leader>rc`; prompt via `vim.ui.input`; treat search input
+  literally — escape every Vim regex meta-character in search
+  (`\ / . * [ ] ^ $ ~`) and replacement (`\ / & ~`), keep newline → `\n`;
+  visual mode prefills from selection with `vim.fn.getregion`.
+- Create `lua/avokad/utils/markdown_callout.lua`: callout types list, normal
+  insert and visual wrap, `vim.ui.select`/`vim.ui.input`, `:MarkdownCallout`
+  command.
+- Create `lua/avokad/utils/theme.lua`: persist the active colorscheme in
+  `vim.fn.stdpath("state") .. "/colorscheme"` via a `ColorScheme` autocmd
+  (mkdir parent first), and expose `apply()` that reads the file (trimmed) and
+  runs `pcall(vim.cmd.colorscheme, name)`. `apply()` is called from
+  `lua/avokad/plugins/init.lua` after plugin configs load, so a picked theme
+  survives every new session; invalid/missing file falls back to the default
+  colorscheme.
+- Create `lua/avokad/config/keymaps.lua`: `jk` insert → `<Esc>`;
+  `<leader>rr`/`<leader>rc` normal+visual → search/Replace utils;
+  `<leader>mc` normal+visual → markdown callout utils;
+  `<leader>uC` → `require("snacks").picker.colorschemes()` (plugin added
+  Step 2; guard not needed once Step 2 lands).
+- `lua/avokad/config/autocmds.lua`: placeholder file with a comment.
+- `lua/avokad/config/commands.lua`: call
+  `require("avokad.utils.markdown_callout").setup()`.
+- Create empty `lua/avokad/plugins/init.lua` returning `{}` for now.
+- Create `init.lua` with the load order above.
+- Verify: `:restart` no errors; `:messages` clean; check options with a
+  headless probe (write results to a scratch file, not stdout); check
+  `<leader>rr`, `<leader>rc`, `<leader>mc`, `jk` exist; `:checkhealth` clean;
+  TUI smoke test.
+- Update `keymaps.md` with basic keymaps (`Space` leader, `rr/rc`, `mc`, `jk`).
+- Commit: `nvim: base config skeleton and utils`.
+
+## Step 2 — Plugin manager + UI/editing/themes batch
+
+- `lua/avokad/plugins/init.lua`: one `vim.pack.add()` listing all plugin
+  sources above; require each per-plugin config file (dot-free names).
+- Per-plugin files (minimal config, plugin defaults unless stated):
+  - `snacks.lua`: `require("snacks").setup({ picker = { sources = {
+    files = { hidden = true }, grep = { hidden = true } } }, explorer = {
+    enabled = true }, notifier = { enabled = true }, statuscolumn = {
+    enabled = true }, indent = { enabled = true }, words = { enabled = true },
+    input = { enabled = true }, lazygit = { enabled = true }, scroll = {
+    enabled = false } })`. `lazygit` keeps default `configure = true` (theme +
+    nvim-remote). No Lazygit keymap yet — record blank mapping in cheatsheet
+    and notify user.
+  - `which-key.lua`: minimal `require("which-key").setup({})`.
+  - `lualine.lua`: minimal `require("lualine").setup({})`; if it complains
+    about missing `nvim-web-devicons`, set `options = { icons_enabled = false }`
+    instead of adding a plugin.
+  - `flash.lua`: keymaps `s` jump (n/x/o), `S` Treesitter (n/o/x), `r` remote
+    (o), `R` Treesitter search (o/x), `<C-s>` toggle search (c), using
+    `require("flash")`.
+  - `mini-ai.lua`: `require("mini.ai").setup({})`.
+  - `mini-surround.lua`: `require("mini.surround").setup({ mappings = { add =
+    "gsa", delete = "gsd", find = "gsf", find_left = "gsF", highlight = "gsh",
+    replace = "gsr", suffix_last = "l", suffix_next = "n" } })` — required to
+    avoid the flash `s` prefix conflict.
+  - `mini-pairs.lua`, `mini-diff.lua`, `mini-move.lua`, `mini-splitjoin.lua`,
+    `mini-icons.lua`: default `setup({})`.
+  - `catppuccin.lua` / `tokyonight.lua` / `solarized-osaka.lua`: minimal
+    setup; set default colorscheme `catppuccin-macchiato` via
+    `vim.cmd.colorscheme(...)` in the catppuccin file or options; keep all
+    flavors selectable.
+- Verify: `:restart` clean startup; every plugin loads (no unloaded/errors);
+  `:checkhealth`; flash `s` has no delay (mini.surround `gs*` mappings present,
+  no `s*` surround maps); `<leader>uC` opens colorscheme picker; snacks picker
+  shows hidden files; pick a theme, quit and reopen Neovim → same theme
+  restored; deleting the state file falls back to `catppuccin-macchiato`; TUI
+  smoke.
+- Update `keymaps.md`: all plugin default keymaps + built-ins relied on +
+  blank actions (lazygit open, picker sources, render toggle later etc.).
+- Commit: `nvim: add ui, editing, theme plugins`.
+
+## Step 3 — LSP stack and tooling
+
+- Add to `vim.pack.add`: mason, mason-tool-installer, nvim-lspconfig,
+  conform, nvim-lint, nvim-treesitter.
+- `mason.lua`: `require("mason").setup()`; `require("mason-tool-installer").setup({
+  ensure_installed = { servers, linters, formatters, "tree-sitter-cli" },
+  run_on_start = true, auto_update = false })`.
+  - Servers (Mason package names): `bash-language-server`,
+    `csharp-language-server`, `css-lsp`, `html-lsp`, `json-lsp`, `lemminx`,
+    `lua-language-server`, `marksman`, `sqls`.
+  - Linters: `eslint_d`, `htmlhint`, `jsonlint`, `markdownlint-cli2`,
+    `shellcheck`.
+  - Formatters: `csharpier`, `prettierd`, `shfmt`, `stylua`, `xmlformatter`.
+- `after/lsp/<server>.lua` for all 9 servers: `bashls`, `csharp_ls`, `cssls`,
+  `html`, `jsonls`, `lemminx`, `lua_ls`, `marksman`, `sqls` (empty files
+  allowed).
+- `lspconfig.lua`: `vim.lsp.enable({ "bashls", "csharp_ls", "cssls", "html",
+  "jsonls", "lemminx", "lua_ls", "marksman", "sqls" })`. No custom LSP keymaps
+  (0.13 built-ins only: `gra`, `gri`, `grn`, `grr`, `grt`, `grx`, `gO`, `K`,
+  insert `<C-s>`). Add `vim.lsp.config("*", { capabilities =
+  require("blink.cmp").get_lsp_capabilities() })` when blink lands (Step 4) if
+  completion from LSP needs it per blink docs.
+- `conform.lua`: `require("conform").setup({ formatters_by_ft = { javascript =
+  { "prettierd" }, javascriptreact = { "prettierd" }, typescript = {
+  "prettierd" }, typescriptreact = { "prettierd" }, json = { "prettierd" },
+  jsonc = { "prettierd" }, css = { "prettierd" }, scss = { "prettierd" },
+  less = { "prettierd" }, html = { "prettierd" }, markdown = { "prettierd" },
+  yaml = { "prettierd" }, graphql = { "prettierd" }, cs = { "csharpier" },
+  xml = { "xmlformatter" }, lua = { "stylua" }, sh = { "shfmt" } },
+  format_on_save = { timeout_ms = 1000, lsp_format = "fallback" } })`; no
+  format keymap (cheatsheet blank "format buffer").
+- `lint.lua`: `require("lint").linters_by_ft = { sh = { "shellcheck" }, zsh =
+  { "shellcheck" }, javascript = { "eslint_d" }, javascriptreact = {
+  "eslint_d" }, typescript = { "eslint_d" }, typescriptreact = { "eslint_d" },
+  html = { "htmlhint" }, json = { "jsonlint" }, markdown = {
+  "markdownlint-cli2" } }`; autocmd on `BufWritePost`, `BufReadPost`,
+  `InsertLeave` → `require("lint").try_lint()`. No lint keymap.
+- `treesitter.lua`: `require("nvim-treesitter").install({ ...all parsers from
+  plan.md... })`; FileType autocmd starts highlighting/indent when
+  `vim.treesitter.language.add(lang)`; `PackChanged` hook runs `TSUpdate` when
+  nvim-treesitter install/update; defer install if tree-sitter CLI absent
+  until `User MasonToolsUpdateCompleted`.
+- Verify: `:checkhealth` (expect only environment warnings for unavailable
+  runtimes); `vim.lsp.config` has all 9 servers;
+  write temp `.lua` file → lua_ls attaches; conform formats a lua/sh sample;
+  nvim-lint reports shellcheck on a bad sh file; treesitter parsers present;
+  TUI smoke.
+- Update `keymaps.md`: built-in LSP map section (+ blank entries for
+  `gd`/`gD`/`gy`, `]d`/`[d`, format buffer).
+- Commit: `nvim: add lsp, mason, conform, lint, treesitter`.
+
+## Step 4 — Completion and Markdown
+
+- Add to `vim.pack.add`: blink.cmp, friendly-snippets, render-markdown.nvim
+  (if not already listed from start; plugin list lives in one call).
+- `blink.lua`: `require("blink.cmp").setup({ keymap = { preset = "enter" },
+  ... })`; do **not** set `completion.list.selection.preselect` (leave
+  default true). Ensure LSP capabilities are wired per blink installation docs.
+- Auto-load friendly-snippets defaults; no custom mappings.
+- `render-markdown.lua`: `require("render-markdown").setup({ latex = {
+  enabled = false } })`; no keymap; record toggle action blank in cheatsheet
+  and notify user.
+- Verify: completion menu opens with `<CR>` accept, arrows/`<C-n>`/`<C-p>`
+  select; markdown file renders; `:messages` clean; cheatsheet updated.
+- Commit: `nvim: add completion and markdown rendering`.
+
+## Step 5 — Cheatsheet, cleanup, final verification
+
+- Complete `keymaps.md`: basic keymaps; all plugin keymaps (flash, mini.*,
+  snacks window/actions, blink, which-key, lualine inert, treesitter/TS
+  commands, LSP built-ins, conform/lint/toggle/format actions with blank
+  keymaps where none exist); Neovim defaults relied on; note plugin default
+  keys not remapped.
+- Verify the config tree only contains files from the Target layout and has no
+  references to unlisted plugins, removed files, or stray config files.
+- Verify git scope: `git status --short` only `.config/nvim/**`; no installer
+  changes; no secrets/site values.
+- Final gates: fresh `nvim --headless` probe (errors/messages/checkhealth,
+  keymap presence); real TUI smoke via tmux; `:restart` twice clean;
+  `:packupdate`/plugin states; LSP attach matrix (`lspconfig` servers —
+  unavailable runtimes skip gracefully); formatting + linting sample; verify no
+  duplicate lhs conflicts across modes (especially `s` flash vs `gs*`
+  surround).
+- Leave installers untouched; report results and stop for user sign-off.
