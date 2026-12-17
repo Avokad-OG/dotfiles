@@ -46,6 +46,7 @@ Global keymaps:
 | `;f` | n | File picker | Opens focused in the input in insert mode |
 | `;g` | n | Grep picker | Live search in file contents |
 | `;k` | n | Keymap picker | Search mappings; `<CR>` runs the selected mapping |
+| `;n` | n | Notification picker | Snacks notifier history (all vim.notify messages) |
 | `<leader>e` | n | File explorer | Hidden files shown |
 | `<leader>uC` | n | Colorscheme picker | Live preview; selection persists across sessions |
 
@@ -321,5 +322,4 @@ No keymaps (commands: `:RenderMarkdown toggle` / `:RenderMarkdown buf_toggle`; t
 | Go to declaration | nvim-lspconfig | | |
 | Go to type definition | nvim-lspconfig | | |
 | Open Lazygit | Snacks.nvim | | `Snacks.lazygit()` |
-| Show notification history | Snacks.nvim | | `Snacks.notifier.show_history()` |
 | Next/previous word reference | Snacks.nvim | | `Snacks.words.jump(1, true)` |

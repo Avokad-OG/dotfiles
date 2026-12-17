@@ -39,7 +39,7 @@ vim.keymap.set("x", "<leader>mc", markdown_callout.wrap_selection, {
 
 -- Snacks.nvim
 -- Picker shortcuts: ;b buffers (list in normal mode; dd closes), ;f files
--- (input/insert mode), ;g live grep, ;k keymaps.
+-- (input/insert mode), ;g live grep, ;k keymaps, ;n notifications.
 vim.keymap.set("n", ";b", function()
   require("snacks").picker.buffers({ focus = "list" })
 end, { desc = "Buffer picker" })
@@ -55,6 +55,10 @@ end, { desc = "Grep picker" })
 vim.keymap.set("n", ";k", function()
   require("snacks").picker.keymaps()
 end, { desc = "Keymap picker" })
+
+vim.keymap.set("n", ";n", function()
+  require("snacks").picker.notifications()
+end, { desc = "Notification picker" })
 
 vim.keymap.set("n", "<leader>e", function()
   require("snacks").explorer()
