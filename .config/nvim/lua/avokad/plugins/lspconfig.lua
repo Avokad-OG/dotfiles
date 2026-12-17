@@ -1,0 +1,11 @@
+vim.lsp.enable({
+  "bashls",
+  "csharp_ls",
+  "cssls",
+  "html",
+  "jsonls",
+  "lemminx",
+  "lua_ls",
+  "marksman",
+  "sqls",
+})

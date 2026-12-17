@@ -17,6 +17,12 @@ vim.pack.add({
   { src = gh("catppuccin/nvim"), name = "catppuccin" },
   { src = gh("folke/tokyonight.nvim") },
   { src = gh("craftzdog/solarized-osaka.nvim") },
+  { src = gh("mason-org/mason.nvim") },
+  { src = gh("WhoIsSethDaniel/mason-tool-installer.nvim") },
+  { src = gh("neovim/nvim-lspconfig") },
+  { src = gh("stevearc/conform.nvim") },
+  { src = gh("mfussenegger/nvim-lint") },
+  { src = gh("nvim-treesitter/nvim-treesitter") },
 })
 
 local theme = require("avokad.utils.theme")
@@ -36,6 +42,11 @@ require("avokad.plugins.mini-icons")
 require("avokad.plugins.catppuccin")
 require("avokad.plugins.tokyonight")
 require("avokad.plugins.solarized-osaka")
+require("avokad.plugins.mason")
+require("avokad.plugins.lspconfig")
+require("avokad.plugins.conform")
+require("avokad.plugins.lint")
+require("avokad.plugins.treesitter")
 
 if not theme.apply() then
   vim.cmd.colorscheme("catppuccin-macchiato")

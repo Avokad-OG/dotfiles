@@ -135,14 +135,59 @@ No keymaps (colorschemes: `tokyonight-day`, `tokyonight-moon`, `tokyonight-night
 
 No keymaps (colorschemes: `solarized-osaka`, `solarized-osaka-light`, `solarized-osaka-vivid`).
 
+### mason.nvim
+
+No keymaps (commands: `:Mason`, `:MasonToolsInstall`, `:MasonToolsUpdate`).
+
+### nvim-lspconfig
+
+No custom keymaps; LSP built-in defaults are listed under Neovim built-in keymaps.
+
+### conform.nvim
+
+No keymaps (format-on-save enabled; "Format buffer" is an unmapped action).
+
+### nvim-lint
+
+No keymaps (linting triggers on `BufWritePost`, `BufReadPost`, `InsertLeave`).
+
+### nvim-treesitter
+
+No keymaps (commands: `:TSInstall`, `:TSUpdate`, `:TSUninstall`).
+
 ## Neovim built-in keymaps
 
-<!-- Populated as built-in workflows are relied on. -->
+### LSP defaults
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `K` | n | Hover | Buffer-local on attached LSP buffers |
+| `gra` | n | Code action | |
+| `gri` | n | Implementation | |
+| `grn` | n | Rename | |
+| `grr` | n | References | |
+| `grt` | n | Type definition | |
+| `grx` | n | Run codelens | |
+| `gO` | n | Document symbol | |
+| `<C-s>` | i | Signature help | |
+
+### Diagnostics
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `[d` | n | Previous diagnostic | |
+| `]d` | n | Next diagnostic | |
+| `[D` | n | First diagnostic | |
+| `]D` | n | Last diagnostic | |
 
 ## Unmapped actions
 
 | Action | Plugin | Keymap | Notes |
 | --- | --- | --- | --- |
+| Format buffer | conform.nvim | | Format-on-save is enabled |
+| Go to definition | nvim-lspconfig | | `gd` is not a 0.13 default |
+| Go to declaration | nvim-lspconfig | | |
+| Go to type definition | nvim-lspconfig | | |
 | Open file picker | Snacks.nvim | | `Snacks.picker.files()` |
 | Live grep | Snacks.nvim | | `Snacks.picker.grep()` |
 | File explorer | Snacks.nvim | | `Snacks.explorer()` |
