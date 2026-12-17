@@ -8,9 +8,10 @@ remove them before starting this plan.
 Scope: `~/dotfiles/.config/nvim` only. Installers stay untouched. Edit live,
 reload with `:restart`.
 
-After every step commit, report to the user: what changed, which files, and a
-short checklist of manual tests for them to run; wait for their confirmation
-before starting the next step.
+After every change, report to the user: what changed, which files, and a short
+checklist of manual tests for them to run. Leave the changes unstaged for their
+review; do not commit until they confirm the changes are OK to go, and wait for
+their confirmation before starting the next step.
 
 ## Target layout
 

@@ -32,5 +32,9 @@
   not proof.
 - `nvim-pack-lock.json` and `lazy-lock.json` stay gitignored.
 - OS installers stay untouched until told.
-- After each step commit, tell the user what changed and what to test on their
-  side, then wait for confirmation before the next step.
+- Do not commit changes until the user confirms the unstaged code changes are
+  OK to go. Leave changes unstaged in the working tree for review; it is easier
+  for the user to inspect unstaged files than a commit.
+- After a change, report what changed, which files, and what to test on the
+  user's side. Wait for confirmation before starting the next step; commit only
+  after the user approves the changes.
