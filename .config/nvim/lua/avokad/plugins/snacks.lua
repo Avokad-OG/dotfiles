@@ -1,7 +1,14 @@
 -- Snacks.nvim: picker, explorer, notifications, statuscolumn, indent guides,
 -- word references, input prompt and lazygit integration (smooth scroll off).
 
-require("snacks").setup({
+local snacks = require("snacks")
+
+-- Keep notification backgrounds opaque: the default 5% blend lets underlying
+-- text show through the spaces in noice-routed notification toasts.
+-- Registered before setup so the notifier module keeps this override.
+snacks.config.style("notification", { wo = { winblend = 0 } })
+
+snacks.setup({
   -- File/grep/explorer sources include hidden files.
   picker = {
     enabled = true,
