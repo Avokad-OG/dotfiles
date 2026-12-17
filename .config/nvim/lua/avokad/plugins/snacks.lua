@@ -2,12 +2,13 @@
 -- word references, input prompt and lazygit integration (smooth scroll off).
 
 require("snacks").setup({
-  -- File/grep pickers include hidden files.
+  -- File/grep/explorer sources include hidden files.
   picker = {
     enabled = true,
     sources = {
       files = { hidden = true },
       grep = { hidden = true },
+      explorer = { hidden = true },
     },
   },
   -- File tree explorer.

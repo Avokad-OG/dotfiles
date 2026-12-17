@@ -42,6 +42,7 @@ Global keymaps:
 
 | Keymap | Mode | Action | Notes |
 | --- | --- | --- | --- |
+| `<leader>e` | n | File explorer | Hidden files shown |
 | `<leader>uC` | n | Colorscheme picker | Live preview; selection persists across sessions |
 
 Picker defaults (contextual; input/list unless noted):
@@ -72,6 +73,33 @@ Picker defaults (contextual; input/list unless noted):
 | `<C-c>` | i | Cancel | Input window |
 | `<C-w>` | i | Delete word in input | Input window |
 | `<C-r>#`, `<C-r>%`, `<C-r><C-a>`, `<C-r><C-f>`, `<C-r><C-l>`, `<C-r><C-p>`, `<C-r><C-w>` | i | Insert alt / filename / CWORD / file / line / full filename / cword | Input window |
+
+Explorer defaults (file tree list):
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `<CR>` / `l` | n | Open file or toggle directory | |
+| `h` | n | Close directory | |
+| `<BS>` | n | Go up one directory | |
+| `.` | n | Focus current directory | Sets cwd |
+| `H` | n | Toggle hidden files | Defaults to shown |
+| `I` | n | Toggle ignored files | |
+| `Z` | n | Close all directories | |
+| `<leader>/` | n | Grep in current directory | |
+| `<c-t>` | n | Open terminal in current directory | |
+| `<c-c>` | n | Change tab directory to current directory | |
+| `P` | n | Toggle preview | |
+| `y` / `p` | n/x | Yank / paste file paths | `y` in n/x |
+| `a` | n | Add file or directory | End with `/` for directory |
+| `d` | n | Delete current/selected files | Uses system trash |
+| `r` | n | Rename current file | |
+| `c` / `m` | n | Copy / move current or selected files | Single file prompts for new name |
+| `o` | n | Open with system application | |
+| `u` | n | Refresh/update file tree | |
+| `]g` / `[g` | n | Next / previous git change | |
+| `]d` / `[d` | n | Next / previous diagnostic | |
+| `]e` / `[e` | n | Next / previous error | |
+| `]w` / `[w` | n | Next / previous warning | |
 
 ### Flash.nvim
 
@@ -268,7 +296,6 @@ No keymaps (commands: `:RenderMarkdown toggle` / `:RenderMarkdown buf_toggle`; t
 | Go to type definition | nvim-lspconfig | | |
 | Open file picker | Snacks.nvim | | `Snacks.picker.files()` |
 | Live grep | Snacks.nvim | | `Snacks.picker.grep()` |
-| File explorer | Snacks.nvim | | `Snacks.explorer()` |
 | Open Lazygit | Snacks.nvim | | `Snacks.lazygit()` |
 | Show notification history | Snacks.nvim | | `Snacks.notifier.show_history()` |
 | Next/previous word reference | Snacks.nvim | | `Snacks.words.jump(1, true)` |

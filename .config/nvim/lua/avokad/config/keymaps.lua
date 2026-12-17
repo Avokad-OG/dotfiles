@@ -38,6 +38,10 @@ vim.keymap.set("x", "<leader>mc", markdown_callout.wrap_selection, {
 -- Plugin keymaps
 
 -- Snacks.nvim
+vim.keymap.set("n", "<leader>e", function()
+  require("snacks").explorer()
+end, { desc = "File explorer" })
+
 vim.keymap.set("n", "<leader>uC", function()
   require("snacks").picker.colorschemes()
 end, { desc = "Colorscheme picker" })
