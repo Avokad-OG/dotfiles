@@ -14,7 +14,7 @@ This config owns `~/dotfiles/.config/nvim`; other directories under
 `~/dotfiles/.config/` are not modified. The installer feature blocks are now
 aligned with these decisions: `features/neovim.sh` owns Neovim >= 0.13, the
 parser and Mason inventories, `luacheck` (Homebrew on macOS, LuaRocks on Linux)
-and `sqls` (Go build on macOS, release zip on Linux); `features/neovim-dotnet.sh`
+and `sqls` (Go build on macOS, release zip on Linux); `features/dotnet.sh`
 owns the .NET SDK, `csharpier` and `roslyn-language-server`; `lib.sh` holds the
 version pins and `docs/` describes the mirrored inventories.
 
@@ -76,7 +76,7 @@ repo-root `.gitignore` (grouped under Neovim); there is no nested
 
 The config is designed clean-slate and the installer feature blocks mirror its
 inventories: `features/neovim.sh` owns Neovim, the parser/Mason inventories,
-`luacheck` and `sqls`; `features/neovim-dotnet.sh` owns the .NET SDK,
+`luacheck` and `sqls`; `features/dotnet.sh` owns the .NET SDK,
 `csharpier` and `roslyn-language-server`. Keep the parser and Mason lists in
 sync with `treesitter.lua` and `mason.lua`.
 
@@ -166,11 +166,11 @@ Install on start:
   - Compiler: tree-sitter-cli (binary `tree-sitter`, used by nvim-treesitter)
 - Installer-owned, not Mason:
   - `roslyn-language-server` — C# LSP server, installed as a pinned .NET tool
-    by `neovim-dotnet.sh`; consumed by `roslyn.nvim`
+    by `dotnet.sh`; consumed by `roslyn.nvim`
   - `sqls` — SQL LSP server, installed by `neovim.sh` (Go build on macOS,
     release zip on Linux)
   - `csharpier` — C# formatter, installed as a pinned .NET tool by
-    `neovim-dotnet.sh`
+    `dotnet.sh`
   - `luacheck` — Lua linter, installed by `neovim.sh` (Homebrew on macOS,
     LuaRocks on Linux)
 

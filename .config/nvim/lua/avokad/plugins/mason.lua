@@ -1,5 +1,5 @@
 -- Mason: installs its own LSP servers, linters and formatters into stdpath("data")/mason.
--- C#/SQL tools are installer-owned (neovim-dotnet.sh / neovim.sh), not Mason-owned.
+-- C#/SQL tools are installer-owned (dotnet.sh / neovim.sh), not Mason-owned.
 require("mason").setup()
 
 -- mason-tool-installer keeps this list installed on startup.

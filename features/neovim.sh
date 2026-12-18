@@ -127,14 +127,26 @@ EOF
 # installs asynchronously, so the wait keeps nvim alive until every binary and
 # parser file is on disk.
 editor_bootstrap() {
-  local nvim_bin lua_file log_file line reported=0
+  local nvim_bin lua_file log_file line reported=0 block has_editor=0
 
-  # PATH first, then the editor: the blocks write these directories into the shell
-  # rc for future shells, but this session is the one that has to find them. The
-  # .NET directories hold DOTNET_ROOT for the C# tools, LuaRocks backs luacheck,
-  # and on macOS nvim itself is only on PATH through Homebrew's prefix.
+  # All block files are sourced regardless of the profile, so this hook must
+  # check that its own block is enabled before touching the editor.
+  for block in "${PROFILE_BLOCKS[@]:-}"; do
+    if [[ "$block" == "neovim" ]]; then
+      has_editor=1
+      break
+    fi
+  done
+  if ((has_editor == 0)); then
+    log_skip "profile has no neovim block; skipping editor bootstrap"
+    return 0
+  fi
+
+  # PATH first, then the editor: the shell rc writes serve future shells, while
+  # this session needs the editor and LuaRocks directories now. Any runtime
+  # paths owned by other blocks are exported by their own steps before this hook.
   local dir
-  for dir in "$HOME/.local/bin" "$DOTNET_DIR" "$DOTNET_DIR/tools" "$LUA_ROCKS_BIN"; do
+  for dir in "$HOME/.local/bin" "$LUA_ROCKS_BIN"; do
     [[ -d $dir ]] && PATH="$dir:$PATH"
   done
   if is_macos; then
@@ -580,24 +592,18 @@ install_nvim() {
     installed="$(nvim_installed_tag || true)"
 
     if [[ "$NEOVIM_VERSION" != "latest" ]]; then
-      log_ok "nvim already installed ($installed at $(nvim_bin))"
-      if [[ -n "$installed" && "$installed" != "v${NEOVIM_VERSION#v}" ]]; then
-        log_warn "the pin is v${NEOVIM_VERSION#v}; remove $(dirname "$(dirname "$(nvim_bin)")") to reinstall it"
-      fi
-      return 0
-    fi
-
-    if ! wanted="$(nvim_latest_tag)"; then
+      wanted="v${NEOVIM_VERSION#v}"
+    elif ! wanted="$(nvim_latest_tag)"; then
       log_warn "could not reach GitHub to check the latest Neovim; keeping $installed"
       return 0
     fi
 
     if [[ -n "$installed" && "$installed" == "$wanted" ]]; then
-      log_ok "nvim is already at the latest release ($installed)"
+      log_ok "nvim already installed ($installed at $(nvim_bin))"
       return 0
     fi
 
-    log_info "nvim: updating $installed -> $wanted in $NEOVIM_INSTALL_ROOT"
+    log_info "nvim: updating ${installed:-unknown} -> $wanted in $NEOVIM_INSTALL_ROOT"
   else
     log_info "nvim: downloading ${NEOVIM_VERSION} into $NEOVIM_INSTALL_ROOT"
   fi

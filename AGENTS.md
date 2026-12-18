@@ -70,7 +70,7 @@ test suite or CI — the checks under **Verify** are the gate.
   Add to both, or the tool appears only after the first launch. `luacheck` is the
   exception — never in Mason, built by Homebrew or LuaRocks and wired in
   `plugins/lint.lua`. `csharpier`, `roslyn-language-server` and `sqls` are also
-  not Mason-owned: `neovim-dotnet.sh` installs the C# tools and `neovim.sh`
+  not Mason-owned: `dotnet.sh` installs the C# tools and `neovim.sh`
   installs `sqls`.
 - Formatters go in `plugins/conform.lua`, linters in `plugins/lint.lua`; the C#
   language server is Roslyn via the `roslyn.nvim` plugin (`plugins/roslyn.lua`,

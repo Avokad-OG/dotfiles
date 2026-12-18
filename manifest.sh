@@ -5,15 +5,15 @@
 #
 # Each block name maps to features/<name>.sh. Inside that file the contribution
 # arrays use the same name with hyphens turned into underscores:
-#   block "neovim-dotnet"  ->  feature_neovim_dotnet_apt, _mason, ...
+#   block "dotnet"  ->  feature_dotnet_steps, ...
 #
 # Order is execution order and dependency order. A block may only require blocks
 # that appear earlier in the same profile.
 #
-# Two Neovim blocks, on purpose. Everything the editor needs — binary, config,
-# parsers, Mason tools, and the Node/Lua/Python runtimes its tooling is built
-# with — is in `neovim`. `neovim-dotnet` is separate only because the .NET SDK
-# is a 229 MB download that a machine editing no C# should not pay for.
+# `neovim` owns everything the editor needs: binary, config, parsers, Mason
+# tools, and the Node/Lua/Python runtimes its tooling is built with. `dotnet`
+# is separate because the .NET SDK is a 229 MB download that a machine editing
+# no C# should not pay for; its C# tool steps are skipped when Neovim is absent.
 #
 # Profiles differ only by which blocks they list: `vm` is the editor, the shell tools
 # and the git tooling; `regular` adds tmux, the WezTerm config and the .NET SDK; `pi`
@@ -34,7 +34,7 @@ MACOS_PROFILES=(macos)
 
 PROFILE_REGULAR=(
   neovim
-  neovim-dotnet
+  dotnet
   eza
   zoxide
   fd-find
@@ -79,7 +79,7 @@ PROFILE_PI=(
 # graphical applications — and no WezTerm, which this repo does not configure here.
 PROFILE_MACOS=(
   neovim
-  neovim-dotnet
+  dotnet
   eza
   zoxide
   fd-find

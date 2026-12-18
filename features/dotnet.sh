@@ -1,27 +1,54 @@
 # shellcheck shell=bash disable=SC2034
-# The .NET SDK, present only for the Roslyn language server and csharpier.
+# The .NET SDK and the C# tools used with Neovim.
 #
-# This is the one runtime kept in a block of its own: the SDK is a 229 MB
-# download, so a machine that edits no C# should not pay for it even though it
-# installs the rest of the editor's tooling.
-
-feature_neovim_dotnet_requires=(neovim)
+# The SDK is a 229 MB download, so it stays in a block of its own: a machine
+# that edits no C# should not pay for it. The editor-facing tools are guarded on
+# Neovim actually being present.
 
 dotnet_path() {
-  local rc_file="${1:-$(rc_default)}"
-  append_rc_text neovim-dotnet "$rc_file" <<'EOF'
-export DOTNET_ROOT="$HOME/.dotnet"
-export PATH="$PATH:$HOME/.dotnet"
-export PATH="$PATH:$HOME/.dotnet/tools"
+  local rc_file="${1:-$(rc_default)}" root dir
+
+  # The snippet runs in future shells, so keep a leading $HOME literal rather
+  # than baking this machine's absolute home path into the rc file.
+  root="${DOTNET_DIR/#"$HOME"/\$HOME}"
+  append_rc_text dotnet "$rc_file" <<EOF
+export DOTNET_ROOT="$root"
+export PATH="\$PATH:$root"
+export PATH="\$PATH:$root/tools"
 EOF
+
+  # Also prepare this installer process for the editor bootstrap hook, which
+  # runs after all block steps in the same shell.
+  if [[ -x "$DOTNET_DIR/dotnet" ]]; then
+    export DOTNET_ROOT="$DOTNET_DIR"
+  fi
+  for dir in "$DOTNET_DIR" "$DOTNET_DIR/tools"; do
+    [[ -d "$dir" ]] && PATH="$dir:$PATH"
+  done
+  export PATH
 }
 
-feature_neovim_dotnet_steps=(
+feature_dotnet_steps=(
   install_dotnet
   install_csharpier
   install_roslyn
   dotnet_path
 )
+
+# Whether Neovim is actually present, not merely selected by the manifest.
+# The Debian block links its managed binary into ~/.local/bin, which is not on
+# PATH during the steps, so check the managed paths as well as the command.
+neovim_installed() {
+  local managed
+
+  command -v nvim >/dev/null 2>&1 && return 0
+  [[ -x "$HOME/.local/bin/nvim" ]] && return 0
+  if [[ -n "${CPU_ARCHITECTURE:-}" ]]; then
+    managed="${NEOVIM_INSTALL_ROOT:-$HOME/.local/opt}/nvim-linux-${CPU_ARCHITECTURE}/bin/nvim"
+    [[ -x "$managed" ]] && return 0
+  fi
+  return 1
+}
 
 # --- steps --------------------------------------------------------------------
 
@@ -119,10 +146,18 @@ install_dotnet_tool() {
 }
 
 install_csharpier() {
+  if ! neovim_installed; then
+    log_skip "csharpier: skipped (neovim is not installed)"
+    return 0
+  fi
   install_dotnet_tool csharpier "$CSHARPIER_VERSION" csharpier csharpier --version
 }
 
 install_roslyn() {
+  if ! neovim_installed; then
+    log_skip "roslyn-language-server: skipped (neovim is not installed)"
+    return 0
+  fi
   install_dotnet_tool roslyn-language-server "$ROSLYN_LS_VERSION" \
     roslyn-language-server roslyn-language-server --stdio --version
 }

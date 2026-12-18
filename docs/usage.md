@@ -92,7 +92,7 @@ Supported overrides (defaults live in `lib.sh`):
 | Variable                 | Default                    | Used for                                                     |
 | ------------------------ | -------------------------- | ------------------------------------------------------------ |
 | `DOTNET_DIR`             | `~/.dotnet`                | .NET SDK installation directory                              |
-| `DOTNET_VERSION`         | `10.0.404`                 | .NET SDK version (profiles with the .NET block)              |
+| `DOTNET_VERSION`         | `10.0.404`                 | .NET SDK version (profiles with the `dotnet` block)          |
 | `LUA_VERSION`            | `5.4`                      | Lua for `luacheck` (Linux)                                   |
 | `LUA_ROCKS_BIN`          | `~/.luarocks/bin`          | luacheck install dir (Linux)                                 |
 | `NEOVIM_MIN_VERSION`     | `0.13`                     | minimum Neovim version required by the config                |
@@ -114,13 +114,13 @@ Only override download URLs when you trust the source. If you change
 
 ## .NET / C# support
 
-The C# language server is Microsoft Roslyn, installed by the `neovim-dotnet`
+The C# language server is Microsoft Roslyn, installed by the `dotnet`
 block's `dotnet tool` step into `~/.local/bin` as `roslyn-language-server`;
-`csharpier` is installed the same way. Both need the .NET SDK from the same
-block. The Neovim config uses the `roslyn.nvim` plugin for Roslyn LSP and
-solution/project discovery; the plugin is skipped when
+`csharpier` is installed the same way. Both steps are skipped when Neovim is
+not installed. The Neovim config uses the `roslyn.nvim` plugin for Roslyn LSP
+and solution/project discovery; the plugin is skipped when
 `roslyn-language-server` is not executable, so the `vm` and `pi` profiles
-(without the .NET block) simply skip it. Edit path-related config in
+(without the `dotnet` block) simply skip it. Edit path-related config in
 `.config/nvim/lua/avokad/config/options.lua`.
 
 ## Editing & reloading configs

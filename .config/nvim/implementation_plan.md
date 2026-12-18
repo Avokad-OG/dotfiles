@@ -226,14 +226,15 @@ v2 under development); lockfile is gitignored.
   - Servers (Mason package names): `bash-language-server`, `css-lsp`,
     `html-lsp`, `json-lsp`, `lemminx`, `lua-language-server`, `marksman`.
     C# and SQL servers are installer-owned, not Mason-owned:
-    `roslyn-language-server` comes from the `neovim-dotnet.sh` dotnet-tool
-    step and `sqls` from the `neovim.sh` step (Go build on macOS, official
+    `roslyn-language-server` comes from the `dotnet.sh` dotnet-tool step
+    and `sqls` from the `neovim.sh` step (Go build on macOS, official
     release zip on Linux). The `roslyn.nvim` plugin provides the Roslyn LSP
     client and solution/project discovery.
   - Linters: `eslint_d`, `htmlhint`, `jsonlint`, `markdownlint-cli2`,
     `shellcheck`.
   - Formatters: `prettierd`, `shfmt`, `stylua`, `xmlformatter`. `csharpier`
-    is installed by the `neovim-dotnet.sh` step, not Mason.
+    is installed by the `dotnet.sh` step, not Mason, and skipped when Neovim is
+    not installed.
   - No runtime condition helper is needed in `mason.lua`; the list is fixed.
 - `after/lsp/<server>.lua` for all 9 servers: `bashls`, `cssls`, `html`,
   `jsonls`, `lemminx`, `lua_ls`, `marksman`, `roslyn`, `sqls` (empty files
@@ -385,7 +386,7 @@ Post-rewrite changes kept so the plan stays a trace of the intended config:
 - Plugin bootstrap: `vim.pack.add(..., { confirm = false })` for silent plugin
   installation in headless bootstrap and interactive first runs.
 - Tool ownership: `mason.lua` no longer installs `csharp-language-server`,
-  `csharpier`, or `sqls`; `neovim-dotnet.sh` installs `csharp-ls` and `csharpier`
+  `csharpier`, or `sqls`; `dotnet.sh` installs `csharp-ls` and `csharpier`
   via dotnet-tool steps, and `neovim.sh` installs `sqls` (Go build on macOS,
   release zip on Linux). `lspconfig.lua` gates `csharp_ls` and `sqls` on
   `vim.fn.executable(...) == 1`.
@@ -397,7 +398,7 @@ Post-rewrite changes kept so the plan stays a trace of the intended config:
   `vim.pack.add` and `plugins/roslyn.lua` (guarded on
   `roslyn-language-server` executable); replaced `after/lsp/csharp_ls.lua` with
   `after/lsp/roslyn.lua`. `lspconfig.lua` no longer enables `csharp_ls`.
-  `neovim-dotnet.sh` now installs `roslyn-language-server` via the shared
+  `dotnet.sh` now installs `roslyn-language-server` via the shared
   `install_dotnet_tool` helper with `ROSLYN_LS_VERSION`; the same helper makes
   csharpier version-aware and removes `install_csharp_ls`/`CSHARP_LS_VERSION`.
 - Roslyn file watching: `plugins/roslyn.lua` now calls
@@ -408,3 +409,8 @@ Post-rewrite changes kept so the plan stays a trace of the intended config:
   Neovim's dynamic watcher registration and uses its own in-process watcher
   (which skips missing directories via `Directory.Exists`), keeping file
   watching active and avoiding the notice.
+- Dotnet block renamed: `features/neovim-dotnet.sh` → `features/dotnet.sh`
+  with block token `dotnet`; it no longer requires `neovim`.
+  `csharpier` and `roslyn-language-server` are skipped when Neovim is not
+  installed, while the .NET SDK and shell environment still install. Profiles
+  may omit the `neovim` block; `editor_bootstrap` skips cleanly when absent.

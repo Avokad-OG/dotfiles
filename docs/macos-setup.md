@@ -61,7 +61,7 @@ differs from the Linux side is behaviour:
   in the order upstream requires.
 - **.NET** — the SDK goes into `~/.dotnet`, with `DOTNET_ROOT` and `PATH` written to
   `~/.zshrc`; `csharpier` and `roslyn-language-server` are installed by the
-  `neovim-dotnet` steps into `~/.local/bin`.
+  `dotnet` steps into `~/.local/bin` when Neovim is installed.
 - **SQL language server** — `sqls` is built natively with Go into `~/.local/bin`
   (upstream's macOS release asset is x86_64 only), so Apple Silicon gets a native
   server.
