@@ -45,14 +45,16 @@ does not alias anything. The marked regions are what the removal steps below del
 
 The name is historical. It is a complete editor: the runtimes the editor's own
 tooling builds against are part of the profile for that reason. What it leaves out is
-the .NET SDK, and with it the C# path — the formatter and the C# language server stay
-off because the config only wires a tool when its runtime is on `PATH`.
+the .NET SDK, and with it the C# path — the formatter and the C# language server are
+not installed, and the config only loads `roslyn.nvim` when
+`roslyn-language-server` is on `PATH`.
 
 ## Bootstrap
 
 After the blocks are installed, the runner calls the editor's bootstrap once: a
-single headless session that runs `Lazy! sync`, loads `mason.nvim`, calls
-`MasonInstall` with the profile's tool list, and waits until every binary and
+single headless session that loads the config, lets `vim.pack.add` install missing
+plugins, starts `mason-tool-installer` with the profile's tool list, triggers
+`nvim-treesitter` once `tree-sitter` is present, and waits until every binary and
 parser file exists.
 
 - **Parsers are the promise.** If any parser the profile declares is missing, the run
@@ -74,8 +76,9 @@ ls ~/.local/share/nvim/mason/bin | wc -l         # the mason count --check print
 Compare the two `wc -l` lines against the `totals:` line `--check` printed for this
 profile, not against this document.
 
-Inside Neovim: `:checkhealth`, `:Mason`, `:TSInstall`. A second run of the
-installer should print `… already …` for every step and download nothing.
+Inside Neovim: `:checkhealth`, `:checkhealth vim.pack`, `:Mason`, `:TSInstall`. A
+second run of the installer should print `… already …` for every step and download
+nothing.
 
 ## Removing it
 

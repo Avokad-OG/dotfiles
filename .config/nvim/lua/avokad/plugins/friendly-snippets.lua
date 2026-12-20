@@ -1,0 +1,2 @@
+-- friendly-snippets: community snippet collection. blink.cmp's default
+-- snippets source loads it automatically; no setup or keymaps needed.

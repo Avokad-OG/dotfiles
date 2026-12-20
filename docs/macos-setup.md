@@ -34,10 +34,11 @@ the installer prepares those two first, then hands over to the same
 - **Xcode Command Line Tools** — requested via `xcode-select --install`, or through
   Software Update when Apple offers them there. Interrupting stops the installer
   with a cancellation message.
-- **Homebrew** — installed when missing. It is **not** upgraded: the profile names
-  what this repo installs, and upgrading the rest of the machine is not a
-  dotfile's job. The prelude also puts Homebrew's prefix on `PATH` for the rest of
-  the run: a shell started before Homebrew existed reaches `brew` through its
+- **Homebrew** — installed when missing. It is **not** upgraded as a whole: the
+  profile names what this repo installs, and upgrading the rest of the machine is not
+  a dotfile's job; the Neovim step upgrades only `neovim` when it is below
+  `NEOVIM_MIN_VERSION`. The prelude also puts Homebrew's prefix on `PATH` for the
+  rest of the run: a shell started before Homebrew existed reaches `brew` through its
   absolute path while a formula's own binaries stay invisible, so every step that
   shells out to one would fail to find it. The versioned Python keg Homebrew provides
   is keg-only, so its interpreter is reachable only through its
@@ -53,12 +54,17 @@ differs from the Linux side is behaviour:
   truth. Casks in that file can prompt for a password, so the run is not fully
   unattended the first time.
 - **Editor** — installed by Homebrew rather than from a pinned release, so a Mac
-  tracks upstream.
+  tracks upstream. The installer requires `NEOVIM_MIN_VERSION` (0.13+) and runs
+  `brew upgrade neovim` when the formula on `PATH` is older.
 - **Prompt and plugins** — the shell is zsh, so the prompt init and the plugin
   sourcing go into `~/.zshrc`, with the plugin scripts read from the Homebrew prefix
   in the order upstream requires.
 - **.NET** — the SDK goes into `~/.dotnet`, with `DOTNET_ROOT` and `PATH` written to
-  `~/.zshrc`; the language server for C# is installed by the editor on first use.
+  `~/.zshrc`; `csharpier` and `roslyn-language-server` are installed by the
+  `dotnet` steps into `~/.local/bin` when Neovim is installed.
+- **SQL language server** — `sqls` is built natively with Go into `~/.local/bin`
+  (upstream's macOS release asset is x86_64 only), so Apple Silicon gets a native
+  server.
 - **Graphical applications** — installed as casks, so they land in `/Applications`
   rather than in `$HOME`, and a linked config for one of them is all the repo does.
 

@@ -76,11 +76,6 @@ manifest_validate() {
     order=$((order + 1))
   done
 
-  # The editor block is mandatory: a profile without it is not a usable install.
-  if [[ -z "${enabled[neovim]:-}" ]]; then
-    errors+=("profile $profile has no 'neovim' block")
-  fi
-
   if ((${#errors[@]})); then
     for entry in "${errors[@]}"; do
       log_error "$entry"

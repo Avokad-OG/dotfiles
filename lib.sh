@@ -12,13 +12,18 @@ DOTNET_DIR="${DOTNET_DIR:-$HOME/.dotnet}"
 DOTNET_VERSION="${DOTNET_VERSION:-10.0.404}"
 LUA_VERSION="${LUA_VERSION:-5.4}"
 LUA_ROCKS_BIN="${LUA_ROCKS_BIN:-$HOME/.luarocks/bin}"
+# Minimum editor version: the config uses vim.pack/vim.lsp.enable built-ins.
+NEOVIM_MIN_VERSION="${NEOVIM_MIN_VERSION:-0.13}"
 # "latest" follows the upstream release; set a version (0.12.5) to pin one. The
 # install step compares what is on disk with the tag and only downloads when they
 # differ, so "latest" also updates an existing install.
 NEOVIM_VERSION="${NEOVIM_VERSION:-latest}"
 NEOVIM_INSTALL_ROOT="${NEOVIM_INSTALL_ROOT:-$HOME/.local/opt}"
-SQLS_VERSION="${SQLS_VERSION:-0.2.48}"
+# "latest" follows the upstream release; set a version (0.2.48) to pin one.
+SQLS_VERSION="${SQLS_VERSION:-latest}"
 CSHARPIER_VERSION="${CSHARPIER_VERSION:-1.2.6}"
+# roslyn.nvim requires Roslyn >= 5.12.0-1.26453.19; default is a tested NuGet release.
+ROSLYN_LS_VERSION="${ROSLYN_LS_VERSION:-5.13.0-1.26514.10}"
 NERD_FONT_URL="${NERD_FONT_URL:-https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Meslo.tar.xz}"
 DOTNET_INSTALLER_URL="${DOTNET_INSTALLER_URL:-https://dot.net/v1/dotnet-install.sh}"
 HOMEBREW_INSTALLER_URL="${HOMEBREW_INSTALLER_URL:-https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh}"

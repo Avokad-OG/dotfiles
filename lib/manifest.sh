@@ -41,8 +41,8 @@ feature_contributes() {
 }
 
 # Every array name a block file could legitimately declare. Needed as one set:
-# "neovim" is a prefix of "neovim-dotnet", so a per-block prefix test would
-# report the neighbour's arrays as unknown.
+# a block name that prefixes another must not report the neighbour's arrays as
+# unknown.
 feature_allowed_names() {
   local file block key
 

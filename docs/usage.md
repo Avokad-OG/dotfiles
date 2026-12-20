@@ -17,11 +17,13 @@ itself. Nothing is installed before that check.
 These run once, on every new machine:
 
 1. **Neovim / plugins / tools** — the installer does this itself, in one
-   headless session after everything else is in place: lazy.nvim installs the
-   configured plugins (versions pinned in `.config/nvim/lazy-lock.json`) and
-   Mason installs the LSPs, linters and formatters from the profile's tool list.
+   headless session after everything else is in place: the config's `vim.pack.add`
+   installs the configured plugins (the `nvim-pack-lock.json` lockfile is
+   per-machine and gitignored), `mason-tool-installer` installs the profile's
+   LSP/lint/format tools, and `nvim-treesitter` builds the configured parsers.
    Starting `nvim` afterwards should therefore be silent. If the run used
-   `--no-bootstrap`, the first launch does that work instead.
+   `--no-bootstrap`, the first launch does that work instead (missing plugins
+   install without a confirmation prompt).
    - Tools the platform packages itself (rather than the editor's own tool manager)
      are not visible in `:Mason` and are not updated by it, even though the config
      uses them. If one of them is missing, `--check` shows what the profile declares
@@ -74,7 +76,7 @@ can be overridden per-run with an environment variable. Inline for one run:
 
 ```bash
 # follow upstream (default), or pin the editor to one release
-NEOVIM_VERSION=0.12.5 ./install-debian.sh
+NEOVIM_VERSION=0.13.0 ./install-debian.sh
 ```
 
 Or exported before the dispatcher:
@@ -90,13 +92,15 @@ Supported overrides (defaults live in `lib.sh`):
 | Variable                 | Default                    | Used for                                                     |
 | ------------------------ | -------------------------- | ------------------------------------------------------------ |
 | `DOTNET_DIR`             | `~/.dotnet`                | .NET SDK installation directory                              |
-| `DOTNET_VERSION`         | `10.0.404`                 | .NET SDK version (profiles with the .NET block)              |
+| `DOTNET_VERSION`         | `10.0.404`                 | .NET SDK version (profiles with the `dotnet` block)          |
 | `LUA_VERSION`            | `5.4`                      | Lua for `luacheck` (Linux)                                   |
 | `LUA_ROCKS_BIN`          | `~/.luarocks/bin`          | luacheck install dir (Linux)                                 |
-| `NEOVIM_VERSION`         | `latest`                   | Neovim release to install; `0.12.5` pins one (Debian family) |
+| `NEOVIM_MIN_VERSION`     | `0.13`                     | minimum Neovim version required by the config                |
+| `NEOVIM_VERSION`         | `latest`                   | Neovim release to install; `0.13.0` pins one (Debian family) |
 | `NEOVIM_INSTALL_ROOT`    | `~/.local/opt`             | Neovim install dir, per user (Debian family)                 |
-| `SQLS_VERSION`           | `0.2.48`                   | `sqls` SQL language server (x86_64 assets only)              |
+| `SQLS_VERSION`           | `latest`                   | `sqls` SQL language server (follows upstream; pin optional)  |
 | `CSHARPIER_VERSION`      | `1.2.6`                    | csharpier, the C# formatter                                  |
+| `ROSLYN_LS_VERSION`      | `5.13.0-1.26514.10`        | Roslyn C# language server (`roslyn.nvim`)                    |
 | `BOOTSTRAP_TIMEOUT_MS`   | `600000`                   | hard cap on the install-time editor bootstrap                |
 | `BOOTSTRAP_STALL_MS`     | `180000`                   | give up when the bootstrap stops making progress             |
 | `NERD_FONT_URL`          | Official Meslo LG archive  | Nerd Font download URL                                       |
@@ -106,14 +110,18 @@ Supported overrides (defaults live in `lib.sh`):
 
 Only override download URLs when you trust the source. If you change
 `DOTNET_DIR`, also update Neovim's `DOTNET_ROOT` configuration
-(`.config/nvim/lua/config/options.lua`).
+(`.config/nvim/lua/avokad/config/options.lua`).
 
 ## .NET / C# support
 
-The nvim config uses the Microsoft **Roslyn** language server (`roslyn_ls`),
-installed and run by Neovim through Mason (the `roslyn-language-server`
-package). C# formatting maps to csharpier, which needs the .NET SDK. Edit
-path-related config in `.config/nvim/lua/config/options.lua`.
+The C# language server is Microsoft Roslyn, installed by the `dotnet`
+block's `dotnet tool` step into `~/.local/bin` as `roslyn-language-server`;
+`csharpier` is installed the same way. Both steps are skipped when Neovim is
+not installed. The Neovim config uses the `roslyn.nvim` plugin for Roslyn LSP
+and solution/project discovery; the plugin is skipped when
+`roslyn-language-server` is not executable, so the `vm` and `pi` profiles
+(without the `dotnet` block) simply skip it. Edit path-related config in
+`.config/nvim/lua/avokad/config/options.lua`.
 
 ## Editing & reloading configs
 
@@ -127,25 +135,19 @@ make the running app pick up changes:
 
 ## Editor notes (shared)
 
-- **Keymaps** — see [neovim-keymaps.md](neovim-keymaps.md) for the custom
-  and default keymaps relevant to this config.
-- **Markdown formatting** — `markdownlint-cli2` needs an explicit
-  `--config ~/.markdownlint-cli2.jsonc` (the config is passed by
-  `.config/nvim/lua/plugins/linting.lua`); Prettier (`prettierd` via
-  `.config/nvim/lua/plugins/formatting.lua`) wraps Markdown to 80 cols using
+- **Keymaps** — see [.config/nvim/keymaps.md](../.config/nvim/keymaps.md) for
+  the custom and default keymaps relevant to this config.
+- **Markdown formatting** — `markdownlint-cli2` uses the installer-linked
+  `~/.markdownlint-cli2.jsonc` (passed by
+  `.config/nvim/lua/avokad/plugins/lint.lua`); Prettier (`prettierd` via
+  `.config/nvim/lua/avokad/plugins/conform.lua`) wraps Markdown to 80 cols using
   `~/.prettierrc.json`.
-- **Obsidian (optional)** — `.config/nvim/lua/plugins/obsidian.lua` stays
-  disabled until a per-machine spec file exists at
-  `~/.config/obsidian-nvim/workspaces.lua`. That file returns the `workspaces`
-  list (name, path, and per-workspace `overrides` such as the templates
-  folder); see the example in the plugin file's header. Workspace paths must
-  exist on disk, otherwise they are skipped.
 
 ## Client-side
 
-- **Nerd Font** — install a font in the terminal you use, otherwise LazyVim
-  and Starship icons render as boxes (e.g. Meslo LG Nerd Font, the same font
-  the installers fetch).
+- **Nerd Font** — install a font in the terminal you use, otherwise Starship
+  and editor icons render as boxes (e.g. Meslo LG Nerd Font, the same font the
+  installers fetch).
 - **Clipboard when headless** — with no display server, nvim clipboard uses
   OSC 52; inside tmux most modern terminals support it. See the
   [Ubuntu guide](ubuntu-setup.md) for the headless caveats.

@@ -118,7 +118,7 @@ manifest.sh       profiles -> blocks (data only)
 lib.sh, lib/      version pins, then the library — one concern per file
 features/         one file per block, plus BLUEPRINT.md for writing one
 .config/, etc/    the live configs the installers link into place
-docs/             usage, one guide per supported system, editor keymaps
+docs/             usage and one guide per supported system; editor keymaps live in .config/nvim/keymaps.md
 ```
 
 `.config/hypr` and `etc/keyd/default.conf` are tracked as live configs for machines
