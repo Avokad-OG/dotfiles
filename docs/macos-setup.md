@@ -54,7 +54,7 @@ differs from the Linux side is behaviour:
   truth. Casks in that file can prompt for a password, so the run is not fully
   unattended the first time.
 - **Editor** — installed by Homebrew rather than from a pinned release, so a Mac
-  tracks upstream. The installer requires `NEOVIM_MIN_VERSION` (0.13+) and runs
+  tracks upstream. The installer requires `NEOVIM_MIN_VERSION` (0.12+) and runs
   `brew upgrade neovim` when the formula on `PATH` is older.
 - **Prompt and plugins** — the shell is zsh, so the prompt init and the plugin
   sourcing go into `~/.zshrc`, with the plugin scripts read from the Homebrew prefix

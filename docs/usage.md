@@ -3,7 +3,8 @@
 Steps and options that apply to most setups after the OS installer has run.
 Installer flags (`--profile`, `--check`, `--no-bootstrap`) and the profile lists are
 in the [README](../README.md); per-OS behavior lives in the individual OS guides
-([Ubuntu](ubuntu-setup.md), [Pi](pi-setup.md), [macOS](macos-setup.md)). This page
+([Ubuntu](ubuntu-setup.md), [Pi](pi-setup.md), [macOS](macos-setup.md),
+[Omarchy](omarchy-setup.md)). This page
 covers what is shared.
 
 ## Shell requirement
@@ -95,7 +96,7 @@ Supported overrides (defaults live in `lib.sh`):
 | `DOTNET_VERSION`         | `10.0.404`                 | .NET SDK version (profiles with the `dotnet` block)          |
 | `LUA_VERSION`            | `5.4`                      | Lua for `luacheck` (Linux)                                   |
 | `LUA_ROCKS_BIN`          | `~/.luarocks/bin`          | luacheck install dir (Linux)                                 |
-| `NEOVIM_MIN_VERSION`     | `0.13`                     | minimum Neovim version required by the config                |
+| `NEOVIM_MIN_VERSION`     | `0.12`                     | minimum Neovim version required by the config                |
 | `NEOVIM_VERSION`         | `latest`                   | Neovim release to install; `0.13.0` pins one (Debian family) |
 | `NEOVIM_INSTALL_ROOT`    | `~/.local/opt`             | Neovim install dir, per user (Debian family)                 |
 | `SQLS_VERSION`           | `latest`                   | `sqls` SQL language server (follows upstream; pin optional)  |
