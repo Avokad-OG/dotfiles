@@ -5,6 +5,7 @@
 #   install-debian.sh   Debian family — Ubuntu, Debian, Raspberry Pi OS: one
 #                       script, and the profile decides what it installs
 #   install-macos.sh    macOS: Xcode Command Line Tools + Homebrew
+#   install-omarchy.sh  Omarchy (Arch-based): the editor and the prompt
 #
 # Usage: ./install.sh [--profile regular|vm|pi] [other flags pass through]
 #
@@ -20,7 +21,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/manifest.sh"
 
 # Detect the operating system. Returns one of:
-#   macos | debian | pi | unknown
+#   macos | omarchy | debian | pi | unknown
 detect_os() {
   if [[ "$(uname -s)" == "Darwin" ]]; then
     echo "macos"
@@ -33,6 +34,11 @@ detect_os() {
   . /etc/os-release
   os_id="${ID:-}"
   os_codename="${VERSION_CODENAME:-}"
+
+  if [[ "$os_id" == "omarchy" ]]; then
+    echo "omarchy"
+    return 0
+  fi
 
   if [[ "$(uname -m)" == "aarch64" ]] &&
     [[ "$os_codename" == "trixie" ]] &&
@@ -125,11 +131,12 @@ main() {
 
   case "$os" in
   macos) exec "$SCRIPT_DIR/install-macos.sh" "$@" ;;
+  omarchy) exec "$SCRIPT_DIR/install-omarchy.sh" "$@" ;;
   pi) run_debian_family pi "$@" ;;
   debian) run_debian_family regular "$@" ;;
   *)
     echo "Error: unsupported OS ($(. /etc/os-release; echo "${ID:-unknown}"))" >&2
-    echo "Supported: macOS and the Debian family (Ubuntu, Debian, Raspberry Pi OS)" >&2
+    echo "Supported: macOS, the Debian family (Ubuntu, Debian, Raspberry Pi OS) and Omarchy" >&2
     exit 1
     ;;
   esac

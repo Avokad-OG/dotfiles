@@ -73,14 +73,30 @@ profile_declared() {
 }
 
 # --- platform -----------------------------------------------------------------
-# Two package managers, one block list: a block declares its apt name and its brew
+# Three package managers, one block list: a block declares its apt, brew and pacman
 # name side by side, and the platform decides which one is installed.
 is_macos() {
   [[ "$(uname -s)" == "Darwin" ]]
 }
 
-# The shell rc file the blocks write to: macOS runs zsh, the Debian family bash.
-# Blocks default their rc step to this, so one snippet serves both.
+# Whether this is an Omarchy machine (Arch-based; /etc/os-release says ID=omarchy).
+is_omarchy() {
+  [[ -r /etc/os-release ]] && grep -qx 'ID=omarchy' /etc/os-release
+}
+
+# The package manager this platform installs through.
+package_manager() {
+  if is_macos; then
+    printf 'brew\n'
+  elif is_omarchy; then
+    printf 'pacman\n'
+  else
+    printf 'apt\n'
+  fi
+}
+
+# The shell rc file the blocks write to: macOS runs zsh, the Debian family and
+# Omarchy bash. Blocks default their rc step to this, so one snippet serves both.
 rc_default() {
   if is_macos; then
     printf '%s\n' "$HOME/.zshrc"

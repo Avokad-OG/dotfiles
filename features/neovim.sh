@@ -34,6 +34,21 @@ feature_neovim_brew=(
   python@3.14
 )
 
+feature_neovim_pacman=(
+  neovim
+  git
+  gcc
+  curl
+  unzip
+  ripgrep
+  nodejs
+  # Arch packages npm separately from nodejs; the npm-built Mason tools need it.
+  npm
+  # pacman's luacheck brings Lua 5.4 itself; no LuaRocks build on Omarchy.
+  luacheck
+  python
+)
+
 feature_neovim_mason=(
   # Prebuilt binaries: no runtime needed.
   stylua
@@ -107,6 +122,11 @@ luarocks_path() {
   # PATH; writing the line anyway would be a promise the machine cannot keep.
   if is_macos; then
     log_skip "luacheck comes from Homebrew; no LuaRocks path to add"
+    return 0
+  fi
+
+  if is_omarchy; then
+    log_skip "luacheck comes from the Omarchy package; no LuaRocks path to add"
     return 0
   fi
 
@@ -263,6 +283,20 @@ local uv = vim.uv or vim.loop
 local last_count, last_bytes = -1, -1
 local last_progress = uv.now()
 local stalled = false
+
+-- A package directory can be on disk with no executable binary: an interrupted
+-- install, or one left by an earlier editor setup. Mason counts the directory as
+-- installed and would never replace it, so remove those before the install pass.
+local packages_dir = vim.fn.stdpath('data') .. '/mason/packages'
+for i, tool in ipairs(tools) do
+  local bin = mason_bin .. '/' .. bins[i]
+  if vim.fn.executable(bin) == 0 and vim.fn.isdirectory(packages_dir .. '/' .. tool) == 1 then
+    vim.fn.delete(packages_dir .. '/' .. tool, 'rf')
+    if vim.fn.getftype(bin) == 'link' then
+      vim.fn.delete(bin)
+    end
+  end
+end
 
 -- This script runs from +luafile before VimEnter, so the mason-tool-installer
 -- plugin's VimEnter hook has not fired yet. Start its install pass explicitly.
@@ -488,8 +522,8 @@ nvim_version_ok() {
 }
 
 # The binary the bootstrap has to run. On the Debian family only the managed copy
-# counts, so a distro nvim on PATH cannot shadow it; on macOS Homebrew owns the
-# editor, so PATH is the only place it can be.
+# counts, so a distro nvim on PATH cannot shadow it; on macOS and Omarchy the
+# package manager owns the editor, so PATH is the only place it can be.
 nvim_command() {
   # The architecture pin is an invariant of the Debian install, not of a PATH
   # lookup, so its absence must not abort the fallback below.
@@ -498,7 +532,7 @@ nvim_command() {
     return 0
   fi
 
-  if is_macos && command -v nvim >/dev/null 2>&1; then
+  if (is_macos || is_omarchy) && command -v nvim >/dev/null 2>&1; then
     command -v nvim
     return 0
   fi
@@ -545,6 +579,13 @@ nvim_installed_tag() {
 }
 
 install_nvim() {
+  # Omarchy's package owns the editor, and the config runs on its 0.12 release;
+  # a tarball here would fight the package manager.
+  if is_omarchy; then
+    log_skip "neovim comes from the Omarchy package"
+    return 0
+  fi
+
   # Homebrew owns the binary on macOS. An existing old formula is not upgraded by
   # `brew bundle`, so check the version floor and upgrade only this formula.
   if is_macos; then
@@ -667,6 +708,12 @@ link_nvim_bin() {
     return 0
   fi
 
+  # Same for Omarchy's package.
+  if is_omarchy; then
+    log_skip "nvim comes from the Omarchy package; nothing to link into ~/.local/bin"
+    return 0
+  fi
+
   link "$(nvim_bin)" "$HOME/.local/bin/nvim" ||
     { log_error "could not link nvim into $HOME/.local/bin"; return 1; }
 }
@@ -678,6 +725,12 @@ install_luacheck() {
   # Homebrew owns this on macOS, so the download would shadow a managed install.
   if is_macos; then
     log_skip "luacheck comes from Homebrew on macOS"
+    return 0
+  fi
+
+  # On Omarchy pacman ships the same tool (and the Lua 5.4 it runs on).
+  if is_omarchy; then
+    log_skip "luacheck comes from the Omarchy package"
     return 0
   fi
 

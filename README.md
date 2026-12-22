@@ -1,8 +1,8 @@
 # dotfiles
 
 Configs and installers for my machines: the editor, the shell environment and the git
-setup, symlinked into place on macOS and the Debian family (Ubuntu, Debian, Raspberry
-Pi OS). There is no Arch support.
+setup, symlinked into place on macOS, the Debian family (Ubuntu, Debian, Raspberry
+Pi OS) and Omarchy.
 
 This page covers what the repo can do and the commands to run. What a given install
 actually contains is not listed here: it changes, and `--check` prints the current
@@ -30,9 +30,9 @@ git clone <repo-url> ~/dotfiles
 ```
 
 `install.sh` only dispatches: macOS goes to `install-macos.sh`, the Debian family to
-`install-debian.sh`. On the Debian family it asks which profile to install when a
-terminal is attached; `--profile` answers the same question and keeps the run
-unattended.
+`install-debian.sh` and Omarchy to `install-omarchy.sh`. On the Debian family it asks
+which profile to install when a terminal is attached; `--profile` answers the same
+question and keeps the run unattended.
 
 | Flag               | Effect                                                                  |
 | ------------------ | ----------------------------------------------------------------------- |
@@ -64,6 +64,7 @@ or removing something is one line there and no change to any script.
 | `vm`      | a headless VM: the editor and shell environment, without the C# toolchain or tmux |
 | `pi`      | the same selection as `vm`, chosen automatically on 64-bit Raspberry Pi OS        |
 | `macos`   | the desktop selection, including the macOS-only extras                            |
+| `omarchy` | the editor and the prompt, with the Omarchy theme bridge                          |
 
 `--check --profile <name>` prints what any of them contains right now.
 
@@ -73,8 +74,8 @@ or removing something is one line there and no change to any script.
 
 1. **validate** — blocks exist, arrays are accounted for, steps are real functions, links and requirements are sane.
 2. **resolve** — one ordered, de-duplicated package/tool/link/step list per profile.
-3. **packages** — one call, provided by the platform's installer: `apt-get install` on the Debian family, one generated `brew bundle` on macOS.
-4. **links** — every declared repo path symlinked into place; an existing path is never overwritten.
+3. **packages** — one call, provided by the platform's installer: `apt-get install` on the Debian family, `pacman -S` on Omarchy, one generated `brew bundle` on macOS.
+4. **links** — every declared repo path symlinked into place; an existing path is never overwritten (an untouched Omarchy stock config is moved to `<path>.omarchy-stock` first).
 5. **steps** — each block's own work, in profile order.
 6. **bootstrap and report** — one headless editor session that finishes the tooling the config expects, then the report of what was done.
 

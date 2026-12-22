@@ -11,12 +11,13 @@ This file is the guide for adding one. It is deliberately not a `.sh` file, so n
 A block is a file named after the block: `features/<name>.sh`, lowercase and hyphenated. That file name is
 the block's only identifier — it is what `manifest.sh` lists, and it determines the array names.
 
-A block declares up to eight arrays, **all of them optional**:
+A block declares up to nine arrays, **all of them optional**:
 
 | Array                     | Holds                                        | Example                       |             |                  |
 | ------------------------- | -------------------------------------------- | ----------------------------- | ----------- | ---------------- |
 | `feature_<name>_apt`      | Debian/Ubuntu package names                  | `ripgrep`                     |             |                  |
 | `feature_<name>_brew`     | Homebrew formula names                       | `ripgrep`                     |             |                  |
+| `feature_<name>_pacman`   | Arch/Omarchy package names                   | `ripgrep`                     |             |                  |
 | `feature_<name>_cask`     | Homebrew cask names                          | `font-meslo-lg-nerd-font`     |             |                  |
 | `feature_<name>_mason`    | Mason tools, `tool` or `tool=bin`            | `tree-sitter-cli=tree-sitter` |             |                  |
 | `feature_<name>_parsers`  | tree-sitter parsers                          | `lua`                         |             |                  |
@@ -41,9 +42,9 @@ underscores in the array name: `features/fd-find.sh` declares `feature_fd_find_a
 
 ### One block, two package managers
 
-A block declares its apt name and its brew name side by side, and **the platform
-decides which set runs** — the runner installs apt packages on the Debian family
-and Homebrew formulae on macOS. Names are not translated through a shared table:
+A block declares its apt, brew and pacman name side by side, and **the platform
+decides which set runs** — the runner installs apt packages on the Debian family,
+pacman packages on Omarchy and Homebrew formulae on macOS. Names are not translated through a shared table:
 they differ (`fd-find` is `fd`, `nodejs`+`npm` are `node`), and the pairing belongs
 next to the block that owns the tool.
 
