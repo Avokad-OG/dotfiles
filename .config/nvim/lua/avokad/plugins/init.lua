@@ -27,10 +27,12 @@ vim.pack.add({
   { src = gh("nvim-mini/mini.splitjoin") },
   { src = gh("nvim-mini/mini.icons") },
 
-  -- Colorschemes (all flavors selectable via <leader>uC)
+  -- Colorschemes (all flavors selectable via <leader>uC). mini.base16 is the
+  -- palette engine for the Omarchy theme bridge (avokad.utils.omarchy).
   { src = gh("catppuccin/nvim"), name = "catppuccin" },
   { src = gh("folke/tokyonight.nvim") },
   { src = gh("craftzdog/solarized-osaka.nvim") },
+  { src = gh("nvim-mini/mini.base16") },
 
   -- LSP, tool installer, formatting, linting and treesitter
   { src = gh("mason-org/mason.nvim") },
@@ -82,7 +84,11 @@ require("avokad.plugins.friendly-snippets")
 require("avokad.plugins.blink")
 require("avokad.plugins.render-markdown")
 
--- Restore the last picked colorscheme; fall back to Catppuccin Macchiato.
-if not theme.apply() then
-  vim.cmd.colorscheme("catppuccin-macchiato")
+-- The Omarchy desktop theme owns the colorscheme when its rendered palette is
+-- present; elsewhere restore the last picked colorscheme, falling back to
+-- Catppuccin Macchiato.
+if not require("avokad.utils.omarchy").setup() then
+  if not theme.apply() then
+    vim.cmd.colorscheme("catppuccin-macchiato")
+  end
 end

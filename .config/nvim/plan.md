@@ -288,10 +288,19 @@ Colorscheme plugins:
 - catppuccin (all flavors)
 - tokyonight (all flavors)
 - solarized-osaka
+- mini.base16 (palette engine; no static setup — the `omarchy` scheme is the
+  active Omarchy theme's palette, applied by `utils/omarchy.lua`)
 
 Theme picker: `Snacks.picker.colorschemes()` on `<leader>uC`. Selected theme
 persists across sessions (saved to `stdpath("state")/colorscheme`, restored on
 startup); missing or invalid state falls back to `catppuccin-macchiato`.
+
+On Omarchy the desktop theme owns the colorscheme: Omarchy renders the
+`avokad-nvim.lua.tpl` user template (a base16 palette from the theme's
+colors.toml) into its state directory on every `omarchy theme set`, and
+`utils/omarchy.lua` applies it with mini.base16 at startup and re-applies on
+live theme switches (fs-event watch). While an Omarchy palette is available
+the saved-colorscheme restore is skipped.
 
 ## Clipboard
 
