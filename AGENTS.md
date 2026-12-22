@@ -2,7 +2,7 @@
 
 Rules for changing this repo, so an addition stays in the model: one declarative
 source, one block per topic, one place per fact, nothing installed twice. There is no
-test suite or CI — the checks under **Verify** are the gate.
+CI — the checks under **Verify** are the gate.
 
 ## Hard limits
 
@@ -12,7 +12,7 @@ test suite or CI — the checks under **Verify** are the gate.
 - **Only tracked files.** Never edit ignored per-machine state: `.config/nvim/nvim-pack-lock.json`,
   `.config/tmux/plugins/`, `.config/git/config.local`, `.config/obsidian-nvim/`, `tt.*`, `foo.*`.
 - **Configs here are live.** An edit is an edit on every machine, and everything must stay
-  valid on macOS, the Debian family and Raspberry Pi OS. Guard what is not portable.
+  valid on macOS, the Debian family, Raspberry Pi OS and Omarchy. Guard what is not portable.
 - **Comments describe the file they are in** — that code's what and why — never another
   file's job or the repo layout.
 - `.config/hypr` and `etc/keyd/default.conf` are tracked for machines that already run
@@ -29,11 +29,11 @@ test suite or CI — the checks under **Verify** are the gate.
   order all come from `installer_main` in `lib/runner.sh`; never copy that loop.
 - `manifest.sh` — data only, no code. One array per profile, ordered, with `_requires`
   satisfied by an earlier block. A new profile also joins `PROFILE_NAMES` and the family
-  list that may offer it (`DEBIAN_PROFILES` / `MACOS_PROFILES`).
+  list that may offer it (`DEBIAN_PROFILES` / `MACOS_PROFILES` / `OMARCHY_PROFILES`).
 - `features/<name>.sh` — one block, one topic, filename equal to its manifest token. It
-  declares its own package names per platform side by side (`_apt`, `_brew`, `_cask`) and
-  any of `_mason`, `_parsers`, `_links`, `_requires`, `_steps`. Key names and validation
-  rules: [`features/BLUEPRINT.md`](features/BLUEPRINT.md).
+  declares its own package names per platform side by side (`_apt`, `_brew`, `_pacman`,
+  `_cask`) and any of `_mason`, `_parsers`, `_links`, `_requires`, `_steps`. Key names and
+  validation rules: [`features/BLUEPRINT.md`](features/BLUEPRINT.md).
 - `lib/` — shared mechanics only, one concern per file (`log`, `shell`, `links`,
   `packages`, `manifest`, `validate`, `rc`, `runner`). A new shared function goes in the
   file whose concern it is. `lib.sh` holds the version pins and the source list, nothing
@@ -54,7 +54,9 @@ test suite or CI — the checks under **Verify** are the gate.
   must change nothing.
 - **Fail loudly.** Every step reports through `log_info`, `log_ok`, `log_skip`, `log_warn`
   or `log_error` — never a bare `echo`; errors to stderr, non-zero exit, temp files
-  cleaned. Never overwrite a path the repo did not create.
+  cleaned. Never overwrite a path the repo did not create — the one exception is Omarchy's
+  untouched stock config, which `link()` moves to `<path>.omarchy-stock` first; a path
+  that differs from stock is left alone.
 - **Shell-rc edits belong to the owning block**: `append_rc_text` with a marked region,
   `bash -n`-gated, updated in place, destination `rc_default()`. An installer never edits
   an rc file itself.
@@ -63,7 +65,7 @@ test suite or CI — the checks under **Verify** are the gate.
   by `manifest_validate`, never turned into a `set -e` abort.
 - Pins and download URLs are `${VAR:-default}` in `lib.sh`, never inline literals. A block
   carries every platform's name side by side rather than a second list (no Brewfile).
-- A step that applies to one platform starts with an `is_macos` guard, logs the skip and
+- A step that applies to one platform starts with an `is_macos` or `is_omarchy` guard, logs the skip and
   returns 0. The package manager itself stays a prelude, not a block.
 - **Mason tools live in two places on purpose**: the block's `_mason` (installed at
   install time) and `.config/nvim/lua/avokad/plugins/mason.lua` (what the editor keeps).
@@ -99,9 +101,13 @@ for f in $(git ls-files '*.sh'); do bash -n "$f" || exit 1; done
 shellcheck -x -S warning <changed scripts>
 ./install-debian.sh --check --profile <each>   # footprints unchanged unless intended;
 ./install-macos.sh --check                     # a broken block exits 1 with [ERROR]
+./install-omarchy.sh --check                   # on Omarchy: the pacman footprint
 npx markdownlint-cli2 "**/*.md"                # 0 issues
 ```
 
+- On an Omarchy host, the two test scripts are the gate: `tests/omarchy-installer.sh`
+  (profile resolution, `--check`, stock adoption) and `tests/omarchy-theming.sh` (clean
+  Neovim startup, live dark/light palette switch, Starship palette, non-Omarchy fallback).
 - Also: the `runbook-docs` skill's `check-docs.sh` for relative links, `stylua` (2-space,
   120, `.config/nvim/stylua.toml`) and `luacheck` on Lua, and `--config
   ~/.markdownlint-cli2.jsonc` when the markdown config is not picked up implicitly.
