@@ -33,8 +33,6 @@ is responsible for having installed:
 
 - **The npm-built editor tools fail to install during the bootstrap.** Arch packages
   `npm` separately from `nodejs`, so `nodejs` alone does not provide it.
-- **`luacheck` fails to build.** LuaRocks builds it against Lua 5.4, which on Arch is
-  the `lua54` package (interpreter and headers).
 - **The editor is missing.** The profile names Omarchy's `neovim` package; the
   installer does not download its own editor here.
 

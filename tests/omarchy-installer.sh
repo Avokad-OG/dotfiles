@@ -48,7 +48,7 @@ has "--check lists the profile blocks" "blocks:  neovim starship omarchy-theme" 
 lacks "--check names no apt packages on Omarchy" "apt 0" "$check"
 
 pacman_line="$(sed -n 's/^  pacman:  //p' "$work/check.out" | head -n 1)"
-for pkg in neovim npm nodejs lua54 luarocks; do
+for pkg in neovim npm nodejs luacheck; do
   case " $pacman_line " in
   *" $pkg "*) ok "pacman list has $pkg" ;;
   *) bad "pacman list is missing $pkg ($pacman_line)" ;;

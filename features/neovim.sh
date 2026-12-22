@@ -44,9 +44,8 @@ feature_neovim_pacman=(
   nodejs
   # Arch packages npm separately from nodejs; the npm-built Mason tools need it.
   npm
-  # LuaRocks builds luacheck against Lua 5.4.
-  lua54
-  luarocks
+  # pacman's luacheck brings Lua 5.4 itself; no LuaRocks build on Omarchy.
+  luacheck
   python
 )
 
@@ -123,6 +122,11 @@ luarocks_path() {
   # PATH; writing the line anyway would be a promise the machine cannot keep.
   if is_macos; then
     log_skip "luacheck comes from Homebrew; no LuaRocks path to add"
+    return 0
+  fi
+
+  if is_omarchy; then
+    log_skip "luacheck comes from the Omarchy package; no LuaRocks path to add"
     return 0
   fi
 
@@ -707,6 +711,12 @@ install_luacheck() {
   # Homebrew owns this on macOS, so the download would shadow a managed install.
   if is_macos; then
     log_skip "luacheck comes from Homebrew on macOS"
+    return 0
+  fi
+
+  # On Omarchy pacman ships the same tool (and the Lua 5.4 it runs on).
+  if is_omarchy; then
+    log_skip "luacheck comes from the Omarchy package"
     return 0
   fi
 
