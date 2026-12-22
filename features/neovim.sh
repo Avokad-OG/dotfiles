@@ -284,6 +284,20 @@ local last_count, last_bytes = -1, -1
 local last_progress = uv.now()
 local stalled = false
 
+-- A package directory can be on disk with no executable binary: an interrupted
+-- install, or one left by an earlier editor setup. Mason counts the directory as
+-- installed and would never replace it, so remove those before the install pass.
+local packages_dir = vim.fn.stdpath('data') .. '/mason/packages'
+for i, tool in ipairs(tools) do
+  local bin = mason_bin .. '/' .. bins[i]
+  if vim.fn.executable(bin) == 0 and vim.fn.isdirectory(packages_dir .. '/' .. tool) == 1 then
+    vim.fn.delete(packages_dir .. '/' .. tool, 'rf')
+    if vim.fn.getftype(bin) == 'link' then
+      vim.fn.delete(bin)
+    end
+  end
+end
+
 -- This script runs from +luafile before VimEnter, so the mason-tool-installer
 -- plugin's VimEnter hook has not fired yet. Start its install pass explicitly.
 local ok_mti, mti = pcall(require, 'mason-tool-installer')
