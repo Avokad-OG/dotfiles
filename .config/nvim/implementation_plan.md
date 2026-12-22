@@ -37,6 +37,7 @@ trace of the intended configuration and can be rebuilt from scratch.
     utils/markdown_callout.lua
     utils/search_count.lua   <- floating search-count badge next to focused match
     utils/theme.lua          <- persist/restore picked colorscheme
+    utils/omarchy.lua        <- Omarchy palette bridge (palette file + live switch)
     plugins/init.lua         <- single vim.pack.add() + requires
     plugins/<name>.lua       <- one per plugin, dot-free filenames
     plugins/themes.lua       <- all colorscheme configs grouped (exception)
@@ -67,7 +68,7 @@ must degrade gracefully (LSP simply not start; no startup error).
   `nvim-mini/mini.diff`, `nvim-mini/mini.move`, `nvim-mini/mini.splitjoin`,
   `nvim-mini/mini.icons`
 - themes: `catppuccin/nvim` (name `catppuccin`), `folke/tokyonight.nvim`,
-  `craftzdog/solarized-osaka.nvim`
+  `craftzdog/solarized-osaka.nvim`, `nvim-mini/mini.base16`
 - LSP/tooling: `mason-org/mason.nvim`,
   `WhoIsSethDaniel/mason-tool-installer.nvim`, `neovim/nvim-lspconfig`,
   `seblyng/roslyn.nvim`, `stevearc/conform.nvim`, `mfussenegger/nvim-lint`,
@@ -201,11 +202,13 @@ v2 under development); lockfile is gitignored.
     avoid the flash `s` prefix conflict.
   - `mini-pairs.lua`, `mini-diff.lua`, `mini-move.lua`, `mini-splitjoin.lua`,
     `mini-icons.lua`: default `setup({})`.
-  - `themes.lua`: minimal setup for all three colorscheme plugins
+  - `themes.lua`: minimal setup for all colorscheme plugins
     (`catppuccin`, `tokyonight`, `solarized-osaka`); themes intentionally share
     one file to keep `plugins/` uncluttered. Set default colorscheme
     `catppuccin-macchiato` via `vim.cmd.colorscheme(...)` in options or init;
-    keep all flavors selectable.
+    keep all flavors selectable. `mini.base16` has no static setup: its palette
+    is the active Omarchy theme's, applied by `utils/omarchy.lua` (see Change
+    log).
 - Verify: `:restart` clean startup; every plugin loads (no unloaded/errors);
   `:checkhealth`; flash `s` has no delay (mini.surround `gs*` mappings present,
   no `s*` surround maps); `<leader>uC` opens colorscheme picker; snacks picker
@@ -414,3 +417,14 @@ Post-rewrite changes kept so the plan stays a trace of the intended config:
   `csharpier` and `roslyn-language-server` are skipped when Neovim is not
   installed, while the .NET SDK and shell environment still install. Profiles
   may omit the `neovim` block; `editor_bootstrap` skips cleanly when absent.
+- Omarchy theme bridge (prototype): added `nvim-mini/mini.base16` and
+  `utils/omarchy.lua`. When Omarchy's rendered palette file
+  (`~/.local/state/omarchy/current/theme/avokad-nvim.lua`, rendered by Omarchy
+  from the user template `~/.config/omarchy/themed/avokad-nvim.lua.tpl`) is
+  present, `setup()` applies its base16 palette with
+  `mini.base16.setup({ palette = ... })`, sets `vim.g.colors_name = "omarchy"`
+  and fires `ColorScheme`; `plugins/init.lua` then skips the saved-colorscheme
+  restore. An fs-event watcher on `~/.local/state/omarchy/current` (300 ms
+  debounce) re-applies after `omarchy theme set`. On other systems the module
+  returns false and the saved-colorscheme flow is unchanged. `themes.lua` has
+  no static mini.base16 setup.

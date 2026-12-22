@@ -10,3 +10,7 @@ require("tokyonight").setup({})
 
 -- Solarized Osaka: default, light and vivid flavors.
 require("solarized-osaka").setup({})
+
+-- mini.base16 has no static setup here: its palette is the active Omarchy
+-- theme's, applied by avokad.utils.omarchy. Its bundled schemes load on their
+-- own via :colorscheme.

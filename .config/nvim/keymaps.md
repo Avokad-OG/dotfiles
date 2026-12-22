@@ -237,6 +237,10 @@ No keymaps (colorschemes: `tokyonight-day`, `tokyonight-moon`, `tokyonight-night
 
 No keymaps (colorschemes: `solarized-osaka`, `solarized-osaka-light`, `solarized-osaka-vivid`).
 
+### mini.base16
+
+No keymaps (base16 colorscheme engine; the `omarchy` palette is applied by `avokad.utils.omarchy` from the active Omarchy theme, and its bundled schemes are available via `:colorscheme`).
+
 ### mason.nvim
 
 No keymaps (command: `:Mason`).
