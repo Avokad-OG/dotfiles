@@ -24,13 +24,17 @@
 # the graphical applications, and its prompt is Starship instead of Powerlevel10k.
 # Blocks declare their Homebrew names beside their apt names, and the platform
 # decides which set is installed.
+#
+# `omarchy` is the editor and the prompt with the theme bridge: Omarchy already
+# owns the rest of the desktop and seeds those configs itself.
 
-PROFILE_NAMES=(regular vm pi macos)
+PROFILE_NAMES=(regular vm pi macos omarchy)
 
 # Which of those an entry point may offer. The dispatcher asks only about the family it
 # detected, so a Debian host is never offered the macOS block list.
 DEBIAN_PROFILES=(regular vm pi)
 MACOS_PROFILES=(macos)
+OMARCHY_PROFILES=(omarchy)
 
 PROFILE_REGULAR=(
   neovim
@@ -92,4 +96,12 @@ PROFILE_MACOS=(
   git
   zsh
   macos-apps
+)
+
+# Omarchy: the editor and the prompt, with the bridge that renders the theme's
+# palette into both. Everything else on Omarchy stays Omarchy's.
+PROFILE_OMARCHY=(
+  neovim
+  starship
+  omarchy-theme
 )

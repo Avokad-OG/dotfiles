@@ -12,9 +12,17 @@ feature_starship_brew=(
   starship
 )
 
-feature_starship_links=(
-  ".config/starship.toml|$HOME/.config/starship.toml"
+feature_starship_pacman=(
+  starship
 )
+
+# On Omarchy the prompt config is the rendered theme file, not the repo's static
+# config, so the repo file is not linked there.
+if ! is_omarchy; then
+  feature_starship_links=(
+    ".config/starship.toml|$HOME/.config/starship.toml"
+  )
+fi
 
 # --- steps --------------------------------------------------------------------
 
@@ -38,6 +46,12 @@ starship_install() {
   # Homebrew owns this on macOS, so the download would shadow a managed install.
   if is_macos; then
     log_skip "starship comes from Homebrew on macOS"
+    return 0
+  fi
+
+  # Omarchy packages it as well.
+  if is_omarchy; then
+    log_skip "starship comes from the Omarchy package"
     return 0
   fi
 
@@ -82,6 +96,13 @@ starship_install() {
 # Debian family, zsh on macOS. The init line is the only part that differs.
 starship_rc() {
   local rc_file="${1:-$(rc_default)}" shell content
+
+  # Omarchy's bash rc already initialises starship; a second init would set the
+  # prompt twice.
+  if is_omarchy; then
+    log_skip "Omarchy's bash rc already initialises starship"
+    return 0
+  fi
 
   case "$rc_file" in
   *.zshrc) shell="zsh" ;;

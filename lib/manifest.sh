@@ -5,7 +5,7 @@
 # Block names may contain hyphens; the arrays inside a block use underscores:
 # block "neovim-node" -> feature_neovim_node_apt.
 
-FEATURE_KEYS=(apt brew cask mason parsers links requires steps)
+FEATURE_KEYS=(apt brew pacman cask mason parsers links requires steps)
 
 if [[ -f "$DOTFILES_DIR/manifest.sh" ]]; then
   # shellcheck source=manifest.sh
@@ -72,7 +72,7 @@ profile_blocks() {
 # Print every entry the profile's blocks declare under $key, one per line, in
 # profile order and without repeats: the first block to declare a name keeps it.
 # The five lists that are only names — brew, cask, parsers, links, steps — are
-# collected here; apt and mason carry rules of their own and stay explicit below.
+# collected here; apt, pacman and mason carry rules of their own and stay explicit below.
 profile_key_entries() {
   local key="$1"
   local block entry
@@ -91,7 +91,7 @@ profile_key_entries() {
 resolve_profile() {
   local profile="$1"
   local -a blocks=()
-  local -A apt_owner=() mason_bin=() seen_apt=() seen_mason=()
+  local -A apt_owner=() pacman_owner=() mason_bin=() seen_apt=() seen_pacman=() seen_mason=()
   local block entry tool bin
 
   PROFILE="$profile"
@@ -100,6 +100,7 @@ resolve_profile() {
   PROFILE_BLOCKS=("${blocks[@]}")
   PROFILE_APT=()
   PROFILE_BREW=()
+  PROFILE_PACMAN=()
   PROFILE_CASKS=()
   PROFILE_MASON=()
   PROFILE_MASON_BINS=()
@@ -120,6 +121,17 @@ resolve_profile() {
       seen_apt[$entry]=1
       PROFILE_APT+=("$entry")
     done < <(feature_entries "$block" apt)
+
+    while IFS= read -r entry; do
+      [[ -n "$entry" ]] || continue
+      if [[ -n "${pacman_owner[$entry]:-}" && "${pacman_owner[$entry]}" != "$block" ]]; then
+        log_warn "$entry is claimed by both ${pacman_owner[$entry]} and $block"
+      fi
+      pacman_owner[$entry]="$block"
+      [[ -n "${seen_pacman[$entry]:-}" ]] && continue
+      seen_pacman[$entry]=1
+      PROFILE_PACMAN+=("$entry")
+    done < <(feature_entries "$block" pacman)
 
     # A tool's binary is not always named after the tool, and one tool declared
     # with two binaries is a bug in the blocks rather than something to resolve.
@@ -155,19 +167,29 @@ profile_report() {
   local block apt brew cask
 
   echo "profile: $PROFILE"
-  printf '  manager: %s\n' "$(is_macos && echo brew || echo apt)"
+  printf '  manager: %s\n' "$(package_manager)"
   printf '  blocks:  %s\n' "${PROFILE_BLOCKS[*]}"
 
   for block in "${PROFILE_BLOCKS[@]}"; do
-    apt="$(feature_entries "$block" apt | grep -c . || true)"
-    brew="$(feature_entries "$block" brew | grep -c . || true)"
-    cask="$(feature_entries "$block" cask | grep -c . || true)"
-    printf '  %-16s apt %-2s brew %-2s cask %-2s mason %-2s parsers %-2s links %-2s steps %-2s\n' \
-      "$block" "$apt" "$brew" "$cask" \
-      "$(feature_entries "$block" mason | grep -c . || true)" \
-      "$(feature_entries "$block" parsers | grep -c . || true)" \
-      "$(feature_entries "$block" links | grep -c . || true)" \
-      "$(feature_entries "$block" steps | grep -c . || true)"
+    # Each platform sees only the package column it installs through.
+    if is_omarchy; then
+      printf '  %-16s pacman %-2s mason %-2s parsers %-2s links %-2s steps %-2s\n' \
+        "$block" "$(feature_entries "$block" pacman | grep -c . || true)" \
+        "$(feature_entries "$block" mason | grep -c . || true)" \
+        "$(feature_entries "$block" parsers | grep -c . || true)" \
+        "$(feature_entries "$block" links | grep -c . || true)" \
+        "$(feature_entries "$block" steps | grep -c . || true)"
+    else
+      apt="$(feature_entries "$block" apt | grep -c . || true)"
+      brew="$(feature_entries "$block" brew | grep -c . || true)"
+      cask="$(feature_entries "$block" cask | grep -c . || true)"
+      printf '  %-16s apt %-2s brew %-2s cask %-2s mason %-2s parsers %-2s links %-2s steps %-2s\n' \
+        "$block" "$apt" "$brew" "$cask" \
+        "$(feature_entries "$block" mason | grep -c . || true)" \
+        "$(feature_entries "$block" parsers | grep -c . || true)" \
+        "$(feature_entries "$block" links | grep -c . || true)" \
+        "$(feature_entries "$block" steps | grep -c . || true)"
+    fi
   done
 
   # Inactive lists are printed as empty so the report shows which package manager
@@ -175,9 +197,18 @@ profile_report() {
   printf '  apt:     %s\n' "${PROFILE_APT[*]:-}"
   printf '  brew:    %s\n' "${PROFILE_BREW[*]:-}"
   printf '  cask:    %s\n' "${PROFILE_CASKS[*]:-}"
+  if is_omarchy; then
+    printf '  pacman:  %s\n' "${PROFILE_PACMAN[*]:-}"
+  fi
   printf '  mason:   %s\n' "${PROFILE_MASON[*]}"
-  printf '  totals:  apt %s  brew %s  cask %s  mason %s  parsers %s  links %s  steps %s\n' \
-    "${#PROFILE_APT[@]}" "${#PROFILE_BREW[@]}" "${#PROFILE_CASKS[@]}" \
-    "${#PROFILE_MASON[@]}" "${#PROFILE_PARSERS[@]}" \
-    "${#PROFILE_LINKS[@]}" "${#PROFILE_STEPS[@]}"
+  if is_omarchy; then
+    printf '  totals:  pacman %s  mason %s  parsers %s  links %s  steps %s\n' \
+      "${#PROFILE_PACMAN[@]}" "${#PROFILE_MASON[@]}" \
+      "${#PROFILE_PARSERS[@]}" "${#PROFILE_LINKS[@]}" "${#PROFILE_STEPS[@]}"
+  else
+    printf '  totals:  apt %s  brew %s  cask %s  mason %s  parsers %s  links %s  steps %s\n' \
+      "${#PROFILE_APT[@]}" "${#PROFILE_BREW[@]}" "${#PROFILE_CASKS[@]}" \
+      "${#PROFILE_MASON[@]}" "${#PROFILE_PARSERS[@]}" \
+      "${#PROFILE_LINKS[@]}" "${#PROFILE_STEPS[@]}"
+  fi
 }

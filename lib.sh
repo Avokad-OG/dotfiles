@@ -12,8 +12,9 @@ DOTNET_DIR="${DOTNET_DIR:-$HOME/.dotnet}"
 DOTNET_VERSION="${DOTNET_VERSION:-10.0.404}"
 LUA_VERSION="${LUA_VERSION:-5.4}"
 LUA_ROCKS_BIN="${LUA_ROCKS_BIN:-$HOME/.luarocks/bin}"
-# Minimum editor version: the config uses vim.pack/vim.lsp.enable built-ins.
-NEOVIM_MIN_VERSION="${NEOVIM_MIN_VERSION:-0.13}"
+# Minimum editor version: the config uses vim.pack/vim.lsp.enable built-ins and
+# runs on 0.12.6 (Omarchy's package) as well as 0.13.
+NEOVIM_MIN_VERSION="${NEOVIM_MIN_VERSION:-0.12}"
 # "latest" follows the upstream release; set a version (0.12.5) to pin one. The
 # install step compares what is on disk with the tag and only downloads when they
 # differ, so "latest" also updates an existing install.
