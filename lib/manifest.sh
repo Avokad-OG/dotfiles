@@ -32,6 +32,11 @@ feature_entries() {
   ((${#values[@]} == 0)) || printf '%s\n' "${values[@]}"
 }
 
+# How many entries a block declares under $key.
+feature_count() {
+  feature_entries "$1" "$2" | grep -c . || true
+}
+
 feature_contributes() {
   local key
   for key in "${FEATURE_KEYS[@]}"; do
@@ -164,7 +169,7 @@ resolve_profile() {
 }
 
 profile_report() {
-  local block apt brew cask
+  local block
 
   echo "profile: $PROFILE"
   printf '  manager: %s\n' "$(package_manager)"
@@ -174,21 +179,15 @@ profile_report() {
     # Each platform sees only the package column it installs through.
     if is_omarchy; then
       printf '  %-16s pacman %-2s mason %-2s parsers %-2s links %-2s steps %-2s\n' \
-        "$block" "$(feature_entries "$block" pacman | grep -c . || true)" \
-        "$(feature_entries "$block" mason | grep -c . || true)" \
-        "$(feature_entries "$block" parsers | grep -c . || true)" \
-        "$(feature_entries "$block" links | grep -c . || true)" \
-        "$(feature_entries "$block" steps | grep -c . || true)"
+        "$block" "$(feature_count "$block" pacman)" "$(feature_count "$block" mason)" \
+        "$(feature_count "$block" parsers)" "$(feature_count "$block" links)" \
+        "$(feature_count "$block" steps)"
     else
-      apt="$(feature_entries "$block" apt | grep -c . || true)"
-      brew="$(feature_entries "$block" brew | grep -c . || true)"
-      cask="$(feature_entries "$block" cask | grep -c . || true)"
       printf '  %-16s apt %-2s brew %-2s cask %-2s mason %-2s parsers %-2s links %-2s steps %-2s\n' \
-        "$block" "$apt" "$brew" "$cask" \
-        "$(feature_entries "$block" mason | grep -c . || true)" \
-        "$(feature_entries "$block" parsers | grep -c . || true)" \
-        "$(feature_entries "$block" links | grep -c . || true)" \
-        "$(feature_entries "$block" steps | grep -c . || true)"
+        "$block" "$(feature_count "$block" apt)" "$(feature_count "$block" brew)" \
+        "$(feature_count "$block" cask)" "$(feature_count "$block" mason)" \
+        "$(feature_count "$block" parsers)" "$(feature_count "$block" links)" \
+        "$(feature_count "$block" steps)"
     fi
   done
 
