@@ -59,8 +59,9 @@ colorscheme flow is unchanged.
 ```bash
 ./install-omarchy.sh --check                     # the resolved footprint for this machine
 ls -la ~/.config/nvim ~/.config/starship.toml    # repo config and the rendered theme file
-nvim --headless +qa                              # silent
-nvim --headless "+lua print(vim.g.colors_name, vim.o.background)" +qa
+nvim --headless -c qa                            # silent
+nvim --headless -c "lua io.stdout:write(vim.g.colors_name .. ' ' .. vim.o.background .. '\n')" -c qa
+                                                 # prints: omarchy dark
 omarchy theme set nord                           # editor and prompt recolour live
 omarchy theme set tokyo-night                    # …and back
 tests/omarchy-theming.sh                         # theme bridge assertions
@@ -76,11 +77,12 @@ instead, and `:Mason` / `:checkhealth vim.pack` show it finishing.
 ```bash
 rm -f  ~/.config/nvim ~/.config/starship.toml
 rm -f  ~/.config/omarchy/themed/avokad-nvim.lua.tpl ~/.config/omarchy/themed/starship.toml.tpl
-rm -rf ~/.local/share/nvim ~/.local/state/nvim ~/.luarocks
+rm -rf ~/.local/share/nvim ~/.local/state/nvim
+rm -f  ~/.local/bin/sqls
 ```
 
-Then delete the marked `# >>> dotfiles: … >>>` regions from `~/.bashrc` (the gh
-wrapper and the LuaRocks path). `~/.config/nvim.omarchy-stock` and
-`~/.config/starship.toml.omarchy-stock` hold the stock files the installer moved
-aside — move them back to restore Omarchy's defaults. Pacman packages are shared
-with the rest of the system and are left alone.
+`~/.config/nvim.omarchy-stock` and `~/.config/starship.toml.omarchy-stock` hold the
+stock files the installer moved aside — move them back to restore Omarchy's defaults.
+The profile writes no shell rc regions on Omarchy (Omarchy's own rc initialises
+Starship), and pacman packages are shared with the rest of the system and are left
+alone.
