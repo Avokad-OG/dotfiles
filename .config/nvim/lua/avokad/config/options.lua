@@ -3,8 +3,12 @@
 -- Leader key (Space); must be set before plugins define leader mappings.
 vim.g.mapleader = " "
 
--- Use the system clipboard for yank/delete/put.
-vim.o.clipboard = "unnamedplus"
+-- Keep Neovim's own registers for y/p; the OS clipboard is opt-in through the
+-- <leader>y / <leader>p maps, so edits never prompt or wait on an OSC 52 read.
+vim.o.clipboard = ""
+
+-- Headless/SSH sessions have no local clipboard; copies go out as OSC 52.
+require("avokad.utils.remote_clipboard").setup()
 
 -- Show absolute line number plus relative distance to the cursor line.
 vim.o.number = true

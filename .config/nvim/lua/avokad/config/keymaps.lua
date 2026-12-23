@@ -18,6 +18,13 @@ end, { desc = "Clear search highlights" })
 
 vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit insert mode (<Esc>)" })
 
+-- Clipboard
+-- The system clipboard is opt-in; plain y/p stay on Neovim's registers.
+vim.keymap.set({ "n", "x" }, "<leader>y", '"+y', { desc = "Yank to system clipboard" })
+vim.keymap.set({ "n", "x" }, "<leader>Y", '"+Y', { desc = "Yank line to system clipboard" })
+vim.keymap.set({ "n", "x" }, "<leader>p", '"+p', { desc = "Paste from system clipboard" })
+vim.keymap.set({ "n", "x" }, "<leader>P", '"+P', { desc = "Paste before from system clipboard" })
+
 -- Windows
 -- Normal mode only: Ctrl-H/J/K/L keep their editing/terminal meanings in
 -- insert and terminal modes. <C-l> replaces Neovim 0.13's default CTRL-L

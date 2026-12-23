@@ -97,7 +97,8 @@ v2 under development); lockfile is gitignored.
   create everything below.
 - Create `lua/avokad/config/options.lua`:
   - `vim.g.mapleader = " "`
-  - `vim.o.clipboard = "unnamedplus"`
+  - `vim.o.clipboard = ""`; `require("avokad.utils.remote_clipboard").setup()`
+    (OSC 52 when headless or over SSH; see Change log)
   - `relativenumber = true`, `number = true`
   - `wrap = true`, `linebreak = true`, `breakindent = true`
   - `expandtab = true`, `tabstop = 2`, `shiftwidth = 2`, `softtabstop = 0`
@@ -129,7 +130,12 @@ v2 under development); lockfile is gitignored.
   `lua/avokad/plugins/init.lua` after plugin configs load, so a picked theme
   survives every new session; invalid/missing file falls back to the default
   colorscheme.
+- Create `lua/avokad/utils/remote_clipboard.lua`: `setup()` sets
+  `vim.g.clipboard = "osc52"` when there is no local clipboard — Linux with no
+  `DISPLAY`/`WAYLAND_DISPLAY` or any SSH session (`SSH_CONNECTION`/`SSH_TTY`),
+  unless `$TMUX` with tmux installed provides its own provider.
 - Create `lua/avokad/config/keymaps.lua`: `jk` insert → `<Esc>`;
+  `<leader>y`/`<leader>Y`/`<leader>p`/`<leader>P` normal+visual → `"+` clipboard;
   `<leader>rr`/`<leader>rc` normal+visual → search/Replace utils;
   `<leader>mc` normal+visual → markdown callout utils;
   `<leader>uC` → `require("snacks").picker.colorschemes()` (plugin added
@@ -428,3 +434,10 @@ Post-rewrite changes kept so the plan stays a trace of the intended config:
   debounce) re-applies after `omarchy theme set`. On other systems the module
   returns false and the saved-colorscheme flow is unchanged. `themes.lua` has
   no static mini.base16 setup.
+- Remote clipboard: `utils/remote_clipboard.lua` `setup()` (called from
+  `config/options.lua`) sets `vim.g.clipboard = "osc52"` when there is no local
+  clipboard — Linux without `DISPLAY`/`WAYLAND_DISPLAY`, or an SSH session —
+  unless tmux is present. `vim.o.clipboard = ""` again and `<leader>y`/
+  `<leader>Y`/`<leader>p`/`<leader>P` (normal+visual → `"+`) are restored, so
+  plain `y`/`p` never trigger an OSC 52 read. `tests/nvim-clipboard.sh` covers
+  provider selection and an OSC 52 copy against a terminal stand-in.

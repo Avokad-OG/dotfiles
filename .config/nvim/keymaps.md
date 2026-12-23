@@ -12,6 +12,15 @@
 | `<Space>` | n/x/o | Leader | Map leader |
 | `jk` | i | Exit insert mode (`<Esc>`) | |
 
+### Clipboard
+
+| Keymap | Mode | Action | Notes |
+| --- | --- | --- | --- |
+| `<leader>y` | n/x | Yank to system clipboard | Headless/SSH: OSC 52; plain `y` uses Neovim registers |
+| `<leader>Y` | n/x | Yank line to system clipboard | Headless/SSH: OSC 52 |
+| `<leader>p` | n/x | Paste from system clipboard | Headless/SSH: OSC 52 read (terminal may prompt) |
+| `<leader>P` | n/x | Paste before from system clipboard | Headless/SSH: OSC 52 read (terminal may prompt) |
+
 ### Windows
 
 | Keymap | Mode | Action | Notes |
