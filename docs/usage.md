@@ -149,6 +149,9 @@ make the running app pick up changes:
 - **Nerd Font** — install a font in the terminal you use, otherwise Starship
   and editor icons render as boxes (e.g. Meslo LG Nerd Font, the same font the
   installers fetch).
-- **Clipboard when headless** — with no display server, nvim clipboard uses
-  OSC 52; inside tmux most modern terminals support it. See the
-  [Ubuntu guide](ubuntu-setup.md) for the headless caveats.
+- **Clipboard when headless** — with no display server (a VM over SSH, or a
+  Rex remote session) Neovim sends copies as OSC 52 to the terminal, which
+  puts them on the OS clipboard. Use `<leader>y` to copy (plain `y` stays in
+  Neovim's registers) and `<leader>p` to paste; the terminal may prompt for
+  clipboard read access. On a desktop with a display, `wl-copy`/`xclip`/
+  `pbcopy` do the work as before.

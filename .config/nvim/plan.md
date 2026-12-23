@@ -304,7 +304,12 @@ the saved-colorscheme restore is skipped.
 
 ## Clipboard
 
-- `vim.o.clipboard = "unnamedplus"` (no `<leader>y` keymap needed)
+- `vim.o.clipboard = ""` — plain `y`/`p` stay on Neovim's registers; the OS
+  clipboard is reached through `<leader>y`/`<leader>Y`/`<leader>p`/`<leader>P`
+  (`"+`), in normal and visual mode.
+- `utils/remote_clipboard.lua` sets `vim.g.clipboard = "osc52"` when there is
+  no local clipboard (Linux with no display, or any SSH session, unless tmux
+  provides its own), so copies in a VM reach the client terminal's clipboard.
 
 ## Editor options
 
@@ -357,7 +362,7 @@ Anything that is not listed in this document is to be removed.
 
 Make a list of everything our new config will not need, including:
 
-- tmux and everything linked to it (i.e., TPM, keybinding, remote clipboard,
+- tmux and everything linked to it (i.e., TPM, keybinding,
   tmux-navigator, etc.) --> we're using Rex now
 - Anything linked to Omarchy
 - Lazyvim
