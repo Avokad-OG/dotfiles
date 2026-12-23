@@ -1,6 +1,7 @@
 # shellcheck shell=bash disable=SC2034
 # tmux and its plugin manager. The tracked config is linked in, and TPM is cloned
 # into the plugin directory the config expects.
+# DEPRECATED: Prefer using Rex instead of tmux.
 feature_tmux_apt=(
   tmux
 )
