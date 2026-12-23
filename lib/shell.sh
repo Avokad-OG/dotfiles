@@ -79,9 +79,16 @@ is_macos() {
   [[ "$(uname -s)" == "Darwin" ]]
 }
 
-# Whether this is an Omarchy machine (Arch-based; /etc/os-release says ID=omarchy).
+# Whether this is an Omarchy machine. Arch Linux ARM reports ID=archarm (and a
+# machine set up from Arch's own aarch64 reports ID=arch), so the omarchy
+# command is the marker that works on every image; ID=omarchy still matches the
+# x86 images that set it.
 is_omarchy() {
-  [[ -r /etc/os-release ]] && grep -qx 'ID=omarchy' /etc/os-release
+  if command -v omarchy >/dev/null 2>&1; then
+    return 0
+  fi
+  local os_release="${DOTFILES_OS_RELEASE:-/etc/os-release}"
+  [[ -r "$os_release" ]] && grep -qx 'ID=omarchy' "$os_release"
 }
 
 # The package manager this platform installs through.

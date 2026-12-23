@@ -110,6 +110,9 @@ npx markdownlint-cli2 "**/*.md"                # 0 issues
   Neovim startup, live dark/light palette switch, Starship palette, non-Omarchy fallback).
 - `tests/nvim-clipboard.sh` on any host with nvim and tmux: clipboard provider selection
   by environment plus an OSC 52 copy against a tmux server used as a terminal stand-in.
+- `tests/os-detect.sh` on any host: the `omarchy` command marks an Omarchy machine
+  whatever `/etc/os-release` reports (Arch Linux ARM says `ID=archarm`), and the library
+  predicate agrees.
 - Also: the `runbook-docs` skill's `check-docs.sh` for relative links, `stylua` (2-space,
   120, `.config/nvim/stylua.toml`) and `luacheck` on Lua, and `--config
   ~/.markdownlint-cli2.jsonc` when the markdown config is not picked up implicitly.

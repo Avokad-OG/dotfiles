@@ -19,6 +19,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # prompt cannot drift from what the installer accepts.
 # shellcheck source=manifest.sh
 source "$SCRIPT_DIR/manifest.sh"
+# is_omarchy: the dispatcher and the installer blocks share one platform test.
+# shellcheck source=lib/shell.sh
+source "$SCRIPT_DIR/lib/shell.sh"
 
 # Detect the operating system. Returns one of:
 #   macos | omarchy | debian | pi | unknown
@@ -30,12 +33,13 @@ detect_os() {
 
   local os_id
   local os_codename
-  # shellcheck disable=SC1091
-  . /etc/os-release
+  local os_release="${DOTFILES_OS_RELEASE:-/etc/os-release}"
+  # shellcheck disable=SC1090
+  . "$os_release"
   os_id="${ID:-}"
   os_codename="${VERSION_CODENAME:-}"
 
-  if [[ "$os_id" == "omarchy" ]]; then
+  if is_omarchy; then
     echo "omarchy"
     return 0
   fi
@@ -135,7 +139,14 @@ main() {
   pi) run_debian_family pi "$@" ;;
   debian) run_debian_family regular "$@" ;;
   *)
-    echo "Error: unsupported OS ($(. /etc/os-release; echo "${ID:-unknown}"))" >&2
+    local unsupported_id=unknown
+    local os_release="${DOTFILES_OS_RELEASE:-/etc/os-release}"
+    if [[ -r "$os_release" ]]; then
+      # shellcheck disable=SC1090
+      . "$os_release"
+      unsupported_id="${ID:-unknown}"
+    fi
+    echo "Error: unsupported OS ($unsupported_id)" >&2
     echo "Supported: macOS, the Debian family (Ubuntu, Debian, Raspberry Pi OS) and Omarchy" >&2
     exit 1
     ;;

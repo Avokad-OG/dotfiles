@@ -7,7 +7,7 @@ set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-if ! grep -qx 'ID=omarchy' /etc/os-release 2>/dev/null; then
+if ! command -v omarchy >/dev/null 2>&1; then
   echo "SKIP: not an Omarchy host"
   exit 0
 fi

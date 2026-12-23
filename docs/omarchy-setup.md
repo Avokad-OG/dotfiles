@@ -12,10 +12,11 @@ git clone <repo-url> ~/dotfiles
 ~/dotfiles/install.sh           # the same profile, for real
 ```
 
-`install.sh` detects Omarchy from `/etc/os-release` (`ID=omarchy`) and hands over to
-`install-omarchy.sh`. There is one profile, `omarchy`, so nothing is asked. The run
-is **idempotent**: re-running reports what is already in place and never overwrites
-a path it did not create.
+`install.sh` detects Omarchy by the `omarchy` command and hands over to
+`install-omarchy.sh`. That marker matters on Arch Linux ARM, where
+`/etc/os-release` reports its base distro (`ID=archarm`). There is one profile,
+`omarchy`, so nothing is asked. The run is **idempotent**: re-running reports
+what is already in place and never overwrites a path it did not create.
 
 ## What is specific to pacman
 
