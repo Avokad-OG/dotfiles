@@ -2,7 +2,7 @@
 # Rex configuration directory
 
 feature_rex_cask=(
-  rex-app@snapshot
+  rex-app
 )
 
 feature_rex_links=(
