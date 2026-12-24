@@ -79,6 +79,18 @@ is_macos() {
   [[ "$(uname -s)" == "Darwin" ]]
 }
 
+# Whether this is the Debian family: Ubuntu, Debian and Raspberry Pi OS. ID and
+# ID_LIKE decide it; macOS and Omarchy take precedence so a machine carrying
+# both markers is not also Debian.
+is_debian() {
+  local os_release="${DOTFILES_OS_RELEASE:-/etc/os-release}"
+
+  if is_macos || is_omarchy; then
+    return 1
+  fi
+  [[ -r "$os_release" ]] && grep -qE '^(ID|ID_LIKE)=.*(ubuntu|debian|raspbian)' "$os_release"
+}
+
 # Whether this is an Omarchy machine. Arch Linux ARM reports ID=archarm (and a
 # machine set up from Arch's own aarch64 reports ID=arch), so the omarchy
 # command is the marker that works on every image; ID=omarchy still matches the
