@@ -25,6 +25,7 @@ printf 'NAME="Arch Linux ARM"\nID=archarm\nID_LIKE=arch\n' > "$work/os-archarm"
 printf 'NAME="Arch Linux"\nID=arch\nID_LIKE=arch\n' > "$work/os-arch"
 printf 'NAME="Omarchy"\nID=omarchy\nID_LIKE=arch\n' > "$work/os-omarchy"
 printf 'NAME="Ubuntu"\nID=ubuntu\nID_LIKE=debian\nVERSION_CODENAME=resolute\n' > "$work/os-ubuntu"
+printf 'NAME="Raspbian"\nID=raspbian\nID_LIKE=debian\n' > "$work/os-raspbian"
 
 mkdir -p "$work/bin"
 printf '#!/bin/sh\nexit 0\n' > "$work/bin/omarchy"
@@ -61,6 +62,24 @@ eq "ID=omarchy without the command" "$(is_omarchy_with "$work/os-omarchy")" yes
 if ! command -v omarchy >/dev/null 2>&1; then
   eq "archarm without the command" "$(is_omarchy_with "$work/os-archarm")" no
 fi
+
+echo "lib is_debian"
+is_debian_with() { # <os-release fixture> [bin dir to prepend]
+  local fixture=$1 bin=${2:-}
+  PATH="${bin:+$bin:}$PATH" DOTFILES_OS_RELEASE="$fixture" \
+    bash -c 'source "$1/lib/shell.sh"; if is_debian; then echo yes; else echo no; fi' _ "$repo"
+}
+
+if command -v omarchy >/dev/null 2>&1; then
+  echo "  skip Debian-family positives: this host has the omarchy command"
+else
+  eq "ubuntu" "$(is_debian_with "$work/os-ubuntu")" yes
+  eq "raspbian" "$(is_debian_with "$work/os-raspbian")" yes
+fi
+eq "archarm" "$(is_debian_with "$work/os-archarm")" no
+eq "arch" "$(is_debian_with "$work/os-arch")" no
+eq "omarchy fixture" "$(is_debian_with "$work/os-omarchy")" no
+eq "ubuntu + omarchy command" "$(is_debian_with "$work/os-ubuntu" "$work/bin")" no
 
 echo
 echo "$pass passed, $fail failed"

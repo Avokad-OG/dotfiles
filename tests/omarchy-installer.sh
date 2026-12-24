@@ -44,11 +44,11 @@ check="$(cat "$work/check.out")"
 
 has "--check reports the omarchy profile" "profile: omarchy" "$check"
 has "--check reports pacman" "manager: pacman" "$check"
-has "--check lists the profile blocks" "blocks:  neovim starship omarchy-theme" "$check"
+has "--check lists the profile blocks" "blocks:  neovim starship omarchy-theme 1password" "$check"
 lacks "--check names no apt packages on Omarchy" "apt 0" "$check"
 
 pacman_line="$(sed -n 's/^  pacman:  //p' "$work/check.out" | head -n 1)"
-for pkg in neovim npm nodejs luacheck; do
+for pkg in neovim npm nodejs luacheck 1password 1password-cli; do
   case " $pacman_line " in
   *" $pkg "*) ok "pacman list has $pkg" ;;
   *) bad "pacman list is missing $pkg ($pacman_line)" ;;
@@ -59,6 +59,12 @@ if grep -qE '^  omarchy-theme +pacman 0 +mason 0 +parsers 0 +links 2 +steps 2' "
   ok "omarchy-theme block contributes 2 links and 2 steps"
 else
   bad "omarchy-theme block counts: $(grep '^  omarchy-theme ' "$work/check.out")"
+fi
+
+if grep -qE '^  1password +pacman 2 +mason 0 +parsers 0 +links 0 +steps 1' "$work/check.out"; then
+  ok "1password block contributes app and CLI packages and its rc step"
+else
+  bad "1password block counts: $(grep '^  1password ' "$work/check.out")"
 fi
 
 if [[ -z "$(ls -A "$home")" ]]; then
