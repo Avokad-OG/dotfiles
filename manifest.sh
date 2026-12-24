@@ -25,8 +25,8 @@
 # Blocks declare their Homebrew names beside their apt names, and the platform
 # decides which set is installed.
 #
-# `omarchy` is the editor and the prompt with the theme bridge: Omarchy already
-# owns the rest of the desktop and seeds those configs itself.
+# `omarchy` is the editor, the prompt and 1Password with the theme bridge:
+# Omarchy already owns the rest of the desktop and seeds those configs itself.
 
 PROFILE_NAMES=(regular vm pi macos omarchy)
 
@@ -96,12 +96,14 @@ PROFILE_MACOS=(
   git
   zsh
   macos-apps
+  1password
 )
 
 # Omarchy: the editor and the prompt, with the bridge that renders the theme's
-# palette into both. Everything else on Omarchy stays Omarchy's.
+# palette into both, plus 1Password from Omarchy's own pacman repository.
 PROFILE_OMARCHY=(
   neovim
   starship
   omarchy-theme
+  1password
 )

@@ -15,7 +15,6 @@ feature_macos_apps_brew=(
 
 feature_macos_apps_cask=(
   visual-studio-code
-  1password
   chatgpt
 )
 
