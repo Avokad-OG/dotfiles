@@ -55,11 +55,33 @@ The Neovim side reads `~/.local/state/omarchy/current/theme/avokad-nvim.lua` and
 takes over the colorscheme when that file exists; on any other machine the saved
 colorscheme flow is unchanged.
 
+## Caps Lock (keyd)
+
+The `keyd` block makes Caps Lock a hold layer: hold it and `h/j/k/l` move the
+cursor, `i` Delete, `y` PageUp, `u` Home, `o` End, `p` PageDown; tap it for
+Escape. The config is `etc/keyd/default.conf`, validated with `keyd check` and
+linked to `/etc/keyd/default.conf`; the installer then enables the `keyd` service.
+
+keyd intercepts keys before XKB, so Hyprland's own Caps Lock options never see
+the key — Omarchy's default Shift+Caps compose is not active while keyd runs.
+
+```bash
+keyd check /etc/keyd/default.conf   # no errors found
+systemctl is-active keyd            # active
+journalctl -eu keyd -n 20 --no-pager
+```
+
+After editing `etc/keyd/default.conf`, run `sudo keyd reload`. If a bad config
+locks the keyboard, press Backspace + Escape + Enter together, or
+`sudo systemctl stop keyd`.
+
 ## Verification
 
 ```bash
 ./install-omarchy.sh --check                     # the resolved footprint for this machine
 ls -la ~/.config/nvim ~/.config/starship.toml    # repo config and the rendered theme file
+keyd check /etc/keyd/default.conf                # silent
+systemctl is-active keyd                         # active
 nvim --headless -c qa                            # silent
 nvim --headless -c "lua io.stdout:write(vim.g.colors_name .. ' ' .. vim.o.background .. '\n')" -c qa
                                                  # prints: omarchy dark
@@ -87,3 +109,11 @@ stock files the installer moved aside — move them back to restore Omarchy's de
 The profile writes no shell rc regions on Omarchy (Omarchy's own rc initialises
 Starship), and pacman packages are shared with the rest of the system and are left
 alone.
+
+To undo the Caps Lock layer:
+
+```bash
+sudo systemctl disable --now keyd
+sudo rm /etc/keyd/default.conf
+omarchy pkg drop keyd
+```

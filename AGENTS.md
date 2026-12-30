@@ -15,9 +15,9 @@ CI — the checks under **Verify** are the gate.
   valid on macOS, the Debian family, Raspberry Pi OS and Omarchy. Guard what is not portable.
 - **Comments describe the file they are in** — that code's what and why — never another
   file's job or the repo layout.
-- `.config/hypr` and `etc/keyd/default.conf` are tracked for machines that already run
-  them; nothing here installs or links them, so a change to either is still live on those
-  machines.
+- `.config/hypr` is tracked for machines that already run it; nothing here installs or
+  links it. `etc/keyd/default.conf` is linked into `/etc/keyd` by the Omarchy `keyd`
+  block, so a change to either is still live on those machines.
 - This file stays rules-only.
 
 ## Where things belong
@@ -124,6 +124,7 @@ npx markdownlint-cli2 "**/*.md"                # 0 issues
 - **Neovim** — restart the app; **kitty** the same.
 - **tmux** — `prefix + q`. Its plugins live in untracked `.config/tmux/plugins/`, installed
   by the tmux block.
-- **keyd** — `sudo keyd reload`. Caps Lock is a pure Fn layer (`layer(fn)`) that never
-  emits the Caps Lock keycode, so Hyprland's `compose:caps` default is unaffected.
+- **keyd** — `sudo keyd reload`. Caps Lock is `overload(capslayer, esc)`: tap for
+  Escape, hold for the layer. keyd intercepts keys before XKB, so Hyprland's
+  `compose:caps` default is not active.
 - **Hyprland** — `*.lua` reloads on save; validate with `hyprctl configerrors`.

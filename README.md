@@ -97,9 +97,10 @@ cd ~/dotfiles && git pull
 ```
 
 Re-running is safe: links already pointing at the repo are reported and left alone,
-and the only writes outside `$HOME` are packages, through the platform's package
-manager. When an installer has to replace something it created earlier, it moves the
-old copy to `<path>.bak.repo-<epoch>` first.
+and nothing outside `$HOME` is written except packages through the platform's package
+manager and, on Omarchy, the `keyd` link in `/etc/keyd` and its systemd service. When
+an installer has to replace something it created earlier, it moves the old copy to
+`<path>.bak.repo-<epoch>` first.
 
 ## What a fresh clone does not include
 
@@ -122,8 +123,9 @@ features/         one file per block, plus BLUEPRINT.md for writing one
 docs/             usage and one guide per supported system; editor keymaps live in .config/nvim/keymaps.md
 ```
 
-`.config/hypr` and `etc/keyd/default.conf` are tracked as live configs for machines
-that already run Hyprland and keyd; no installer here places them.
+`.config/hypr` is tracked as a live config for machines that already run Hyprland;
+no installer here places it. `etc/keyd/default.conf` is linked into `/etc/keyd` by
+the Omarchy installer.
 
 ## Troubleshooting
 
