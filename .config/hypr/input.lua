@@ -7,8 +7,8 @@ hl.config({
 	input = {
 		-- Use multiple keyboard layouts and switch between them with Left Alt + Right Alt.
 		kb_layout = "us,ch",
-		-- compose:caps was removed so the Caps Lock key (remapped via keyd) toggles caps lock.
-		-- If you want a compose key back, e.g. use "compose:rctrl" instead.
+		-- keyd remaps Caps Lock before XKB (tap = Escape, hold = layer), so no compose:caps here.
+		-- If you want a compose key, e.g. use "compose:rctrl" instead.
 		kb_options = "shift:both_capslock_cancel,grp:alts_toggle",
 
 		-- Use a specific keyboard variant if needed (e.g. intl for international keyboards).
