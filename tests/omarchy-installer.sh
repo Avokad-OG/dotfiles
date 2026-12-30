@@ -44,11 +44,11 @@ check="$(cat "$work/check.out")"
 
 has "--check reports the omarchy profile" "profile: omarchy" "$check"
 has "--check reports pacman" "manager: pacman" "$check"
-has "--check lists the profile blocks" "blocks:  neovim starship omarchy-theme 1password" "$check"
+has "--check lists the profile blocks" "blocks:  neovim starship omarchy-theme 1password keyd" "$check"
 lacks "--check names no apt packages on Omarchy" "apt 0" "$check"
 
 pacman_line="$(sed -n 's/^  pacman:  //p' "$work/check.out" | head -n 1)"
-for pkg in neovim npm nodejs luacheck 1password 1password-cli; do
+for pkg in neovim npm nodejs luacheck 1password 1password-cli keyd; do
   case " $pacman_line " in
   *" $pkg "*) ok "pacman list has $pkg" ;;
   *) bad "pacman list is missing $pkg ($pacman_line)" ;;
@@ -65,6 +65,12 @@ if grep -qE '^  1password +pacman 2 +mason 0 +parsers 0 +links 0 +steps 1' "$wor
   ok "1password block contributes app and CLI packages and its rc step"
 else
   bad "1password block counts: $(grep '^  1password ' "$work/check.out")"
+fi
+
+if grep -qE '^  keyd +pacman 1 +mason 0 +parsers 0 +links 0 +steps 3' "$work/check.out"; then
+  ok "keyd block contributes its package, config validation, link and enable steps"
+else
+  bad "keyd block counts: $(grep '^  keyd ' "$work/check.out")"
 fi
 
 if [[ -z "$(ls -A "$home")" ]]; then
@@ -113,6 +119,7 @@ lacks "profile does not link the static starship.toml on Omarchy" ".config/stars
 
 pacman="$(sed -n 's/^pacman=//p' "$res")"
 has "profile resolves npm" "npm" "$pacman"
+has "profile resolves keyd" "keyd" "$pacman"
 lacks "profile resolves no Debian-only package name" "python3-venv" "$pacman"
 lacks "profile resolves no Debian-only lua package name" "lua5.4" "$pacman"
 
